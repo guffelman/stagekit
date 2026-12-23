@@ -1,6 +1,8 @@
 #include "play/game_home.hpp"
 
+#include <algorithm>
 #include <array>
+#include <cctype>
 #include <cstdlib>
 #include <nlohmann/json.hpp>
 
@@ -17,10 +19,15 @@ constexpr std::array<std::string_view, 20> kControls{
     "a",     "b",      "x",   "y",     "z",     "l",      "r",   "start", "cup",   "cdown",
     "cleft", "cright", "dup", "ddown", "dleft", "dright", "sup", "sdown", "sleft", "sright"};
 
+bool isIdLetter(char letter) {
+    return std::isalnum(static_cast<unsigned char>(letter)) != 0 || letter == '_' ||
+           letter == '-' || letter == '.';
+}
+
 std::string modId(const std::filesystem::path& mod) {
     const auto about = nlohmann::json::parse(readText(mod / "mod.json"), nullptr, false);
     const auto id = about.is_object() ? about.value("id", std::string()) : std::string();
-    if (id.empty() || std::filesystem::path(id).filename() != id || id == "." || id == "..") {
+    if (id.empty() || id.front() == '.' || !std::ranges::all_of(id, isIdLetter)) {
         fail("{} has no usable id", (mod / "mod.json").string());
     }
     return id;
