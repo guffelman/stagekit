@@ -1,7 +1,6 @@
 #pragma once
 
 #include <cstddef>
-#include <optional>
 #include <vector>
 
 #include "stagekit/utility/math.hpp"
@@ -14,6 +13,10 @@ struct RayTriangle {
     Vec3 edge2;
     float opacity = 1;
     std::size_t tag = 0;
+
+    [[nodiscard]] static RayTriangle from(const Vec3& a, const Vec3& b, const Vec3& c) {
+        return {a, b - a, c - a};
+    }
 
     [[nodiscard]] Vec3 center() const { return corner + (edge1 + edge2) * (1.0F / 3); }
     [[nodiscard]] Vec3 normal() const { return normalized(cross(edge2, edge1)); }

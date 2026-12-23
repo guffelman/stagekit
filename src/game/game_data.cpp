@@ -4,6 +4,7 @@
 #include <array>
 #include <cmath>
 
+#include "formats/stage_files.hpp"
 #include "utility/text.hpp"
 
 namespace stagekit {
@@ -20,14 +21,6 @@ std::string stageName(std::string_view path) {
     }
     path.remove_prefix(kStages.size());
     return std::string(path.substr(0, path.find('/')));
-}
-
-std::string stageArchive(std::string_view stage) {
-    return std::format("/res/Stage/{}/STG_00.arc", stage);
-}
-
-std::string roomArchive(std::string_view stage, unsigned room) {
-    return std::format("/res/Stage/{}/R{:02d}_00.arc", stage, room);
 }
 
 float unitsPerRepeat(const Model& model, std::size_t material) {
@@ -109,7 +102,8 @@ Archive::Folders skyFiles(const Archive& stage) {
     Archive::Folders out;
     for (const auto& [folder, files] : stage.folders()) {
         for (const auto& [name, data] : files) {
-            if (name.starts_with("vrbox") || folder == "tex") {
+            const bool isSky = name.starts_with("vrbox") || folder == "tex";
+            if (isSky && stage.find(name) == &data) {
                 out[folder].emplace(name, data);
             }
         }
@@ -134,6 +128,14 @@ bool copyImage(const Model& from, Texture& texture) {
 }
 
 }  // namespace
+
+std::string stageArchive(std::string_view stage) {
+    return std::format("/res/Stage/{}/STG_00.arc", stage);
+}
+
+std::string roomArchive(std::string_view stage, unsigned room) {
+    return std::format("/res/Stage/{}/{}", stage, roomFile(room));
+}
 
 const Archive& GameData::archive(const std::string& path) {
     if (const auto found = archives_.find(path); found != archives_.end()) {
@@ -246,9 +248,6 @@ RoomAssets GameData::room(const std::string& stage, unsigned number) {
         }
     }
     out.collision = Collision::readKcl(source.get("room.kcl"), source.get("room.plc"));
-    for (Surface& row : out.collision.surfaces.rows) {
-        row = row.withoutLinks();
-    }
     return out;
 }
 

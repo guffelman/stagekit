@@ -1,9 +1,11 @@
-#include "import/texture_encoder.hpp"
+#include "formats/texture_encoder.hpp"
 
 #include <algorithm>
 #include <bit>
 
-namespace stagekit::importer {
+#include "formats/blend.hpp"
+
+namespace stagekit {
 namespace {
 
 constexpr int kMaxSize = 1024;
@@ -85,15 +87,6 @@ int distance(const Color& a, const Color& b) {
     return total;
 }
 
-Color blend(const Color& a, const Color& b, int partA, int partB) {
-    Color out{0, 0, 0, 255};
-    for (std::size_t channel = 0; channel < 3; ++channel) {
-        out[channel] =
-            static_cast<std::uint8_t>((a[channel] * partA + b[channel] * partB) / (partA + partB));
-    }
-    return out;
-}
-
 using Tile = std::array<Color, 16>;
 
 Tile tileAt(const Image& image, int left, int top) {
@@ -160,6 +153,8 @@ void encodeCmpr(const Image& image, Writer& out) {
     }
 }
 
+std::uint16_t packIa8(const Color& c) { return static_cast<std::uint16_t>(c[3] << 8U | c[0]); }
+
 std::uint16_t packRgb5a3(const Color& c) {
     const unsigned alpha = scaled(c[3], 7);
     if (alpha == 7) {
@@ -170,20 +165,31 @@ std::uint16_t packRgb5a3(const Color& c) {
                                       scaled(c[1], 15) << 4U | scaled(c[2], 15));
 }
 
-void encodeRgb5a3(const Image& image, Writer& out) {
+using PackPixel = std::uint16_t (*)(const Color&);
+
+void encodePixels(const Image& image, PackPixel pack, Writer& out) {
     for (int y = 0; y < image.height; y += 4) {
         for (int x = 0; x < image.width; x += 4) {
             for (const Color& pixel : tileAt(image, x, y)) {
-                out.put<std::uint16_t>(packRgb5a3(pixel));
+                out.put<std::uint16_t>(pack(pixel));
             }
         }
+    }
+}
+
+void encode(const Image& image, TextureFormat format, Writer& out) {
+    switch (format) {
+        case TextureFormat::CMPR: encodeCmpr(image, out); return;
+        case TextureFormat::RGB5A3: encodePixels(image, packRgb5a3, out); return;
+        case TextureFormat::IA8: encodePixels(image, packIa8, out); return;
+        default: fail("textures cannot be written in format {}", static_cast<int>(format));
     }
 }
 
 std::array<std::uint8_t, 32> makeHeader(int width, int height, int mipmaps,
                                         const Sampling& sampling) {
     Writer header;
-    header.put(sampling.translucent ? TextureFormat::RGB5A3 : TextureFormat::CMPR);
+    header.put(sampling.format);
     header.fill(1);
     header.put<std::uint16_t>(width);
     header.put<std::uint16_t>(height);
@@ -214,11 +220,7 @@ Texture encodeTexture(std::string name, const Image& image, const Sampling& samp
     Writer pixels;
     int mipmaps = 0;
     for (;;) {
-        if (sampling.translucent) {
-            encodeRgb5a3(level, pixels);
-        } else {
-            encodeCmpr(level, pixels);
-        }
+        encode(level, sampling.format, pixels);
         ++mipmaps;
         if (std::min(level.width, level.height) <= kMinMipSize) {
             break;
@@ -232,4 +234,4 @@ Texture encodeTexture(std::string name, const Image& image, const Sampling& samp
     return out;
 }
 
-}  // namespace stagekit::importer
+}  // namespace stagekit

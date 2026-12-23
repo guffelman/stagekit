@@ -2,11 +2,14 @@
 
 #include <initializer_list>
 #include <map>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
 
 namespace stagekit::cli {
+
+[[nodiscard]] std::optional<int> readNumber(std::string_view text);
 
 class Options {
 public:
@@ -34,6 +37,6 @@ struct Command {
 [[nodiscard]] std::vector<Command> projectCommands();
 [[nodiscard]] std::vector<Command> gameCommands();
 
-[[nodiscard]] std::string buildProject(const Options& options);
+[[nodiscard]] std::string buildProject(const std::string& source, const Options& options);
 
 }  // namespace stagekit::cli

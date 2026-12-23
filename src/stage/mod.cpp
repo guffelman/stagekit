@@ -1,8 +1,8 @@
 #include "stagekit/stage/mod.hpp"
 
-#include <iostream>
 #include <string_view>
 
+#include "formats/stage_files.hpp"
 #include "stagekit/stage/check.hpp"
 #include "stagekit/utility/files.hpp"
 #include "utility/embedded.hpp"
@@ -32,7 +32,7 @@ bool isBuiltMod(const std::filesystem::path& folder) {
         const std::string name = entry.path().lexically_relative(folder).generic_string();
         if (entry.is_regular_file() && name != "main.luau" && name != "mod.json" &&
             entry.path().filename() != ".DS_Store" &&
-            !name.starts_with("assets/overrides/res/Stage/")) {
+            !name.starts_with(std::format("{}/", kModStages))) {
             return false;
         }
     }
@@ -41,7 +41,7 @@ bool isBuiltMod(const std::filesystem::path& folder) {
 
 void writeFiles(const ModInfo& mod, const Stage& stage, const std::filesystem::path& folder) {
     for (const auto& [name, data] : stage.build()) {
-        writeFile(folder / "assets/overrides/res/Stage" / stage.name() / name, data);
+        writeFile(folder / kModStages / stage.name() / name, data);
     }
     std::string script(kModScript);
     replaceAll(script, "@id@", jsonText(mod.id));
@@ -49,18 +49,6 @@ void writeFiles(const ModInfo& mod, const Stage& stage, const std::filesystem::p
     replaceAll(script, "@title@", jsonText(stage.title()));
     writeText(folder / "main.luau", script);
     writeText(folder / "mod.json", modJson(mod));
-}
-
-void printSummary(const Stage& stage) {
-    for (const Room& room : stage.rooms()) {
-        std::size_t triangles = 0;
-        for (const ModelBatch& batch : room.models()) {
-            triangles += batch.model().triangleCount();
-        }
-        std::cout << stage.name() << " room " << room.id() << ": " << triangles << " drawn, "
-                  << room.collision().triangles.size() << " solid, " << room.actors().size()
-                  << " actors\n";
-    }
 }
 
 }  // namespace
@@ -97,21 +85,6 @@ void writeMod(const ModInfo& mod, const Stage& stage, const std::filesystem::pat
     (void)checkMod(work.path() / "mod");
     std::filesystem::remove_all(target);
     std::filesystem::rename(work.path() / "mod", target);
-}
-
-bool buildMod(const ModInfo& mod, const Stage& stage, const std::filesystem::path& folder,
-              const GameData* game) {
-    const std::vector<std::string> problems = stage.problems(game);
-    for (const std::string& problem : problems) {
-        std::cerr << stage.name() << ": " << problem << '\n';
-    }
-    if (!problems.empty()) {
-        return false;
-    }
-    writeMod(mod, stage, folder);
-    printSummary(stage);
-    std::cout << "built " << folder.string() << '\n';
-    return true;
 }
 
 }  // namespace stagekit

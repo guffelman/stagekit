@@ -4,7 +4,7 @@
 #include <cmath>
 #include <numbers>
 
-#include "stagekit/stage/nature.hpp"
+#include "stagekit/stage/noise.hpp"
 
 namespace stagekit::shapes {
 namespace {

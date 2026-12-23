@@ -1,5 +1,6 @@
 local Native = require("Augment.Native")
 
+local STAGE = @stage@
 local ROOM = @room@
 local SPAWN = @spawn@
 local TIME = @clock@
@@ -16,25 +17,6 @@ local DRAW_HUD = "dMeter2_Draw"
 local index = 0
 local goal = 1
 
-local function check(ok, reason)
-	if not ok then
-		report("fail", phase .. ": " .. tostring(reason))
-		advance("done")
-	end
-	return ok
-end
-
-local steps = {}
-
-function steps.title()
-	if clock < 2 or not Player.get_position() then
-		return
-	end
-	if check(openStart()) then
-		advance("start")
-	end
-end
-
 function steps.start()
 	if loads > 0 and clock > 3 and Player.get_position() then
 		advance("warp")
@@ -42,7 +24,7 @@ function steps.start()
 end
 
 function steps.warp()
-	if warp(SPAWN, ROOM) then
+	if warp(STAGE, SPAWN, ROOM) then
 		advance("travel")
 	end
 end

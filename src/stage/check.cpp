@@ -3,6 +3,7 @@
 #include <set>
 #include <vector>
 
+#include "formats/stage_files.hpp"
 #include "stagekit/formats/archive.hpp"
 #include "stagekit/formats/collision.hpp"
 #include "stagekit/formats/layout.hpp"
@@ -13,11 +14,11 @@ namespace stagekit {
 namespace {
 
 std::filesystem::path stageFolder(const std::filesystem::path& mod) {
-    const std::filesystem::path stages = mod / "assets/overrides/res/Stage";
+    const std::filesystem::path stages = mod / kModStages;
     std::vector<std::filesystem::path> found;
     if (std::filesystem::is_directory(stages)) {
         for (const auto& entry : std::filesystem::directory_iterator(stages)) {
-            if (std::filesystem::is_regular_file(entry.path() / "Stg_00.arc")) {
+            if (std::filesystem::is_regular_file(entry.path() / kStageFile)) {
                 found.push_back(entry.path());
             }
         }
@@ -56,7 +57,7 @@ std::size_t checkRoom(const std::filesystem::path& path) {
 ModReport checkMod(const std::filesystem::path& folder) {
     ModReport report;
     report.stage = stageFolder(folder);
-    const Archive stage = Archive::read(readFile(report.stage / "Stg_00.arc"));
+    const Archive stage = Archive::read(readFile(report.stage / kStageFile));
     const Layout layout = Layout::read(stage.get("stage.dzs"));
     for (const char* tag : {"STAG", "RTBL", "MULT", "RCAM"}) {
         if (layout.find(tag) == nullptr) {

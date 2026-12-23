@@ -6,7 +6,6 @@ local Mixin = require("Augment.Mixin")
 local Log = require("Petrichor.Log")
 
 local MOD_ID = @mod@
-local STAGE = @stage@
 local START = { stage = "R_SP01", room = 4, spawn = 0 }
 local SET_STAGE = "_Z21dComIfGp_setNextStagePKcsaafjiasii"
 local SET_TIME = "_Z19dKy_instant_timechgf"
@@ -37,9 +36,9 @@ local function setTime(time)
 	return Mixin.call(SET_TIME, { "f32" }, { time })
 end
 
-local function warp(spawn, room)
+local function warp(stage, spawn, room)
 	loads = 0
-	return pcall(World.warp, STAGE, spawn, room)
+	return pcall(World.warp, stage, spawn, room)
 end
 
 local function steer(link)
@@ -52,5 +51,32 @@ end
 
 local function onLoad()
 	loads += 1
+end
+
+local where = function()
+	return phase
+end
+
+local function fail(reason)
+	report("fail", where() .. ": " .. tostring(reason))
+	advance("done")
+end
+
+local function check(ok, reason)
+	if not ok then
+		fail(reason)
+	end
+	return ok
+end
+
+local steps = {}
+
+function steps.title()
+	if clock < 2 or not Player.get_position() then
+		return
+	end
+	if check(openStart()) then
+		advance("start")
+	end
 end
 

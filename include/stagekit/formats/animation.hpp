@@ -45,8 +45,6 @@ struct Playback {
     [[nodiscard]] float frameAt(float seconds) const;
 };
 
-[[nodiscard]] unsigned angleShift(float low, float high);
-
 struct JointAnimation {
     Playback playback;
     std::vector<std::array<AxisTracks, 3>> joints;

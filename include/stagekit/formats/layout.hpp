@@ -12,6 +12,7 @@
 namespace stagekit {
 
 inline constexpr std::size_t kActorSize = 0x20;
+inline constexpr std::size_t kScaledActorSize = 0x24;
 inline constexpr std::size_t kExitSize = 0xD;
 inline constexpr std::size_t kEnvironmentSize = 65;
 
@@ -27,6 +28,10 @@ public:
         std::string tag;
         std::uint32_t count = 0;
         Bytes data;
+
+        [[nodiscard]] ByteView record(std::size_t index, std::size_t size) const {
+            return Reader(data).slice(index * size, size);
+        }
     };
 
     [[nodiscard]] static Layout read(ByteView data);
@@ -51,6 +56,25 @@ struct ActorRecord {
 
     [[nodiscard]] static ActorRecord read(ByteView data);
     void write(Writer& out) const;
+};
+
+[[nodiscard]] Vec3 readScale(ByteView actor);
+
+inline constexpr std::uint8_t kSameHour = 31;
+inline constexpr std::uint8_t kUsualLayer = 15;
+
+struct ExitRecord {
+    std::string stage;
+    std::uint8_t spawn = 0;
+    std::uint8_t room = 0;
+    std::uint8_t hour = kSameHour;
+    std::uint8_t layer = kUsualLayer;
+    std::uint8_t fade = 0;
+    std::uint8_t fadeSpeed = 0;
+
+    [[nodiscard]] static ExitRecord read(ByteView data);
+    void write(Writer& out) const;
+    bool operator==(const ExitRecord&) const = default;
 };
 
 }  // namespace stagekit

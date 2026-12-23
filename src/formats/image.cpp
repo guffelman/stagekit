@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 
+#include "formats/blend.hpp"
 #include "formats/model_blocks.hpp"
 #include "stagekit/utility/files.hpp"
 
@@ -25,15 +26,7 @@ Color rgb5a3(std::uint16_t v) {
     return {expand(v, 8, 4), expand(v, 4, 4), expand(v, 0, 4), expand(v, 12, 3)};
 }
 
-Color grey(std::uint8_t value, std::uint8_t alpha) { return {value, value, value, alpha}; }
-
-Color blend(const Color& a, const Color& b, int partA, int partB) {
-    Color out{0, 0, 0, 255};
-    for (std::size_t c = 0; c < 3; ++c) {
-        out[c] = static_cast<std::uint8_t>((a[c] * partA + b[c] * partB) / (partA + partB));
-    }
-    return out;
-}
+Color gray(std::uint8_t value, std::uint8_t alpha) { return {value, value, value, alpha}; }
 
 std::array<Color, 4> cmprColors(std::uint16_t first, std::uint16_t second) {
     const Color a = rgb565(first);
@@ -80,16 +73,16 @@ private:
     }
     [[nodiscard]] Color i4(std::size_t at, int i) const {
         const auto v = static_cast<std::uint8_t>(nibble(at, i) * 17);
-        return grey(v, v);
+        return gray(v, v);
     }
-    [[nodiscard]] Color i8(std::size_t at, int i) const { return grey(byte(at, i), byte(at, i)); }
+    [[nodiscard]] Color i8(std::size_t at, int i) const { return gray(byte(at, i), byte(at, i)); }
     [[nodiscard]] Color ia4(std::size_t at, int i) const {
         const std::uint8_t v = byte(at, i);
-        return grey(static_cast<std::uint8_t>((v & 0xFU) * 17),
+        return gray(static_cast<std::uint8_t>((v & 0xFU) * 17),
                     static_cast<std::uint8_t>((v >> 4U) * 17));
     }
     [[nodiscard]] Color ia8(std::size_t at, int i) const {
-        return grey(byte(at, i * 2 + 1), byte(at, i * 2));
+        return gray(byte(at, i * 2 + 1), byte(at, i * 2));
     }
     [[nodiscard]] Color rgb565(std::size_t at, int i) const {
         return stagekit::rgb565(word(at, i));
@@ -115,7 +108,7 @@ private:
         const auto v = colors.at<std::uint16_t>(index * 2);
         switch (static_cast<PaletteFormat>(texture_.paletteFormat())) {
             case PaletteFormat::IA8:
-                return grey(static_cast<std::uint8_t>(v), static_cast<std::uint8_t>(v >> 8U));
+                return gray(static_cast<std::uint8_t>(v), static_cast<std::uint8_t>(v >> 8U));
             case PaletteFormat::RGB565: return stagekit::rgb565(v);
             default: return stagekit::rgb5a3(v);
         }

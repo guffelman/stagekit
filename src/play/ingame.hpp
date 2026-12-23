@@ -1,6 +1,7 @@
 #pragma once
 
 #include <filesystem>
+#include <vector>
 
 namespace stagekit::play {
 
@@ -11,6 +12,6 @@ struct TestOptions {
     int hour = 12;
 };
 
-void testInGame(const std::filesystem::path& mod, const TestOptions& options);
+void testInGame(const std::vector<std::filesystem::path>& mods, const TestOptions& options);
 
 }  // namespace stagekit::play

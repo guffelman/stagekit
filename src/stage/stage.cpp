@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "formats/stage_files.hpp"
 #include "stage/default_environment.hpp"
 
 namespace stagekit {
@@ -26,12 +27,12 @@ constexpr std::int16_t kGapLevel = 700;
 constexpr std::int16_t kRangeUp = 600;
 constexpr std::int16_t kRangeDown = 200;
 constexpr std::uint8_t kMessageGroup = 1;
+constexpr std::uint32_t kStageFlags = 0x0FF00000;
+constexpr std::array<std::uint32_t, 2> kCameraParams{0x0032FFFF, 0x3FFFFFFF};
 
 std::int16_t toAngle(float degrees) {
     return static_cast<std::int16_t>(std::lround(degrees * 65536 / 360));
 }
-
-std::string roomName(unsigned id) { return std::format("R{:02d}_00", id); }
 
 std::string folderFor(std::string_view file) {
     const std::string_view kind = file.substr(file.rfind('.') + 1);
@@ -41,8 +42,9 @@ std::string folderFor(std::string_view file) {
 void addCamera(Layout& layout) {
     Writer camera;
     camera.putFixedText("Room", 16);
-    camera.put<std::uint32_t>(0x0032FFFF);
-    camera.put<std::uint32_t>(0x3FFFFFFF);
+    for (const std::uint32_t params : kCameraParams) {
+        camera.put<std::uint32_t>(params);
+    }
     layout.add("RCAM", 1, camera.take());
 }
 
@@ -64,7 +66,8 @@ Bytes packSettings(const StageSettings& settings) {
     out.put<std::uint8_t>(0);
     out.put<std::uint8_t>(settings.saveSlot << 1U);
     out.put<std::uint16_t>(kMiniMap << 13U | kParticles << 3U | kUpButton);
-    out.put<std::uint32_t>(0x0FF00000 | static_cast<std::uint32_t>(settings.kind) << 16U | kNoHour);
+    out.put<std::uint32_t>(kStageFlags | static_cast<std::uint32_t>(settings.kind) << 16U |
+                           kNoHour);
     out.put<std::uint8_t>(kNoWarp);
     out.put<std::uint8_t>(0xFF);
     out.put<std::uint16_t>(kCullDistance);
@@ -107,26 +110,48 @@ Bytes packActors(const Room& room) {
 Bytes packExits(const std::vector<Exit>& exits) {
     Writer out;
     for (const Exit& exit : exits) {
-        out.putFixedText(exit.stage, 8);
-        out.put<std::uint8_t>(exit.spawn);
-        out.put<std::uint8_t>(exit.room);
-        out.put<std::uint8_t>(0xFF);
-        out.put<std::uint8_t>(0xF0U | exit.layer);
-        out.put<std::uint8_t>(0);
+        ExitRecord{.stage = exit.stage,
+                   .spawn = static_cast<std::uint8_t>(exit.spawn),
+                   .room = static_cast<std::uint8_t>(exit.room),
+                   .layer = static_cast<std::uint8_t>(exit.layer)}
+            .write(out);
     }
     return out.take();
 }
 
 }  // namespace
 
-Stage::Stage(std::string name, std::string title)
-    : name_(std::move(name)), title_(std::move(title)), environment_(defaultEnvironment()) {
-    const bool plain = std::ranges::all_of(name_, [](unsigned char c) {
+void checkStageName(std::string_view name) {
+    const bool plain = std::ranges::all_of(name, [](unsigned char c) {
         return (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_';
     });
-    if (name_.empty() || name_.size() > 7 || !plain) {
-        fail("stage name '{}' must be 1 to 7 capital letters, digits or underscores", name_);
+    if (name.empty() || name.size() > kMaxNameLength || !plain) {
+        fail("stage name '{}' must be 1 to 7 capital letters, digits or underscores", name);
     }
+}
+
+void checkSettings(const StageSettings& settings) {
+    if (std::ranges::find(kFreeSaveSlots, settings.saveSlot) == kFreeSaveSlots.end()) {
+        fail("save slot {} is used by the original game", settings.saveSlot);
+    }
+    if (!(settings.nearPlane > 0) || !(settings.farPlane > settings.nearPlane) ||
+        std::isinf(settings.farPlane)) {
+        fail("the view distance {} to {} is not usable", settings.nearPlane, settings.farPlane);
+    }
+}
+
+void checkExit(const Exit& exit, std::size_t before) {
+    if (exit.layer > 0xF || exit.spawn > kMaxSpawn || exit.room >= kMaxRooms) {
+        fail("exit to {} has a room, spawn or layer out of range", exit.stage);
+    }
+    if (before >= kNoExit) {
+        fail("a stage can have at most {} exits", kNoExit);
+    }
+}
+
+Stage::Stage(std::string name, std::string title)
+    : name_(std::move(name)), title_(std::move(title)), environment_(defaultEnvironment()) {
+    checkStageName(name_);
 }
 
 Room& Stage::room(unsigned id) {
@@ -141,13 +166,7 @@ Room& Stage::room(unsigned id) {
 }
 
 void Stage::setSettings(const StageSettings& settings) {
-    if (std::ranges::find(kFreeSaveSlots, settings.saveSlot) == kFreeSaveSlots.end()) {
-        fail("save slot {} is used by the original game", settings.saveSlot);
-    }
-    if (!(settings.nearPlane > 0) || !(settings.farPlane > settings.nearPlane) ||
-        std::isinf(settings.farPlane)) {
-        fail("the view distance {} to {} is not usable", settings.nearPlane, settings.farPlane);
-    }
+    checkSettings(settings);
     settings_ = settings;
 }
 
@@ -159,12 +178,7 @@ void Stage::setFootstep(unsigned material, unsigned variant, unsigned sound) {
 }
 
 unsigned Stage::addExit(const Exit& exit) {
-    if (exit.layer > 0xF || exit.spawn > 0xFE || exit.room >= kMaxRooms) {
-        fail("exit to {} has a room, spawn or layer out of range", exit.stage);
-    }
-    if (exits_.size() >= kNoExit) {
-        fail("a stage can have at most {} exits", kNoExit);
-    }
+    checkExit(exit, exits_.size());
     exits_.push_back(exit);
     return static_cast<unsigned>(exits_.size() - 1);
 }
@@ -258,7 +272,7 @@ std::map<std::string, Bytes> Stage::build() const {
     }
     std::map<std::string, Bytes> out;
     for (const Room& room : rooms_) {
-        out.emplace(roomName(room.id()) + ".arc", roomArchive(room));
+        out.emplace(roomFile(room.id()), roomArchive(room));
     }
     Archive stage("stg_00");
     stage.add("dzs", "stage.dzs", stageLayout());
@@ -268,7 +282,7 @@ std::map<std::string, Bytes> Stage::build() const {
             stage.add(folder, name, data);
         }
     }
-    out.emplace("Stg_00.arc", stage.write());
+    out.emplace(kStageFile, stage.write());
     return out;
 }
 

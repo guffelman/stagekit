@@ -5,11 +5,10 @@
 #include <string>
 #include <vector>
 
+#include "stagekit/formats/lighting.hpp"
 #include "stagekit/stage/stage.hpp"
 
 namespace stagekit {
-
-enum class Lighting { Plain, World };
 
 struct SceneObject {
     std::string name;

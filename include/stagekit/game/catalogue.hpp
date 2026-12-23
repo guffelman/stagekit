@@ -17,7 +17,12 @@ struct ModelEntry {
     std::vector<std::string> collisions;
 };
 
-[[nodiscard]] std::vector<ModelEntry> findModels(GameData& game, std::string_view words);
+struct ModelSearch {
+    std::vector<ModelEntry> found;
+    std::vector<std::string> skipped;
+};
+
+[[nodiscard]] ModelSearch findModels(GameData& game, std::string_view words);
 [[nodiscard]] std::string toJson(const std::vector<ModelEntry>& entries);
 
 }  // namespace stagekit

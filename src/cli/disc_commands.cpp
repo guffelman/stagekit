@@ -28,8 +28,16 @@ void print(const ModelEntry& entry) {
                              entry.collisions.empty() ? "" : "  collision " + entry.collisions[0]);
 }
 
+std::vector<ModelEntry> search(GameData& game, const std::string& words) {
+    ModelSearch out = findModels(game, words);
+    for (const std::string& skipped : out.skipped) {
+        std::cerr << "skipped " << skipped << '\n';
+    }
+    return std::move(out.found);
+}
+
 int find(GameData& game, const std::vector<std::string>& arguments) {
-    const auto entries = findModels(game, joinFrom(arguments, 0));
+    const auto entries = search(game, joinFrom(arguments, 0));
     for (const ModelEntry& entry : entries) {
         print(entry);
     }
@@ -37,12 +45,12 @@ int find(GameData& game, const std::vector<std::string>& arguments) {
 }
 
 int catalogue(GameData& game, const std::vector<std::string>& arguments) {
-    std::cout << toJson(findModels(game, joinFrom(arguments, 0)));
+    std::cout << toJson(search(game, joinFrom(arguments, 0)));
     return 0;
 }
 
 int sheet(GameData& game, const std::vector<std::string>& arguments) {
-    auto entries = findModels(game, joinFrom(arguments, 1));
+    auto entries = search(game, joinFrom(arguments, 1));
     if (entries.empty()) {
         fail("nothing matches");
     }
@@ -102,8 +110,11 @@ int parts(GameData& game, const std::vector<std::string>& arguments) {
 }
 
 int actors(GameData& game, const std::vector<std::string>& arguments) {
-    const std::string path =
-        std::format("/res/Stage/{}/R{:0>2}_00.arc", arguments[0], arguments[1]);
+    const std::optional<int> room = readNumber(arguments[1]);
+    if (!room || *room < 0) {
+        fail("{} is not a room number", arguments[1]);
+    }
+    const std::string path = roomArchive(arguments[0], static_cast<unsigned>(*room));
     const std::string words = joinFrom(arguments, 2);
     const Layout layout = Layout::read(game.archive(path).get("room.dzr"));
     for (const Layout::Chunk& chunk : layout.chunks()) {
@@ -111,8 +122,7 @@ int actors(GameData& game, const std::vector<std::string>& arguments) {
             continue;
         }
         for (std::size_t index = 0; index < chunk.count; ++index) {
-            const ActorRecord actor =
-                ActorRecord::read(Reader(chunk.data).slice(index * kActorSize, kActorSize));
+            const ActorRecord actor = ActorRecord::read(chunk.record(index, kActorSize));
             if (actor.name.find(words) == std::string::npos) {
                 continue;
             }

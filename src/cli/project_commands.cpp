@@ -2,6 +2,7 @@
 #include <memory>
 
 #include "cli/options.hpp"
+#include "recipe/build_mod.hpp"
 #include "stagekit/preview/views.hpp"
 #include "stagekit/project/project.hpp"
 #include "stagekit/stage/check.hpp"
@@ -20,7 +21,11 @@ int create(const std::vector<std::string>& arguments) {
 }
 
 int build(const std::vector<std::string>& arguments) {
-    (void)buildProject(Options(arguments, {"--output", "--disc", "--previews"}));
+    const Options options(arguments, {"--output", "--disc", "--previews"});
+    if (options.positional().size() != 1) {
+        fail("name one stage folder");
+    }
+    (void)buildProject(options.positional()[0], options);
     return 0;
 }
 
@@ -33,11 +38,8 @@ int check(const std::vector<std::string>& arguments) {
 
 }  // namespace
 
-std::string buildProject(const Options& options) {
-    if (options.positional().size() != 1) {
-        fail("name one stage folder");
-    }
-    const Project project = Project::load(options.positional()[0]);
+std::string buildProject(const std::string& source, const Options& options) {
+    const Project project = Project::load(source);
     const std::string disc = options.text("--disc");
     const auto game = disc.empty() ? nullptr : std::make_unique<GameData>(disc);
     const Stage stage = project.build(game.get());

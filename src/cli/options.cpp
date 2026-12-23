@@ -26,6 +26,13 @@ Options::Options(const std::vector<std::string>& arguments,
     }
 }
 
+std::optional<int> readNumber(std::string_view text) {
+    int out = 0;
+    const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), out);
+    return error == std::errc{} && end == text.data() + text.size() ? std::optional(out)
+                                                                    : std::nullopt;
+}
+
 std::string Options::text(std::string_view name, std::string fallback) const {
     const auto found = named_.find(name);
     return found != named_.end() ? found->second : std::move(fallback);
@@ -36,12 +43,11 @@ int Options::number(std::string_view name, int fallback) const {
     if (value.empty()) {
         return fallback;
     }
-    int out = 0;
-    const auto [end, error] = std::from_chars(value.data(), value.data() + value.size(), out);
-    if (error != std::errc{} || end != value.data() + value.size() || out < 1) {
+    const std::optional<int> out = readNumber(value);
+    if (!out || *out < 1) {
         fail("{} needs a number above 0", name);
     }
-    return out;
+    return *out;
 }
 
 }  // namespace stagekit::cli

@@ -1,6 +1,8 @@
 #include "project/surface_settings.hpp"
 
 #include <algorithm>
+#include <array>
+#include <utility>
 
 namespace stagekit::project {
 namespace {
@@ -10,6 +12,11 @@ const std::map<std::string, PassFlag, std::less<>> kPassFlags{
     {"link", PassFlag::Link},           {"arrow", PassFlag::Arrow},
     {"boomerang", PassFlag::Boomerang}, {"rope", PassFlag::Rope},
     {"shadow", PassFlag::Shadow},       {"bomb", PassFlag::Bomb}};
+
+constexpr std::array<std::pair<const char*, SurfaceFlag>, 3> kFlags{
+    {{"hookshot", SurfaceFlag::Hookshot},
+     {"monkey_bars", SurfaceFlag::MonkeyBars},
+     {"no_horse", SurfaceFlag::NoHorse}}};
 
 constexpr unsigned kDefaultMaterial = 5;
 
@@ -50,14 +57,10 @@ Surface readSurface(const Table& table, const std::map<std::string, unsigned>& e
             }
             surface = surface.withExit(found->second);
         }
-        if (table.flag("hookshot")) {
-            surface = surface.withFlag(SurfaceFlag::Hookshot);
-        }
-        if (table.flag("monkey_bars")) {
-            surface = surface.withFlag(SurfaceFlag::MonkeyBars);
-        }
-        if (table.flag("no_horse")) {
-            surface = surface.withFlag(SurfaceFlag::NoHorse);
+        for (const auto& [name, flag] : kFlags) {
+            if (table.flag(name)) {
+                surface = surface.withFlag(flag);
+            }
         }
         if (table.flag("water")) {
             surface = surface.asWater();

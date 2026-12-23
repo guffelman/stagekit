@@ -41,7 +41,8 @@ Project readStage(const Table& table) {
     out.settings.saveSlot = table.number("save_slot", out.settings.saveSlot);
     out.settings.nearPlane = table.real("near", out.settings.nearPlane);
     out.settings.farPlane = table.real("far", out.settings.farPlane);
-    Stage(out.name, out.title).setSettings(out.settings);
+    checkStageName(out.name);
+    checkSettings(out.settings);
     return out;
 }
 
@@ -64,7 +65,7 @@ struct Exits {
     std::map<std::string, unsigned> indices;
 };
 
-Exits readExits(const Table& table, Stage scratch) {
+Exits readExits(const Table& table) {
     Exits out;
     for (const auto& [key, value] : table.data()) {
         const std::string name(key.str());
@@ -72,11 +73,12 @@ Exits readExits(const Table& table, Stage scratch) {
         entry.allowOnly({"stage", "room", "spawn", "layer"});
         const Exit exit{entry.text("stage"), entry.number("room", 0), entry.number("spawn", 0),
                         entry.number("layer", 0xF)};
-        if (exit.stage.empty() || exit.stage.size() > 7 ||
+        if (exit.stage.empty() || exit.stage.size() > kMaxNameLength ||
             !std::ranges::all_of(exit.stage, isWordLetter)) {
             fail("{}: stage must be 1 to 7 letters, digits or underscores", entry.where());
         }
-        out.indices.emplace(name, scratch.addExit(exit));
+        checkExit(exit, out.list.size());
+        out.indices.emplace(name, static_cast<unsigned>(out.list.size()));
         out.list.push_back(exit);
     }
     return out;
@@ -161,7 +163,7 @@ Project Project::load(const std::filesystem::path& folder) {
     root.allowOnly({"stage", "mod", "rooms", "exits", "surfaces"});
     Project out = readStage(root.child("stage"));
     out.mod = readMod(root.child("mod"));
-    const Exits exits = readExits(root.child("exits"), Stage(out.name, out.title));
+    const Exits exits = readExits(root.child("exits"));
     out.exits = exits.list;
     out.rooms = readRooms(root, folder);
     const Table surfaces = root.child("surfaces");
@@ -201,7 +203,7 @@ Stage Project::build(GameData* game) const {
 }
 
 void Project::create(const std::filesystem::path& folder, const std::string& name) {
-    const Stage checked(name, name);
+    checkStageName(name);
     if (std::filesystem::exists(folder) && !std::filesystem::is_empty(folder)) {
         fail("{} is not empty", folder.string());
     }

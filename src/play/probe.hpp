@@ -4,6 +4,8 @@
 #include <filesystem>
 #include <memory>
 #include <string>
+#include <string_view>
+#include <vector>
 
 #include "stagekit/utility/math.hpp"
 #include "stagekit/utility/process.hpp"
@@ -30,8 +32,8 @@ private:
 };
 
 [[nodiscard]] std::string luaPoint(const Vec3& point);
-[[nodiscard]] std::unique_ptr<Process> startProbe(const std::filesystem::path& mod,
-                                                  std::string_view script, const std::string& stage,
+[[nodiscard]] std::unique_ptr<Process> startProbe(const std::vector<std::filesystem::path>& mods,
+                                                  std::string_view script,
                                                   const std::filesystem::path& disc,
                                                   const std::filesystem::path& log);
 

@@ -3,6 +3,8 @@
 
 #include "stagekit/stage/stage.hpp"
 
+#include "stagekit/stage/actors.hpp"
+
 namespace stagekit {
 namespace {
 
@@ -69,7 +71,7 @@ private:
     void checkSpawns(const Room& room) {
         std::set<unsigned> ids;
         for (const Spawn& spawn : room.spawns()) {
-            if (spawn.id > 0xFE || !ids.insert(spawn.id).second) {
+            if (spawn.id > kMaxSpawn || !ids.insert(spawn.id).second) {
                 add("room {} spawn {} is out of range or used twice", room.id(), spawn.id);
             }
             checkGround(room, spawn);
@@ -87,9 +89,8 @@ private:
                 add("room {} has a surface for exit {}, which does not exist", room.id(), exit);
                 return;
             }
-            const Vec3 center =
-                (triangle.corners[0] + triangle.corners[1] + triangle.corners[2]) * (1.0F / 3);
-            const auto hit = room.collision().ground(center + Vec3{0, kGroundTolerance, 0});
+            const auto hit =
+                room.collision().ground(triangle.center() + Vec3{0, kGroundTolerance, 0});
             if (hit && surfaces.at(hit->surface).exit() == exit) {
                 reachedExits_.insert(exit);
             }

@@ -40,6 +40,10 @@ void saveSheet(const std::vector<std::filesystem::path>& photos,
     std::cout << target.string() << std::endl;
 }
 
+std::vector<std::filesystem::path> modsOf(const PhotoOptions& options) {
+    return options.mod.empty() ? std::vector<std::filesystem::path>{} : std::vector{options.mod};
+}
+
 std::string photoScript(const preview::PhotoPlan& plan, const std::vector<Vec3>& route,
                         const std::vector<preview::View>& views) {
     std::string viewList;
@@ -53,6 +57,7 @@ std::string photoScript(const preview::PhotoPlan& plan, const std::vector<Vec3>&
         pointList += luaPoint(point) + ", ";
     }
     std::string out(embedded::kPhotoScript);
+    replaceAll(out, "@stage@", std::format("\"{}\"", plan.stage));
     replaceAll(out, "@room@", std::format("{}", plan.room));
     replaceAll(out, "@spawn@", std::format("{}", plan.spawn));
     replaceAll(out, "@clock@", std::format("{}", kNoon * kClockPerHour));
@@ -66,7 +71,7 @@ std::string photoScript(const preview::PhotoPlan& plan, const std::vector<Vec3>&
 void takePhotos(const preview::PhotoPlan& plan, const PhotoOptions& options) {
     const std::filesystem::path path = cacheFolder() / "runs/photo.log";
     const auto game =
-        startProbe(options.mod, photoScript(plan, {}, plan.views), plan.stage, options.disc, path);
+        startProbe(modsOf(options), photoScript(plan, {}, plan.views), options.disc, path);
     GameLog log(path, *game, kStartSeconds + kViewSeconds * static_cast<int>(plan.views.size()));
     std::vector<std::filesystem::path> photos;
     for (;;) {
@@ -93,7 +98,7 @@ void walkRoute(const preview::PhotoPlan& plan, const PhotoOptions& options) {
     }
     const std::filesystem::path path = cacheFolder() / "runs/walk.log";
     const auto game =
-        startProbe(options.mod, photoScript(plan, plan.route, {}), plan.stage, options.disc, path);
+        startProbe(modsOf(options), photoScript(plan, plan.route, {}), options.disc, path);
     GameLog log(path, *game, kStartSeconds + kPointSeconds * static_cast<int>(plan.route.size()));
     for (std::string line = log.nextReport(); line != "done"; line = log.nextReport()) {
         std::cout << line << std::endl;

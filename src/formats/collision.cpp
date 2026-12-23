@@ -11,6 +11,7 @@ namespace {
 
 constexpr std::size_t kVectorSize = 12;
 constexpr float kParallel = 1e-9F;
+constexpr float kSeam = 1e-4F;
 
 Vec3 corner(const Vec3& origin, const Vec3& direction, const Vec3& edge, float height) {
     const float along = dot(direction, edge);
@@ -21,7 +22,9 @@ bool isOver(const Triangle& triangle, const Vec3& point) {
     for (std::size_t index = 0; index < 3; ++index) {
         const Vec3& a = triangle.corners[index];
         const Vec3& b = triangle.corners[(index + 1) % 3];
-        if ((b.z - a.z) * (point.x - a.x) - (b.x - a.x) * (point.z - a.z) < 0) {
+        const float x = b.x - a.x;
+        const float z = b.z - a.z;
+        if (z * (point.x - a.x) - x * (point.z - a.z) < -kSeam * (x * x + z * z)) {
             return false;
         }
     }
