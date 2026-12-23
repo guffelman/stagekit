@@ -1,0 +1,10 @@
+.cache/
+build/
+*.blend1
+*.iso
+*.gcm
+*.rvz
+*.ciso
+*.gcz
+*.wbfs
+shots/

@@ -1,0 +1,299 @@
+diff --git a/tools/extractor/binary/dwarf.py b/tools/extractor/binary/dwarf.py
+index e04406a..c469e4c 100644
+--- a/tools/extractor/binary/dwarf.py
++++ b/tools/extractor/binary/dwarf.py
+@@ -7,7 +7,7 @@ import re
+ import shutil
+ import subprocess
+ import sys
+-from typing import Dict, Iterator, Optional, TextIO, Union
++from typing import Dict, Iterator, Optional, TextIO
+ 
+ from extractor.binary.interface import DebugInfoBackend
+ 
+@@ -24,19 +24,6 @@ _COMPOUND_TAGS = frozenset({
+     "DW_TAG_union_type",
+ })
+ 
+-_COMPOUND_END_TAGS = frozenset({
+-    "DW_TAG_compile_unit",
+-    "DW_TAG_subprogram",
+-    "DW_TAG_namespace",
+-    "DW_TAG_base_type",
+-    "DW_TAG_typedef",
+-    "DW_TAG_enumeration_type",
+-    "DW_TAG_pointer_type",
+-    "DW_TAG_const_type",
+-    "DW_TAG_volatile_type",
+-    "DW_TAG_array_type",
+-})
+-
+ _DWTYPE_TO_KIND = {
+     "void": "void",
+     "bool": "u8",
+@@ -61,11 +48,15 @@ _DWTYPE_TO_KIND = {
+     "float": "f32",
+     "f64": "f64",
+     "double": "f64",
++    "short": "i16",
++    "unsigned short": "u16",
+     "size_t": "u64",
+     "ptrdiff_t": "i64",
+ }
+ 
+-FieldLayout = Union[int, Dict[str, object]]
++_ENUM_KINDS = {1: "u8", 2: "u16", 4: "i32", 8: "i64"}
++
++FieldLayout = Dict[str, object]
+ 
+ 
+ def _attr_value(raw: str) -> str:
+@@ -114,7 +105,7 @@ def _dwarf_type_kind(type_name: str) -> tuple[str, str]:
+         return _DWTYPE_TO_KIND[base], ""
+     if is_ptr:
+         return "ptr", base
+-    return "ptr", base
++    return "value", base
+ 
+ 
+ def _is_anonymous_type(name: str) -> bool:
+@@ -122,98 +113,115 @@ def _is_anonymous_type(name: str) -> bool:
+     return not name or any(m in name for m in markers)
+ 
+ 
++def _known_structs(compounds: Dict[str, dict]) -> Dict[str, Dict]:
++    done: Dict[str, Dict[str, FieldLayout]] = {}
++
++    def fields_of(name: str) -> Dict[str, FieldLayout]:
++        if name in done:
++            return done[name]
++        done[name] = {}
++        compound = compounds.get(name)
++        if compound is None:
++            return {}
++        fields = dict(compound["fields"])
++        for base, start in compound["bases"]:
++            for field, entry in fields_of(base).items():
++                fields.setdefault(field, {**entry, "offset": entry["offset"] + start})
++        done[name] = fields
++        return fields
++
++    return {
++        name: {"size": compound["size"], "fields": fields_of(name)}
++        for name, compound in compounds.items()
++        if fields_of(name)
++    }
++
++
++def _value_kind(name: str, compounds: Dict[str, dict], aliases: Dict[str, str],
++                enums: Dict[str, int]) -> tuple[str, str]:
++    kind, view = "value", name
++    seen = set()
++    while kind == "value" and view in aliases and view not in seen:
++        seen.add(view)
++        kind, view = _dwarf_type_kind(aliases[view])
++    if kind != "value":
++        return kind, view
++    if view in enums:
++        return _ENUM_KINDS.get(enums[view], "i32"), ""
++    if view in compounds:
++        return f"struct:{view}", view
++    return "array", ""
++
++
+ def _parse_dwarf_types_stream(lines: Iterator[str]) -> Dict[str, Dict]:
+     """
+   Parse llvm-dwarfdump --debug-info output and return::
+ 
+       { "do_class": { "size": 4192, "fields": { "mAction": {"offset": 1854, "kind": "i16"} } } }
+ 
+-  llvm-dwarfdump prints DIE lines flush-left (0x...: DW_TAG_...), so nesting is
+-  inferred from tag order rather than leading whitespace.
++  A DIE belongs to the closest DIE above it that is indented less.
+     """
+-    layouts: Dict[str, Dict] = {}
+-
+-    state = "none"
+-    compound_name: Optional[str] = None
+-    compound_size: Optional[int] = None
+-    compound_header = False
+-    fields: Dict[str, FieldLayout] = {}
+-
+-    member_name: Optional[str] = None
+-    member_offset: Optional[int] = None
+-    member_type: Optional[str] = None
+-
+-    def flush_member() -> None:
+-        nonlocal member_name, member_offset, member_type, state
+-        if member_name and member_offset is not None:
+-            kind, view = _dwarf_type_kind(member_type or "")
+-            entry: Dict[str, object] = {"offset": member_offset, "kind": kind}
+-            if view:
+-                entry["view"] = view
+-            fields[member_name] = entry
+-        member_name = member_offset = member_type = None
+-        if state == "member":
+-            state = "compound"
+-
+-    def flush_compound() -> None:
+-        nonlocal compound_name, compound_size, fields, state, compound_header
+-        flush_member()
+-        if compound_name and not _is_anonymous_type(compound_name) and fields:
+-            prev = layouts.get(compound_name)
+-            if prev is None or len(fields) > len(prev.get("fields") or {}):
+-                layouts[compound_name] = {
+-                    "size": compound_size or 0,
+-                    "fields": dict(fields),
+-                }
+-        compound_name = compound_size = None
+-        fields = {}
+-        compound_header = False
+-        state = "none"
++    compounds: Dict[str, dict] = {}
++    aliases: Dict[str, str] = {}
++    enums: Dict[str, int] = {}
++    parents: list[tuple[int, dict]] = []
++    die: dict = {}
++
++    def close(ended: dict) -> None:
++        tag, name = ended.get("tag"), ended.get("name", "")
++        if tag == "DW_TAG_typedef" and name and "type" in ended:
++            aliases.setdefault(name, ended["type"])
++        elif tag == "DW_TAG_enumeration_type" and name and ended.get("size"):
++            enums[name] = ended["size"]
++        elif tag in _COMPOUND_TAGS and ended.get("size") and not _is_anonymous_type(name):
++            fields, bases = {}, []
++            for child in ended["children"]:
++                if child.get("offset") is None:
++                    continue
++                if child["tag"] == "DW_TAG_inheritance":
++                    bases.append((child.get("type", ""), child["offset"]))
++                elif child["tag"] == "DW_TAG_member" and child.get("name"):
++                    kind, view = _dwarf_type_kind(child.get("type", ""))
++                    fields[child["name"]] = {"offset": child["offset"], "kind": kind, "view": view}
++            known = compounds.get(name)
++            if known is None or len(fields) > len(known["fields"]):
++                compounds[name] = {"size": ended["size"], "fields": fields, "bases": bases}
+ 
+     for line in lines:
+         die_m = _DIE_RE.match(line)
+         if die_m:
+-            tag = die_m.group(2)
+-
+-            if tag in _COMPOUND_TAGS:
+-                flush_compound()
+-                state = "compound"
+-                compound_header = True
+-            elif tag == "DW_TAG_member" and state in ("compound", "member"):
+-                flush_member()
+-                compound_header = False
+-                state = "member"
+-            elif tag == "DW_TAG_inheritance" and state == "compound":
+-                flush_member()
+-            elif tag in _COMPOUND_END_TAGS or tag == "DW_TAG_subroutine_type":
+-                flush_compound()
+-            elif state in ("compound", "member"):
+-                flush_member()
++            depth = die_m.start(2) - die_m.end(1)
++            while parents and parents[-1][0] >= depth:
++                close(parents.pop()[1])
++            die = {"tag": die_m.group(2), "children": []}
++            if parents and parents[-1][1]["tag"] in _COMPOUND_TAGS:
++                parents[-1][1]["children"].append(die)
++            parents.append((depth, die))
+             continue
+ 
+         attr_m = _ATTR_RE.match(line)
+         if not attr_m:
+             continue
+-
+         attr, raw_val = attr_m.group(1), attr_m.group(2)
+-
+-        if state == "member":
+-            if attr == "DW_AT_name":
+-                member_name = _attr_value(raw_val)
+-            elif attr == "DW_AT_data_member_location":
+-                member_offset = _parse_member_location(raw_val)
+-            elif attr == "DW_AT_type":
+-                member_type = _attr_value(raw_val)
+-            continue
+-
+-        if state == "compound" and compound_header:
+-            if attr == "DW_AT_name":
+-                compound_name = _attr_value(raw_val)
+-            elif attr == "DW_AT_byte_size":
+-                compound_size = _parse_byte_size(raw_val)
+-
+-    flush_compound()
+-    return layouts
++        if attr == "DW_AT_name":
++            die["name"] = _attr_value(raw_val)
++        elif attr == "DW_AT_type":
++            die["type"] = _attr_value(raw_val)
++        elif attr == "DW_AT_byte_size":
++            die["size"] = _parse_byte_size(raw_val)
++        elif attr == "DW_AT_data_member_location":
++            die["offset"] = _parse_member_location(raw_val)
++
++    while parents:
++        close(parents.pop()[1])
++
++    for compound in compounds.values():
++        for entry in compound["fields"].values():
++            if entry["kind"] == "value":
++                entry["kind"], entry["view"] = _value_kind(entry["view"], compounds, aliases, enums)
++            if not entry["view"]:
++                del entry["view"]
++    return _known_structs(compounds)
+ 
+ 
+ class DwarfBackend(DebugInfoBackend):
+diff --git a/tools/extractor/extract.py b/tools/extractor/extract.py
+index b5c33f4..030f0cc 100644
+--- a/tools/extractor/extract.py
++++ b/tools/extractor/extract.py
+@@ -323,13 +323,20 @@ def _collect_struct_views(manifest: Dict) -> set[str]:
+             view = (arg.get("view") or "").strip()
+             if view:
+                 views.add(view)
++    for struct in manifest.get("structs", []):
++        for field in struct.get("fields") or []:
++            kind = field.get("kind") or ""
++            if kind.startswith("struct:"):
++                views.add(kind[len("struct:"):].strip())
+     return views
+ 
+ 
+ def _inject_missing_structs(structs: List[dict], layouts: Dict[str, dict], views: set[str]) -> int:
+     existing = {s.get("name") for s in structs}
+     added = 0
+-    for name in sorted(views):
++    waiting = sorted(views, reverse=True)
++    while waiting:
++        name = waiting.pop()
+         if not name or name in existing:
+             continue
+         lay = layouts.get(name)
+@@ -357,6 +364,8 @@ def _inject_missing_structs(structs: List[dict], layouts: Dict[str, dict], views
+             "size": lay.get("size") or 0,
+             "fields": fields_out,
+         })
++        existing.add(name)
++        waiting.extend(f["view"] for f in fields_out if f["kind"].startswith("struct:"))
+         added += 1
+     return added
+ 
+diff --git a/tools/extractor/merge.py b/tools/extractor/merge.py
+index ee2bcf5..35f1041 100644
+--- a/tools/extractor/merge.py
++++ b/tools/extractor/merge.py
+@@ -187,7 +187,8 @@ def _demangle_batch(mangled: List[str]) -> Dict[str, str]:
+             ok = True
+             for chunk in _chunks_by_length(mangled, CHUNK_CHAR_LIMIT):
+                 result = subprocess.run(
+-                    [binary, *chunk],
++                    [binary],
++                    input="\n".join(chunk) + "\n",
+                     capture_output=True, text=True, timeout=60,
+                 )
+                 lines = result.stdout.splitlines()

@@ -1,0 +1,15 @@
+[stage]
+name = "@name@"
+title = "@title@"
+kind = "room"
+
+[mod]
+id = "@mod@"
+name = "@title@"
+
+[[rooms]]
+id = 0
+scene = "room0.gltf"
+
+[surfaces.floor]
+material = 1

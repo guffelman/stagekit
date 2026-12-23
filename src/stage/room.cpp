@@ -1,0 +1,117 @@
+#include <algorithm>
+#include <cmath>
+
+#include "stagekit/stage/shapes.hpp"
+#include "stagekit/stage/stage.hpp"
+
+namespace stagekit {
+namespace {
+
+constexpr float kPadLift = 4;
+constexpr float kPadCell = 50;
+constexpr float kPadReach = 150;
+constexpr float kMaxDistance = 1'000'000;
+
+void checkReach(unsigned room, const Vec3& point) {
+    for (const float value : {point.x, point.y, point.z}) {
+        if (!(std::abs(value) <= kMaxDistance)) {
+            fail("room {} has a corner at {} {} {}, the limit is {} units", room, point.x, point.y,
+                 point.z, kMaxDistance);
+        }
+    }
+}
+
+std::vector<Triangle> padOver(const Collision& ground, const Vec3& center, float halfX,
+                              float halfZ) {
+    const int columns = std::max(1, static_cast<int>(std::ceil(2 * halfX / kPadCell)));
+    const int rows = std::max(1, static_cast<int>(std::ceil(2 * halfZ / kPadCell)));
+    std::vector<Vec3> points;
+    for (int row = 0; row <= rows; ++row) {
+        for (int column = 0; column <= columns; ++column) {
+            const float x =
+                center.x +
+                halfX * (2 * static_cast<float>(column) / static_cast<float>(columns) - 1);
+            const float z =
+                center.z + halfZ * (2 * static_cast<float>(row) / static_cast<float>(rows) - 1);
+            const auto floor = ground.ground({x, center.y + kPadReach, z});
+            points.push_back({x, (floor ? floor->height : center.y) + kPadLift, z});
+        }
+    }
+    std::vector<Triangle> out;
+    const auto at = [&](int column, int row) {
+        return points[static_cast<std::size_t>(row * (columns + 1) + column)];
+    };
+    for (int row = 0; row < rows; ++row) {
+        for (int column = 0; column < columns; ++column) {
+            const Vec3 a = at(column, row);
+            const Vec3 b = at(column, row + 1);
+            const Vec3 c = at(column + 1, row + 1);
+            const Vec3 d = at(column + 1, row);
+            out.push_back({{a, b, c}});
+            out.push_back({{a, c, d}});
+        }
+    }
+    return out;
+}
+
+}  // namespace
+
+void Room::addModelAt(const Model& model, const Matrix& matrix, unsigned slot) {
+    if (slot >= kModelSlots) {
+        fail("model slot must be 0 to {}, not {}", kModelSlots - 1, slot);
+    }
+    for (const Mesh& mesh : model.meshes) {
+        for (const Vertex& vertex : mesh.vertices) {
+            checkReach(id_, matrix.point(vertex.position));
+        }
+    }
+    models_[slot].add(model, matrix);
+}
+
+void Room::addCollisionAt(const Collision& collision, const Matrix& matrix) {
+    for (const Triangle& triangle : collision.triangles) {
+        for (const Vec3& corner : triangle.corners) {
+            checkReach(id_, matrix.point(corner));
+        }
+    }
+    collision_.append(collision, matrix);
+}
+
+void Room::addCollision(const Model& model, const Placement& placement, const Surface& surface) {
+    addCollision(shapes::toCollision(model, surface), placement);
+}
+
+void Room::place(const Model& model, const Placement& placement, const Surface& surface) {
+    addModel(model, placement);
+    addCollision(model, placement, surface);
+}
+
+void Room::addAssets(const RoomAssets& assets) {
+    for (const auto& [name, model] : assets.models) {
+        addModelAt(model, Matrix{}, modelSlot(name));
+    }
+    animations_.insert(assets.animations.begin(), assets.animations.end());
+    addCollision(assets.collision);
+}
+
+void Room::addAnimation(const std::string& name, const Bytes& animation) {
+    animations_.insert_or_assign(name, animation);
+}
+
+void Room::addExitPad(const Vec3& center, float halfX, float halfZ, unsigned exit) {
+    const std::vector<Triangle> pad = padOver(collision_, center, halfX, halfZ);
+    const std::uint16_t surface = collision_.addSurface(Surface{}.withExit(exit));
+    for (const Triangle& triangle : pad) {
+        collision_.triangles.push_back({triangle.corners, surface});
+    }
+}
+
+std::optional<float> Room::groundHeight(float x, float z, float from) const {
+    const auto hit = collision_.ground({x, from, z});
+    if (!hit) {
+        return std::nullopt;
+    }
+    return hit->height;
+}
+
+}  // namespace stagekit

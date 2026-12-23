@@ -1,0 +1,109 @@
+#include "play/game_home.hpp"
+
+#include <array>
+#include <cstdlib>
+
+#include "stagekit/utility/files.hpp"
+
+namespace stagekit::play {
+namespace {
+
+constexpr std::string_view kUserData = "Library/Application Support/Linifadomra/CourageReborn";
+constexpr std::string_view kProgram = "build/CourageReborn.app/Contents/MacOS/CourageReborn";
+constexpr std::string_view kStages = "assets/overrides/res/Stage";
+constexpr std::string_view kUnusedKey = "key:115";
+constexpr std::array<std::string_view, 20> kControls{
+    "a",     "b",      "x",   "y",     "z",     "l",      "r",   "start", "cup",   "cdown",
+    "cleft", "cright", "dup", "ddown", "dleft", "dright", "sup", "sdown", "sleft", "sright"};
+
+void removeStage(const std::filesystem::path& mods, const std::filesystem::path& stage) {
+    std::vector<std::filesystem::path> old;
+    for (const auto& mod : std::filesystem::directory_iterator(mods)) {
+        if (std::filesystem::exists(mod.path() / kStages / stage)) {
+            old.push_back(mod.path());
+        }
+    }
+    for (const std::filesystem::path& mod : old) {
+        std::filesystem::remove_all(mod);
+    }
+}
+
+}  // namespace
+
+GameHome::GameHome(const std::filesystem::path& root)
+    : root_(std::filesystem::absolute(root)), data_(root_ / kUserData) {}
+
+void GameHome::install(const std::filesystem::path& mod) const {
+    const std::filesystem::path source = std::filesystem::canonical(mod);
+    const std::filesystem::path target = mods() / source.filename();
+    std::filesystem::create_directories(mods());
+    std::filesystem::remove_all(target);
+    for (const auto& stage : std::filesystem::directory_iterator(source / kStages)) {
+        removeStage(mods(), stage.path().filename());
+    }
+    std::filesystem::copy(source, target, std::filesystem::copy_options::recursive);
+}
+
+void GameHome::configure(const GameSettings& settings) const {
+    const std::filesystem::path file = data_ / "config.ini";
+    GameSettings all = readGameSettings(file);
+    for (const auto& [section, values] : settings) {
+        for (const auto& [key, value] : values) {
+            all[section][key] = value;
+        }
+    }
+    writeGameSettings(file, all);
+}
+
+void GameHome::makeUnattended() const {
+    GameSettings settings{
+        {"qol", {{"intro_skip", "1"}, {"display_skip", "1"}, {"title_skip", "1"}}},
+        {"game", {{"creact_mode", "2"}}}};
+    for (const std::string_view control : kControls) {
+        for (const char* slot : {"_0", "_1"}) {
+            settings["input"][std::string(control) + slot] = kUnusedKey;
+        }
+    }
+    configure(settings);
+}
+
+std::map<std::string, std::string> GameHome::quietEnvironment() {
+    return {{"SDL_AUDIO_DRIVER", "dummy"},
+            {"SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT", "0x0000/0x0000"},
+            {"SDL_MAC_BACKGROUND_APP", "1"},
+            {"SDL_WINDOW_ACTIVATE_WHEN_SHOWN", "0"}};
+}
+
+std::unique_ptr<Process> GameHome::start(
+    const std::filesystem::path& disc, const std::filesystem::path& log,
+    const std::map<std::string, std::string>& environment) const {
+    const std::filesystem::path files = std::filesystem::absolute(cacheFolder() / "game_data");
+    if (disc.empty() && !std::filesystem::is_directory(files)) {
+        fail("the game data is not installed yet, pass --disc once");
+    }
+    configure({{"paths", {{"data_path", data_.string()}, {"game_folder", files.string()}}},
+               {"game", {{"play_style_chosen", "1"}}}});
+    std::filesystem::create_directories(log.parent_path());
+    Command command;
+    command.program = gameProgram().string();
+    command.output = log;
+    command.environment = environment;
+    command.environment["HOME"] = root_.string();
+    command.environment["CFFIXED_USER_HOME"] = root_.string();
+    if (!disc.empty()) {
+        command.arguments = {"--disc", std::filesystem::canonical(disc).string()};
+    }
+    return std::make_unique<Process>(command);
+}
+
+std::filesystem::path gameProgram() {
+    const char* chosen = std::getenv("STAGEKIT_GAME");
+    const std::filesystem::path path =
+        chosen != nullptr ? std::filesystem::path(chosen) : cacheFolder() / kProgram;
+    if (!std::filesystem::is_regular_file(path)) {
+        fail("{} does not exist, run: stagekit engine", path.string());
+    }
+    return std::filesystem::absolute(path);
+}
+
+}  // namespace stagekit::play

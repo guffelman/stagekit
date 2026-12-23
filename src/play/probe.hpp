@@ -1,0 +1,38 @@
+#pragma once
+
+#include <chrono>
+#include <filesystem>
+#include <memory>
+#include <string>
+
+#include "stagekit/utility/math.hpp"
+#include "stagekit/utility/process.hpp"
+
+namespace stagekit::play {
+
+inline constexpr int kClockPerHour = 15;
+
+class GameLog {
+public:
+    GameLog(std::filesystem::path path, Process& game, int timeout);
+
+    [[nodiscard]] std::string nextReport();
+
+private:
+    std::string nextLine();
+    bool readMore();
+
+    std::filesystem::path path_;
+    Process& game_;
+    std::chrono::steady_clock::time_point deadline_;
+    std::streamoff offset_ = 0;
+    std::string pending_;
+};
+
+[[nodiscard]] std::string luaPoint(const Vec3& point);
+[[nodiscard]] std::unique_ptr<Process> startProbe(const std::filesystem::path& mod,
+                                                  std::string_view script, const std::string& stage,
+                                                  const std::filesystem::path& disc,
+                                                  const std::filesystem::path& log);
+
+}  // namespace stagekit::play

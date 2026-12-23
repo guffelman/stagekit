@@ -1,0 +1,67 @@
+#include <iostream>
+#include <memory>
+
+#include "cli/options.hpp"
+#include "stagekit/preview/views.hpp"
+#include "stagekit/project/project.hpp"
+#include "stagekit/stage/check.hpp"
+
+namespace stagekit::cli {
+namespace {
+
+int create(const std::vector<std::string>& arguments) {
+    const Options options(arguments, {"--name"});
+    if (options.positional().size() != 1 || options.text("--name").empty()) {
+        fail("usage: stagekit new FOLDER --name NAME");
+    }
+    Project::create(options.positional()[0], options.text("--name"));
+    std::cout << "created " << options.positional()[0] << '\n';
+    return 0;
+}
+
+int build(const std::vector<std::string>& arguments) {
+    (void)buildProject(Options(arguments, {"--output", "--disc", "--previews"}));
+    return 0;
+}
+
+int check(const std::vector<std::string>& arguments) {
+    const ModReport report = checkMod(arguments[0]);
+    std::cout << "checks passed, rooms: " << report.rooms
+              << ", solid triangles: " << report.triangles << '\n';
+    return 0;
+}
+
+}  // namespace
+
+std::string buildProject(const Options& options) {
+    if (options.positional().size() != 1) {
+        fail("name one stage folder");
+    }
+    const Project project = Project::load(options.positional()[0]);
+    const std::string disc = options.text("--disc");
+    const auto game = disc.empty() ? nullptr : std::make_unique<GameData>(disc);
+    const Stage stage = project.build(game.get());
+    if (const std::string previews = options.text("--previews"); !previews.empty()) {
+        preview::writePreviews(stage, previews);
+    }
+    for (const Exit& exit : stage.exits()) {
+        if (!game && exit.stage != stage.name()) {
+            std::cout << "not checked: exit to " << exit.stage << ", pass --disc to check it\n";
+        }
+    }
+    const std::filesystem::path folder =
+        std::filesystem::path(options.text("--output", "build")) / project.mod.id;
+    if (!buildMod(project.mod, stage, folder, game.get())) {
+        fail("the stage has problems, nothing was built");
+    }
+    return folder.string();
+}
+
+std::vector<Command> projectCommands() {
+    return {{"new", "FOLDER --name NAME", "create a one room stage to start from", 1, create},
+            {"build", "FOLDER [--disc DISC] [--output DIR] [--previews DIR]",
+             "build a stage folder into a mod", 1, build},
+            {"check", "MOD", "validate a built mod", 1, check}};
+}
+
+}  // namespace stagekit::cli

@@ -1,0 +1,53 @@
+#pragma once
+
+#include <array>
+#include <filesystem>
+#include <string>
+#include <vector>
+
+#include <nlohmann/json.hpp>
+
+#include "stagekit/formats/image.hpp"
+#include "stagekit/utility/bytes.hpp"
+
+namespace stagekit::importer {
+
+using Json = nlohmann::json;
+using Vec4 = std::array<float, 4>;
+
+inline Vec3 toVec3(const Vec4& v) { return {v[0], v[1], v[2]}; }
+
+[[nodiscard]] const Json& list(const Json& object, const char* name);
+
+class GltfFile {
+public:
+    explicit GltfFile(const std::filesystem::path& path);
+
+    [[nodiscard]] const Json& root() const { return root_; }
+    [[nodiscard]] const Json& item(const char* name, std::size_t index) const;
+    [[nodiscard]] std::vector<Vec4> vectors(std::size_t accessor) const;
+    [[nodiscard]] std::vector<std::size_t> indices(std::size_t accessor) const;
+    [[nodiscard]] Image image(std::size_t index) const;
+
+private:
+    struct AccessorView {
+        ByteView data;
+        std::size_t stride = 0;
+        std::size_t components = 0;
+        std::size_t count = 0;
+        unsigned componentType = 0;
+        bool normalized = false;
+    };
+
+    void readBinary(ByteView data);
+    void checkExtensions() const;
+    [[nodiscard]] Bytes readUri(const std::string& text) const;
+    [[nodiscard]] ByteView bufferView(std::size_t index) const;
+    [[nodiscard]] AccessorView readAccessor(std::size_t accessor) const;
+
+    std::filesystem::path path_;
+    Json root_;
+    std::vector<Bytes> buffers_;
+};
+
+}  // namespace stagekit::importer

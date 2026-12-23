@@ -1,0 +1,278 @@
+#include "import/gltf_file.hpp"
+
+#include <algorithm>
+#include <bit>
+#include <charconv>
+#include <cmath>
+
+#include "formats/gltf.hpp"
+#include "import/image_file.hpp"
+#include "stagekit/utility/files.hpp"
+
+namespace stagekit::importer {
+namespace {
+
+constexpr std::array<std::string_view, 7> kKnownExtensions{
+    "KHR_materials_unlit",    "KHR_texture_transform", "KHR_mesh_quantization",
+    "KHR_materials_specular", "KHR_materials_ior",     "KHR_materials_emissive_strength",
+    "KHR_materials_clearcoat"};
+
+template <typename T>
+T readLittle(ByteView data, std::size_t offset) {
+    if (offset + sizeof(T) > data.size()) {
+        fail("the glTF file is cut short");
+    }
+    std::uint64_t raw = 0;
+    for (std::size_t index = sizeof(T); index-- > 0;) {
+        raw = raw << 8U | data[offset + index];
+    }
+    if constexpr (std::is_same_v<T, float>) {
+        return std::bit_cast<float>(static_cast<std::uint32_t>(raw));
+    } else {
+        return static_cast<T>(raw);
+    }
+}
+
+Bytes decodeBase64(std::string_view text) {
+    constexpr std::string_view kLetters =
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    Bytes out;
+    std::uint32_t bits = 0;
+    unsigned count = 0;
+    for (const char letter : text) {
+        if (letter == '=') {
+            break;
+        }
+        const std::size_t value = kLetters.find(letter);
+        if (value == std::string_view::npos) {
+            fail("the glTF file has damaged embedded data");
+        }
+        bits = bits << 6U | static_cast<std::uint32_t>(value);
+        count += 6;
+        if (count >= 8) {
+            count -= 8;
+            out.push_back(static_cast<std::uint8_t>(bits >> count));
+        }
+    }
+    return out;
+}
+
+std::string decodePercent(std::string_view text) {
+    std::string out;
+    for (std::size_t at = 0; at < text.size(); ++at) {
+        if (text[at] == '%' && at + 2 < text.size()) {
+            unsigned value = 0;
+            const char* const end = text.data() + at + 3;
+            if (std::from_chars(text.data() + at + 1, end, value, 16).ptr != end) {
+                fail("the file name {} is not usable", text);
+            }
+            out += static_cast<char>(value);
+            at += 2;
+        } else {
+            out += text[at];
+        }
+    }
+    return out;
+}
+
+std::size_t componentSize(unsigned type) {
+    switch (type) {
+        case gltf::kByte:
+        case gltf::kUnsignedByte: return 1;
+        case gltf::kShort:
+        case gltf::kUnsignedShort: return 2;
+        case gltf::kUnsignedInt:
+        case gltf::kFloat: return 4;
+        default: fail("glTF number type {} is not known", type);
+    }
+}
+
+std::size_t componentCount(const std::string& type) {
+    constexpr std::array<std::string_view, 4> kTypes{"SCALAR", "VEC2", "VEC3", "VEC4"};
+    const auto found = std::ranges::find(kTypes, type);
+    if (found == kTypes.end()) {
+        fail("glTF value shape {} is not supported", type);
+    }
+    return static_cast<std::size_t>(found - kTypes.begin()) + 1;
+}
+
+float readComponent(ByteView data, std::size_t offset, unsigned type, bool normalized) {
+    const auto scaled = [&](float value, float max) {
+        return normalized ? std::max(value / max, -1.0F) : value;
+    };
+    switch (type) {
+        case gltf::kByte: return scaled(readLittle<std::int8_t>(data, offset), 127);
+        case gltf::kUnsignedByte: return scaled(readLittle<std::uint8_t>(data, offset), 255);
+        case gltf::kShort: return scaled(readLittle<std::int16_t>(data, offset), 32767);
+        case gltf::kUnsignedShort: return scaled(readLittle<std::uint16_t>(data, offset), 65535);
+        case gltf::kUnsignedInt: return static_cast<float>(readLittle<std::uint32_t>(data, offset));
+        default: return readLittle<float>(data, offset);
+    }
+}
+
+}  // namespace
+
+const Json& list(const Json& object, const char* name) {
+    static const Json kEmpty = Json::array();
+    const auto found = object.find(name);
+    return found == object.end() ? kEmpty : *found;
+}
+
+GltfFile::GltfFile(const std::filesystem::path& path) : path_(path) {
+    const Bytes data = readFile(path);
+    if (data.size() >= 12 && readLittle<std::uint32_t>(data, 0) == gltf::kMagic) {
+        readBinary(data);
+    } else {
+        root_ = Json::parse(data.begin(), data.end());
+    }
+    if (!root_.is_object()) {
+        fail("this is not a glTF scene");
+    }
+    checkExtensions();
+    const Json& buffers = list(root_, "buffers");
+    for (std::size_t index = 0; index < buffers.size(); ++index) {
+        if (buffers[index].contains("uri")) {
+            buffers_.resize(std::max(buffers_.size(), index + 1));
+            buffers_[index] = readUri(buffers[index]["uri"].get_ref<const std::string&>());
+        } else if (index >= buffers_.size()) {
+            fail("{} has no data for buffer {}", path.string(), index);
+        }
+    }
+}
+
+void GltfFile::readBinary(ByteView data) {
+    std::size_t at = 12;
+    while (at + 8 <= data.size()) {
+        const std::size_t size = readLittle<std::uint32_t>(data, at);
+        const auto kind = readLittle<std::uint32_t>(data, at + 4);
+        if (size > data.size() - at - 8) {
+            fail("{} is cut short", path_.string());
+        }
+        const ByteView chunk = data.subspan(at + 8, size);
+        if (kind == gltf::kJsonChunk) {
+            root_ = Json::parse(chunk.begin(), chunk.end());
+        } else if (kind == gltf::kBinChunk) {
+            buffers_.emplace_back(chunk.begin(), chunk.end());
+        }
+        at += 8 + size;
+    }
+}
+
+void GltfFile::checkExtensions() const {
+    for (const Json& name : list(root_, "extensionsRequired")) {
+        const auto text = name.get<std::string>();
+        if (std::ranges::find(kKnownExtensions, text) == kKnownExtensions.end()) {
+            fail("{} needs the glTF extension {}, export it without that option", path_.string(),
+                 text);
+        }
+    }
+}
+
+Bytes GltfFile::readUri(const std::string& text) const {
+    if (text.starts_with("data:")) {
+        return decodeBase64(std::string_view(text).substr(text.find(',') + 1));
+    }
+    const std::string name = decodePercent(text);
+    const std::filesystem::path relative(std::u8string(name.begin(), name.end()));
+    if (relative.has_root_path()) {
+        fail("{} uses {} by its full path, keep it in the scene's folder", path_.string(), name);
+    }
+    const auto folder =
+        std::filesystem::weakly_canonical(std::filesystem::absolute(path_).parent_path());
+    const auto file = std::filesystem::weakly_canonical(folder / relative);
+    const auto inside = file.lexically_relative(folder);
+    if (inside.empty() || *inside.begin() == "..") {
+        fail("{} uses {} outside the scene's folder, move it there", path_.string(), name);
+    }
+    return readFile(file);
+}
+
+const Json& GltfFile::item(const char* name, std::size_t index) const {
+    const Json& items = list(root_, name);
+    if (index >= items.size()) {
+        fail("{} refers to {} {}, which is missing", path_.string(), name, index);
+    }
+    return items[index];
+}
+
+ByteView GltfFile::bufferView(std::size_t index) const {
+    const Json& entry = item("bufferViews", index);
+    const Bytes& buffer = buffers_.at(entry.at("buffer").get<std::size_t>());
+    const auto offset = entry.value("byteOffset", std::size_t{0});
+    const auto size = entry.at("byteLength").get<std::size_t>();
+    if (offset > buffer.size() || size > buffer.size() - offset) {
+        fail("{} is cut short", path_.string());
+    }
+    return ByteView(buffer).subspan(offset, size);
+}
+
+GltfFile::AccessorView GltfFile::readAccessor(std::size_t accessor) const {
+    const Json& entry = item("accessors", accessor);
+    if (entry.contains("sparse") || !entry.contains("bufferView")) {
+        fail("{} uses sparse data, export it without shape keys", path_.string());
+    }
+    const auto view = entry["bufferView"].get<std::size_t>();
+    AccessorView out;
+    out.componentType = entry.at("componentType").get<unsigned>();
+    out.components = componentCount(entry.at("type").get<std::string>());
+    out.count = entry.at("count").get<std::size_t>();
+    out.normalized = entry.value("normalized", false);
+    const std::size_t size = componentSize(out.componentType) * out.components;
+    out.stride = item("bufferViews", view).value("byteStride", size);
+    const ByteView data = bufferView(view);
+    const auto offset = entry.value("byteOffset", std::size_t{0});
+    if (out.stride < size) {
+        fail("{} has numbers that overlap", path_.string());
+    }
+    if (offset > data.size()) {
+        fail("{} is cut short", path_.string());
+    }
+    const std::size_t room = data.size() - offset;
+    if (out.count > 0 && (room < size || out.count - 1 > (room - size) / out.stride)) {
+        fail("{} is cut short", path_.string());
+    }
+    out.data = data.subspan(offset);
+    return out;
+}
+
+std::vector<Vec4> GltfFile::vectors(std::size_t accessor) const {
+    const AccessorView in = readAccessor(accessor);
+    const std::size_t size = componentSize(in.componentType);
+    std::vector<Vec4> out(in.count, Vec4{0, 0, 0, 1});
+    for (std::size_t index = 0; index < in.count; ++index) {
+        for (std::size_t part = 0; part < in.components; ++part) {
+            float& value = out[index][part];
+            value = readComponent(in.data, index * in.stride + part * size, in.componentType,
+                                  in.normalized);
+            if (!std::isfinite(value)) {
+                fail("{} has a value that is not a number", path_.string());
+            }
+        }
+    }
+    return out;
+}
+
+std::vector<std::size_t> GltfFile::indices(std::size_t accessor) const {
+    const AccessorView in = readAccessor(accessor);
+    std::vector<std::size_t> out;
+    for (std::size_t index = 0; index < in.count; ++index) {
+        const std::size_t at = index * in.stride;
+        switch (in.componentType) {
+            case gltf::kUnsignedByte: out.push_back(readLittle<std::uint8_t>(in.data, at)); break;
+            case gltf::kUnsignedShort: out.push_back(readLittle<std::uint16_t>(in.data, at)); break;
+            case gltf::kUnsignedInt: out.push_back(readLittle<std::uint32_t>(in.data, at)); break;
+            default: fail("{} has an index list of the wrong type", path_.string());
+        }
+    }
+    return out;
+}
+
+Image GltfFile::image(std::size_t index) const {
+    const Json& entry = item("images", index);
+    if (entry.contains("bufferView")) {
+        return decodeImage(bufferView(entry["bufferView"].get<std::size_t>()));
+    }
+    return decodeImage(readUri(entry.at("uri").get_ref<const std::string&>()));
+}
+
+}  // namespace stagekit::importer

@@ -1,0 +1,32 @@
+include(FetchContent)
+set(FETCHCONTENT_TRY_FIND_PACKAGE_MODE OPT_IN)
+
+FetchContent_Declare(nlohmann_json
+    URL https://github.com/nlohmann/json/releases/download/v3.12.0/json.tar.xz
+    DOWNLOAD_EXTRACT_TIMESTAMP OFF
+    SYSTEM
+    FIND_PACKAGE_ARGS 3.11
+)
+FetchContent_Declare(tomlplusplus
+    GIT_REPOSITORY https://github.com/marzer/tomlplusplus.git
+    GIT_TAG v3.4.0
+    GIT_SHALLOW ON
+    SYSTEM
+    FIND_PACKAGE_ARGS 3.4
+)
+FetchContent_Declare(stb
+    GIT_REPOSITORY https://github.com/nothings/stb.git
+    GIT_TAG 21866938dc8288aec83f31bb02e655a0d3847cd7
+    SYSTEM
+)
+FetchContent_MakeAvailable(nlohmann_json tomlplusplus stb)
+add_library(stagekit_stb INTERFACE)
+target_include_directories(stagekit_stb SYSTEM INTERFACE "${stb_SOURCE_DIR}")
+
+set(SIPHON_FETCH_CONFLUENCE ON CACHE BOOL "" FORCE)
+FetchContent_Declare(siphon
+    GIT_REPOSITORY https://github.com/Linifadomra/Siphon.git
+    GIT_TAG a65cc757f59eafdee6401907c6baec76e5ab77f2
+    SYSTEM
+)
+FetchContent_MakeAvailable(siphon)

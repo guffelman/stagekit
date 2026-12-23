@@ -1,0 +1,235 @@
+#include "import/texture_encoder.hpp"
+
+#include <algorithm>
+#include <bit>
+
+namespace stagekit::importer {
+namespace {
+
+constexpr int kMaxSize = 1024;
+constexpr int kMinMipSize = 8;
+constexpr int kMinOpaque = 128;
+constexpr std::uint8_t kLinear = 1;
+constexpr std::uint8_t kLinearMipLinear = 5;
+
+int nearestPowerOfTwo(int size) {
+    const auto up = static_cast<int>(std::bit_ceil(static_cast<unsigned>(size)));
+    const int down = up / 2;
+    return std::min(kMaxSize, up - size > size - down ? down : up);
+}
+
+Color average(const Image& image, int left, int top, int right, int bottom) {
+    std::array<std::uint64_t, 3> sum{};
+    std::uint64_t alpha = 0;
+    std::uint64_t total = 0;
+    std::uint64_t count = 0;
+    for (int y = top; y < bottom; ++y) {
+        for (int x = left; x < right; ++x) {
+            const Color& pixel = image.at(x, y);
+            const std::uint64_t weight = pixel[3] + 1U;
+            for (std::size_t channel = 0; channel < 3; ++channel) {
+                sum[channel] += pixel[channel] * weight;
+            }
+            total += weight;
+            alpha += pixel[3];
+            ++count;
+        }
+    }
+    Color out{};
+    for (std::size_t channel = 0; channel < 3; ++channel) {
+        out[channel] = static_cast<std::uint8_t>((sum[channel] + total / 2) / total);
+    }
+    out[3] = static_cast<std::uint8_t>((alpha + count / 2) / count);
+    return out;
+}
+
+Image resized(const Image& image, int width, int height) {
+    if (image.width == width && image.height == height) {
+        return image;
+    }
+    Image out(width, height);
+    for (int y = 0; y < height; ++y) {
+        const int top = y * image.height / height;
+        const int bottom = std::max(top + 1, (y + 1) * image.height / height);
+        for (int x = 0; x < width; ++x) {
+            const int left = x * image.width / width;
+            const int right = std::max(left + 1, (x + 1) * image.width / width);
+            out.at(x, y) = average(image, left, top, right, bottom);
+        }
+    }
+    return out;
+}
+
+unsigned scaled(std::uint8_t value, unsigned max) { return (value * max + 127U) / 255U; }
+
+std::uint16_t pack565(const Color& c) {
+    return static_cast<std::uint16_t>(scaled(c[0], 31) << 11U | scaled(c[1], 63) << 5U |
+                                      scaled(c[2], 31));
+}
+
+Color unpack565(std::uint16_t value) {
+    const unsigned r = value >> 11U;
+    const unsigned g = (value >> 5U) & 0x3FU;
+    const unsigned b = value & 0x1FU;
+    return {static_cast<std::uint8_t>(r << 3U | r >> 2U),
+            static_cast<std::uint8_t>(g << 2U | g >> 4U),
+            static_cast<std::uint8_t>(b << 3U | b >> 2U), 255};
+}
+
+int distance(const Color& a, const Color& b) {
+    int total = 0;
+    for (std::size_t channel = 0; channel < 3; ++channel) {
+        const int difference = int{a[channel]} - int{b[channel]};
+        total += difference * difference;
+    }
+    return total;
+}
+
+Color blend(const Color& a, const Color& b, int partA, int partB) {
+    Color out{0, 0, 0, 255};
+    for (std::size_t channel = 0; channel < 3; ++channel) {
+        out[channel] =
+            static_cast<std::uint8_t>((a[channel] * partA + b[channel] * partB) / (partA + partB));
+    }
+    return out;
+}
+
+using Tile = std::array<Color, 16>;
+
+Tile tileAt(const Image& image, int left, int top) {
+    Tile tile;
+    for (int index = 0; index < 16; ++index) {
+        tile[static_cast<std::size_t>(index)] =
+            image.at(std::min(left + index % 4, image.width - 1),
+                     std::min(top + index / 4, image.height - 1));
+    }
+    return tile;
+}
+
+std::pair<Color, Color> endpoints(const Tile& tile) {
+    std::pair<Color, Color> best{};
+    int widest = -1;
+    for (const Color& a : tile) {
+        for (const Color& b : tile) {
+            const int apart = distance(a, b);
+            if (a[3] >= kMinOpaque && b[3] >= kMinOpaque && apart > widest) {
+                widest = apart;
+                best = {a, b};
+            }
+        }
+    }
+    return best;
+}
+
+void encodeCmprTile(const Tile& tile, Writer& out) {
+    const bool holes = std::ranges::any_of(tile, [](const Color& c) { return c[3] < kMinOpaque; });
+    const auto [from, to] = endpoints(tile);
+    std::uint16_t first = pack565(from);
+    std::uint16_t second = pack565(to);
+    if (holes == (first > second)) {
+        std::swap(first, second);
+    }
+    const Color a = unpack565(first);
+    const Color b = unpack565(second);
+    const Color middle = blend(a, b, 1, 1);
+    const std::array<Color, 4> palette =
+        first > second ? std::array{a, b, blend(a, b, 5, 3), blend(a, b, 3, 5)}
+                       : std::array{a, b, middle, middle};
+    out.put<std::uint16_t>(first);
+    out.put<std::uint16_t>(second);
+    std::uint32_t bits = 0;
+    for (const Color& pixel : tile) {
+        std::uint32_t pick = 3;
+        if (pixel[3] >= kMinOpaque) {
+            const auto closest = std::ranges::min_element(
+                palette, {}, [&](const Color& color) { return distance(color, pixel); });
+            pick = static_cast<std::uint32_t>(closest - palette.begin());
+        }
+        bits = bits << 2U | pick;
+    }
+    out.put<std::uint32_t>(bits);
+}
+
+void encodeCmpr(const Image& image, Writer& out) {
+    for (int y = 0; y < image.height; y += 8) {
+        for (int x = 0; x < image.width; x += 8) {
+            for (int tile = 0; tile < 4; ++tile) {
+                encodeCmprTile(tileAt(image, x + tile % 2 * 4, y + tile / 2 * 4), out);
+            }
+        }
+    }
+}
+
+std::uint16_t packRgb5a3(const Color& c) {
+    const unsigned alpha = scaled(c[3], 7);
+    if (alpha == 7) {
+        return static_cast<std::uint16_t>(0x8000U | scaled(c[0], 31) << 10U |
+                                          scaled(c[1], 31) << 5U | scaled(c[2], 31));
+    }
+    return static_cast<std::uint16_t>(alpha << 12U | scaled(c[0], 15) << 8U |
+                                      scaled(c[1], 15) << 4U | scaled(c[2], 15));
+}
+
+void encodeRgb5a3(const Image& image, Writer& out) {
+    for (int y = 0; y < image.height; y += 4) {
+        for (int x = 0; x < image.width; x += 4) {
+            for (const Color& pixel : tileAt(image, x, y)) {
+                out.put<std::uint16_t>(packRgb5a3(pixel));
+            }
+        }
+    }
+}
+
+std::array<std::uint8_t, 32> makeHeader(int width, int height, int mipmaps,
+                                        const Sampling& sampling) {
+    Writer header;
+    header.put(sampling.translucent ? TextureFormat::RGB5A3 : TextureFormat::CMPR);
+    header.fill(1);
+    header.put<std::uint16_t>(width);
+    header.put<std::uint16_t>(height);
+    header.put(sampling.wrapS);
+    header.put(sampling.wrapT);
+    header.fill(8);
+    header.put<std::uint8_t>(mipmaps > 1 ? 1 : 0);
+    header.fill(3);
+    header.put<std::uint8_t>(mipmaps > 1 ? kLinearMipLinear : kLinear);
+    header.put<std::uint8_t>(kLinear);
+    header.fill(1);
+    header.put<std::uint8_t>((mipmaps - 1) * 8);
+    header.put<std::uint8_t>(mipmaps);
+    std::array<std::uint8_t, 32> out{};
+    std::ranges::copy(header.view(), out.begin());
+    return out;
+}
+
+}  // namespace
+
+Texture encodeTexture(std::string name, const Image& image, const Sampling& sampling) {
+    if (image.width < 1 || image.height < 1) {
+        fail("image {} is empty", name);
+    }
+    Image level = resized(image, nearestPowerOfTwo(image.width), nearestPowerOfTwo(image.height));
+    const int width = level.width;
+    const int height = level.height;
+    Writer pixels;
+    int mipmaps = 0;
+    for (;;) {
+        if (sampling.translucent) {
+            encodeRgb5a3(level, pixels);
+        } else {
+            encodeCmpr(level, pixels);
+        }
+        ++mipmaps;
+        if (std::min(level.width, level.height) <= kMinMipSize) {
+            break;
+        }
+        level = resized(level, level.width / 2, level.height / 2);
+    }
+    Texture out;
+    out.name = std::move(name);
+    out.header = makeHeader(width, height, mipmaps, sampling);
+    out.image = pixels.take();
+    return out;
+}
+
+}  // namespace stagekit::importer
