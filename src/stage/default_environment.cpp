@@ -1,38 +1,35 @@
 #include "stage/default_environment.hpp"
 
+#include "stage/light_records.hpp"
+
 namespace stagekit {
 namespace {
 
-constexpr std::uint8_t kActorLight = 0x60;
-constexpr std::uint8_t kRoomLight = 0x50;
-constexpr std::uint8_t kLampLight = 0x60;
-constexpr std::uint8_t kFog = 0x40;
-constexpr float kFogStart = 20000;
-constexpr float kFogEnd = 100000;
-constexpr std::size_t kColorSize = 3;
-constexpr std::size_t kRoomLights = 4;
-constexpr std::size_t kLamps = 6;
-constexpr std::size_t kSkyColorSize = 0x15;
-constexpr std::size_t kTimesOfDay = 8;
+constexpr Rgb kActorLight{0x60, 0x60, 0x60};
+constexpr Rgb kRoomLight{0x50, 0x50, 0x50};
+constexpr Rgb kLampLight{0x60, 0x60, 0x60};
+constexpr Rgb kFog{0x40, 0x40, 0x40};
 constexpr std::uint8_t kNoWind = 3;
 
 Bytes palette() {
+    DayPart part{};
+    part.actorShade = kActorLight;
+    part.shade = kRoomLight;
+    part.sunlight = kLampLight;
+    part.moonlight = kLampLight;
+    part.fog = kFog;
+    part.fogStart = 20000;
+    part.fogEnd = 100000;
+    part.groundLight = 0;
+    part.cloudShadow = 0;
     Writer out;
-    out.fill(kColorSize, kActorLight);
-    out.fill(kColorSize * kRoomLights, kRoomLight);
-    out.fill(kColorSize * kLamps, kLampLight);
-    out.fill(kColorSize, kFog);
-    out.put<float>(kFogStart);
-    out.put<float>(kFogEnd);
-    out.fill(5);
-    out.fill(3, 0xFF);
+    records::putPalette(part, {.lamps = kLampLight}, out);
     return out.take();
 }
 
 Bytes schedule() {
     Writer out;
-    out.fill(kTimesOfDay);
-    out.put<float>(1);
+    records::putSchedule(0, 1, out);
     return out.take();
 }
 
@@ -41,10 +38,10 @@ Bytes schedule() {
 Environment defaultEnvironment() {
     Environment out;
     out.wind = kNoWind;
-    out.records.push_back({"VRB0", 1, Bytes(kSkyColorSize, 0)});
-    out.records.push_back({"Col0", 1, schedule()});
-    out.records.push_back({"PAL0", 1, palette()});
-    out.records.push_back({"Env0", 1, Bytes(kEnvironmentSize, 0)});
+    out.records = {{"VRB0", 1, Bytes(records::kSkySize, 0)},
+                   {"Col0", 1, schedule()},
+                   {"PAL0", 1, palette()},
+                   {"Env0", 1, Bytes(kEnvironmentSize, 0)}};
     return out;
 }
 

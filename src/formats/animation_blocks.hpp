@@ -25,4 +25,6 @@ inline constexpr std::size_t kPositions = 0x30;
 
 }  // namespace ttk1
 
+[[nodiscard]] unsigned angleShift(float low, float high);
+
 }  // namespace stagekit

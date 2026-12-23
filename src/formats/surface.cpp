@@ -47,6 +47,10 @@ Surface Surface::withGround(unsigned code) const { return replace(*this, kGround
 
 Surface Surface::withWall(unsigned code) const { return replace(*this, kWall, code); }
 
+bool Surface::passes(PassFlag flag) const {
+    return (codes[0] & static_cast<std::uint32_t>(flag)) != 0;
+}
+
 Surface Surface::withPass(PassFlag flag) const {
     Surface out = *this;
     out.codes[0] |= static_cast<std::uint32_t>(flag);

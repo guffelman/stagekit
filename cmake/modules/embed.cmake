@@ -2,7 +2,7 @@ set(_embedded_files
     starter_project templates/starter_project.toml
     starter_room    templates/starter_room.gltf
     mod_script      templates/mod.luau
-    warp            templates/warp.luau
+    prelude         templates/prelude.luau
     probe           templates/probe.luau
     photo           templates/photo.luau
     manifest_patch  patches/augment_manifest.patch

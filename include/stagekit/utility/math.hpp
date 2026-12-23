@@ -51,6 +51,13 @@ struct Bounds {
         high = {std::fmax(high.x, p.x), std::fmax(high.y, p.y), std::fmax(high.z, p.z)};
     }
 
+    void merge(const Bounds& other) {
+        if (!other.empty()) {
+            add(other.low);
+            add(other.high);
+        }
+    }
+
     [[nodiscard]] bool empty() const { return low.x > high.x; }
     [[nodiscard]] Vec3 size() const { return empty() ? Vec3{} : high - low; }
     [[nodiscard]] Vec3 center() const { return empty() ? Vec3{} : (low + high) * 0.5F; }

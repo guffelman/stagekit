@@ -82,18 +82,17 @@ std::string luaPoint(const Vec3& point) {
     return std::format("{{ x = {}, y = {}, z = {} }}", point.x, point.y, point.z);
 }
 
-std::unique_ptr<Process> startProbe(const std::filesystem::path& mod, std::string_view script,
-                                    const std::string& stage, const std::filesystem::path& disc,
+std::unique_ptr<Process> startProbe(const std::vector<std::filesystem::path>& mods,
+                                    std::string_view script, const std::filesystem::path& disc,
                                     const std::filesystem::path& log) {
     const GameHome home(cacheFolder() / "test_home");
     std::filesystem::remove_all(home.mods());
-    if (!mod.empty()) {
+    for (const std::filesystem::path& mod : mods) {
         home.install(mod);
     }
-    std::string text(embedded::kWarpScript);
+    std::string text(embedded::kPreludeScript);
     text += script;
     replaceAll(text, "@mod@", std::format("\"{}\"", kProbeMod));
-    replaceAll(text, "@stage@", std::format("\"{}\"", stage));
     writeText(home.mods() / kProbeMod / "main.luau", text);
     writeText(home.mods() / kProbeMod / "mod.json", modJson({.id = kProbeMod, .name = kProbeMod}));
     home.makeUnattended();

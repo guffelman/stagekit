@@ -6,6 +6,7 @@
 #include <span>
 #include <vector>
 
+#include "stagekit/stage/noise.hpp"
 #include "stagekit/stage/shapes.hpp"
 #include "stagekit/utility/math.hpp"
 
@@ -22,11 +23,6 @@ public:
 private:
     std::mt19937 source_;
 };
-
-[[nodiscard]] float smoothstep(float low, float high, float value);
-[[nodiscard]] float mix(float a, float b, float amount);
-[[nodiscard]] float noise(float x, float y, std::uint32_t seed = 0);
-[[nodiscard]] float fractalNoise(float x, float y, int octaves, std::uint32_t seed = 0);
 
 struct CurvePoint {
     float distance = 0;

@@ -7,6 +7,9 @@ namespace stagekit {
 namespace {
 
 constexpr std::size_t kNodeSize = 12;
+constexpr std::size_t kStageNameSize = 8;
+constexpr unsigned kHourBit = 0x10;
+constexpr float kScaleStep = 0.1F;
 constexpr std::string_view kRoomTag = "RTBL";
 
 Bytes roomTable(const std::vector<RoomEntry>& rooms, std::size_t base) {
@@ -102,6 +105,41 @@ void ActorRecord::write(Writer& out) const {
         out.put<std::int16_t>(value);
     }
     out.put<std::uint16_t>(setId);
+}
+
+Vec3 readScale(ByteView actor) {
+    const Reader in(actor.subspan(kActorSize));
+    const auto axis = [&](std::size_t at) {
+        return static_cast<float>(in.at<std::uint8_t>(at)) * kScaleStep;
+    };
+    return {axis(0), axis(1), axis(2)};
+}
+
+ExitRecord ExitRecord::read(ByteView data) {
+    const Reader in(data);
+    const auto hour = in.at<std::uint8_t>(10);
+    const auto options = in.at<std::uint8_t>(11);
+    return {in.text(0, kStageNameSize),
+            in.at<std::uint8_t>(8),
+            in.at<std::uint8_t>(9),
+            static_cast<std::uint8_t>(hour >> 4U | (options & kHourBit)),
+            static_cast<std::uint8_t>(options & 0xFU),
+            in.at<std::uint8_t>(12),
+            static_cast<std::uint8_t>(options >> 5U)};
+}
+
+void ExitRecord::write(Writer& out) const {
+    if (stage.empty() || stage.size() >= kStageNameSize) {
+        fail("an exit cannot lead to a stage called '{}'", stage);
+    }
+    out.putFixedText(stage, kStageNameSize);
+    out.put<std::uint8_t>(spawn);
+    out.put<std::uint8_t>(room);
+    const unsigned time = hour;
+    const unsigned speed = fadeSpeed;
+    out.put<std::uint8_t>(time << 4U & 0xF0U);
+    out.put<std::uint8_t>(speed << 5U | (time & kHourBit) | layer);
+    out.put<std::uint8_t>(fade);
 }
 
 }  // namespace stagekit

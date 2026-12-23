@@ -5,7 +5,7 @@ namespace stagekit::embedded {
 const std::string_view kStarterProject = R"embed(@_starter_project@)embed";
 const std::string_view kStarterRoom = R"embed(@_starter_room@)embed";
 const std::string_view kModScript = R"embed(@_mod_script@)embed";
-const std::string_view kWarpScript = R"embed(@_warp@)embed";
+const std::string_view kPreludeScript = R"embed(@_prelude@)embed";
 const std::string_view kProbeScript = R"embed(@_probe@)embed";
 const std::string_view kPhotoScript = R"embed(@_photo@)embed";
 const std::string_view kManifestPatch = R"embed(@_manifest_patch@)embed";

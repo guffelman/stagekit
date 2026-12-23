@@ -5,8 +5,9 @@
 #include <numeric>
 
 #include "formats/gltf.hpp"
-#include "import/plain_material.hpp"
-#include "import/texture_encoder.hpp"
+#include "formats/plain_material.hpp"
+#include "formats/texture_encoder.hpp"
+#include "utility/numbers.hpp"
 
 namespace stagekit::importer {
 namespace {
@@ -45,8 +46,7 @@ Color vertexColor(const Vec4& color, const Vec4& factor) {
     for (std::size_t channel = 0; channel < 3; ++channel) {
         out[channel] = toSrgb(color[channel] * factor[channel]);
     }
-    out[3] =
-        static_cast<std::uint8_t>(std::lround(std::clamp(color[3] * factor[3], 0.0F, 1.0F) * 255));
+    out[3] = toByte(color[3] * factor[3]);
     return out;
 }
 
@@ -88,7 +88,7 @@ GltfMeshes::TextureRef GltfMeshes::readTextureRef(const Json& reference, bool tr
         fail("a material uses an image format that is not PNG or JPEG");
     }
     Sampling sampling;
-    sampling.translucent = translucent;
+    sampling.format = translucent ? TextureFormat::RGB5A3 : TextureFormat::CMPR;
     if (texture.contains("sampler")) {
         const Json& sampler = file_.item("samplers", texture["sampler"].get<std::size_t>());
         sampling.wrapS = toWrap(sampler.value("wrapS", gltf::kRepeat));

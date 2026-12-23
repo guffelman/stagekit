@@ -1,5 +1,6 @@
 #pragma once
 
+#include <span>
 #include <string>
 #include <vector>
 
@@ -21,6 +22,7 @@ struct PartFilter {
 };
 
 [[nodiscard]] std::vector<Part> parts(const Model& model);
+[[nodiscard]] Model take(const Model& model, std::span<const Part> chosen);
 [[nodiscard]] Model extract(const Model& model, const PartFilter& filter);
 [[nodiscard]] Model cropped(const Model& model, const Bounds& box,
                             const std::vector<std::string>& materials = {});

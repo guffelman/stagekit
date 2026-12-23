@@ -39,6 +39,8 @@ struct Environment {
     std::uint8_t wind = 0;
 };
 
+[[nodiscard]] std::string stageArchive(std::string_view stage);
+[[nodiscard]] std::string roomArchive(std::string_view stage, unsigned room);
 [[nodiscard]] std::string modelFile(unsigned slot);
 [[nodiscard]] unsigned modelSlot(std::string_view file);
 [[nodiscard]] Look lookOf(const Model& model, std::string_view material);

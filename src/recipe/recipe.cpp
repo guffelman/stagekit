@@ -4,9 +4,9 @@
 #include <iostream>
 #include <string_view>
 
+#include "recipe/build_mod.hpp"
 #include "stagekit/preview/photo_plan.hpp"
 #include "stagekit/stage/gaps.hpp"
-#include "stagekit/stage/mod.hpp"
 #include "stagekit/utility/files.hpp"
 
 namespace stagekit {

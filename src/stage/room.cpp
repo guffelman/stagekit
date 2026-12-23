@@ -91,7 +91,11 @@ void Room::addAssets(const RoomAssets& assets) {
         addModelAt(model, Matrix{}, modelSlot(name));
     }
     animations_.insert(assets.animations.begin(), assets.animations.end());
-    addCollision(assets.collision);
+    Collision solid = assets.collision;
+    for (Surface& row : solid.surfaces.rows) {
+        row = row.withoutLinks();
+    }
+    addCollision(solid);
 }
 
 void Room::addAnimation(const std::string& name, const Bytes& animation) {

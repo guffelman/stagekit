@@ -2,8 +2,6 @@
 
 #include <functional>
 #include <span>
-#include <string>
-#include <vector>
 
 #include "stagekit/game/game_data.hpp"
 

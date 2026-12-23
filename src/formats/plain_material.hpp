@@ -2,9 +2,10 @@
 
 #include <string>
 
-#include "stagekit/import/scene.hpp"
+#include "stagekit/formats/lighting.hpp"
+#include "stagekit/formats/model.hpp"
 
-namespace stagekit::importer {
+namespace stagekit {
 
 enum class AlphaMode { Opaque, Mask, Blend };
 
@@ -16,4 +17,4 @@ struct MaterialStyle {
 
 [[nodiscard]] Material plainMaterial(std::string name, const MaterialStyle& style);
 
-}  // namespace stagekit::importer
+}  // namespace stagekit

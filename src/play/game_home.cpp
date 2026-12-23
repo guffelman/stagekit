@@ -2,7 +2,9 @@
 
 #include <array>
 #include <cstdlib>
+#include <nlohmann/json.hpp>
 
+#include "formats/stage_files.hpp"
 #include "stagekit/utility/files.hpp"
 
 namespace stagekit::play {
@@ -10,16 +12,24 @@ namespace {
 
 constexpr std::string_view kUserData = "Library/Application Support/Linifadomra/CourageReborn";
 constexpr std::string_view kProgram = "build/CourageReborn.app/Contents/MacOS/CourageReborn";
-constexpr std::string_view kStages = "assets/overrides/res/Stage";
 constexpr std::string_view kUnusedKey = "key:115";
 constexpr std::array<std::string_view, 20> kControls{
     "a",     "b",      "x",   "y",     "z",     "l",      "r",   "start", "cup",   "cdown",
     "cleft", "cright", "dup", "ddown", "dleft", "dright", "sup", "sdown", "sleft", "sright"};
 
+std::string modId(const std::filesystem::path& mod) {
+    const auto about = nlohmann::json::parse(readText(mod / "mod.json"), nullptr, false);
+    const auto id = about.is_object() ? about.value("id", std::string()) : std::string();
+    if (id.empty() || std::filesystem::path(id).filename() != id || id == "." || id == "..") {
+        fail("{} has no usable id", (mod / "mod.json").string());
+    }
+    return id;
+}
+
 void removeStage(const std::filesystem::path& mods, const std::filesystem::path& stage) {
     std::vector<std::filesystem::path> old;
     for (const auto& mod : std::filesystem::directory_iterator(mods)) {
-        if (std::filesystem::exists(mod.path() / kStages / stage)) {
+        if (std::filesystem::exists(mod.path() / kModStages / stage)) {
             old.push_back(mod.path());
         }
     }
@@ -35,10 +45,10 @@ GameHome::GameHome(const std::filesystem::path& root)
 
 void GameHome::install(const std::filesystem::path& mod) const {
     const std::filesystem::path source = std::filesystem::canonical(mod);
-    const std::filesystem::path target = mods() / source.filename();
+    const std::filesystem::path target = mods() / modId(source);
     std::filesystem::create_directories(mods());
     std::filesystem::remove_all(target);
-    for (const auto& stage : std::filesystem::directory_iterator(source / kStages)) {
+    for (const auto& stage : std::filesystem::directory_iterator(source / kModStages)) {
         removeStage(mods(), stage.path().filename());
     }
     std::filesystem::copy(source, target, std::filesystem::copy_options::recursive);

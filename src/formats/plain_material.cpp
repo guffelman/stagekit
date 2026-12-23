@@ -1,17 +1,16 @@
-#include "import/plain_material.hpp"
+#include "formats/plain_material.hpp"
 
 #include <algorithm>
 
+#include "formats/tev_stage.hpp"
 #include "stagekit/formats/material_fields.hpp"
 
-namespace stagekit::importer {
+namespace stagekit {
 namespace {
 
 constexpr std::size_t kStageCount = 16;
 constexpr std::uint8_t kKonstColor0 = 0x0C;
 constexpr std::uint8_t kKonstAlpha0 = 0x1C;
-constexpr std::uint8_t kScale1 = 0;
-constexpr std::uint8_t kScale4 = 2;
 constexpr std::uint8_t kCullNone = 0;
 constexpr std::uint8_t kOpaque = 1;
 constexpr std::uint8_t kAlphaTest = 2;
@@ -20,16 +19,19 @@ constexpr float kFogStart = 5000;
 constexpr float kFogEnd = 25000;
 constexpr float kNear = 1;
 constexpr float kFar = 160000;
+constexpr std::uint8_t kLinearFog = 2;
+constexpr std::uint16_t kScreenCenter = 0x140;
+constexpr std::uint32_t kFogColor = 0x606060FF;
 
 Bytes fog() {
     Writer out;
-    out.put<std::uint8_t>(2);
+    out.put<std::uint8_t>(kLinearFog);
     out.put<std::uint8_t>(0);
-    out.put<std::uint16_t>(0x140);
+    out.put<std::uint16_t>(kScreenCenter);
     for (const float distance : {kFogStart, kFogEnd, kNear, kFar}) {
         out.put<float>(distance);
     }
-    out.put<std::uint32_t>(0x606060FF);
+    out.put<std::uint32_t>(kFogColor);
     for (int step = 0; step < 10; ++step) {
         out.put<std::uint16_t>(0x100);
     }
@@ -97,11 +99,13 @@ Material plainMaterial(std::string name, const MaterialStyle& style) {
     out.values[field::kTevStageNum] = {1};
     out.values[field::kDither] = {1};
     out.values[field::kTexCoord] = {1, 4, 0x3C, 0xFF};
-    out.values[field::kTevOrder] = {0, 0, 4, 0xFF};
-    const std::uint8_t scale = style.lighting == Lighting::World ? kScale4 : kScale1;
-    out.values[field::kTevStage] = {0xFF, 0x0F, 8, 0x0A, 0x0F, 0, 0, scale, 1, 0,
-                                    7,    4,    5, 7,    0,    0, 0, 1,     0, 0xFF};
-    out.values[field::kTevSwap] = {0, 0, 0xFF, 0xFF};
+    tev::setStage(out, 0,
+                  {.color = {tev::kNoColor, tev::kTexelColor, tev::kRasterColor, tev::kNoColor},
+                   .alpha = {tev::kNoAlpha, tev::kTexelAlpha, tev::kRasterAlpha, tev::kNoAlpha},
+                   .texture = 0,
+                   .coordinate = 0,
+                   .channel = tev::kFirstChannel,
+                   .scale = style.lighting == Lighting::World ? tev::kScale4 : tev::kScale1});
     for (std::size_t slot = 0; slot < 8; slot += 2) {
         out.values[field::kTevKColor + slot] = Bytes(4, 0xFF);
         out.values[field::kTevColor + slot] = Bytes(8, 0);
@@ -114,4 +118,4 @@ Material plainMaterial(std::string name, const MaterialStyle& style) {
     return out;
 }
 
-}  // namespace stagekit::importer
+}  // namespace stagekit

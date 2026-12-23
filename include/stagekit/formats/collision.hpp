@@ -16,6 +16,9 @@ struct Triangle {
     std::array<Vec3, 3> corners;
     std::uint16_t surface = 0;
 
+    [[nodiscard]] Vec3 center() const {
+        return (corners[0] + corners[1] + corners[2]) * (1.0F / 3);
+    }
     [[nodiscard]] Vec3 normal() const;
     [[nodiscard]] float area() const;
 };

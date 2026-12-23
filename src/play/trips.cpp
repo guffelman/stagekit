@@ -4,8 +4,12 @@
 #include <array>
 #include <cmath>
 #include <numbers>
+#include <set>
 
+#include "formats/stage_files.hpp"
 #include "stage/bvh.hpp"
+#include "stagekit/game/game_data.hpp"
+#include "stagekit/stage/check.hpp"
 #include "stagekit/utility/files.hpp"
 
 namespace stagekit::play {
@@ -16,23 +20,37 @@ constexpr float kMaxRise = 30;
 constexpr float kHeadHeight = 100;
 constexpr float kWaistHeight = 60;
 constexpr float kOverlap = 0.01F;
+constexpr float kExitBoxHalf = 75;
+constexpr const char* kExitBox = "scnChg";
 constexpr int kDirections = 24;
 constexpr std::array<float, 3> kDistances{400, 550, 250};
 
+struct ExitBox {
+    Matrix inverse;
+    Vec3 half;
+
+    [[nodiscard]] bool contains(const Vec3& point) const {
+        const Vec3 local = inverse.point(point);
+        return std::abs(local.x) < half.x && std::abs(local.z) < half.z && local.y > -half.y &&
+               local.y < 2 * half.y;
+    }
+};
+
 class RoomScan {
 public:
-    RoomScan(unsigned id, const Archive& archive, ByteView sounds)
+    RoomScan(unsigned id, const Archive& archive, ByteView layoutData, ByteView sounds)
         : id_(id),
           collision_(Collision::readKcl(archive.get("room.kcl"), archive.get("room.plc"))),
           sounds_(sounds) {
         for (const Triangle& triangle : collision_.triangles) {
             const auto& [a, b, c] = triangle.corners;
-            solid_.add({a, b - a, c - a});
+            solid_.add(RayTriangle::from(a, b, c));
         }
         solid_.build();
-        const Layout layout = Layout::read(archive.get("room.dzr"));
+        const Layout layout = Layout::read(layoutData);
         readSpawns(layout);
-        readExits(layout);
+        readFloorExits(layout);
+        readExitBoxes(layout);
     }
 
     [[nodiscard]] std::vector<Trip> trips() const {
@@ -69,13 +87,12 @@ private:
             return;
         }
         for (std::size_t index = 0; index < chunk->count; ++index) {
-            const ActorRecord link =
-                ActorRecord::read(Reader(chunk->data).slice(index * kActorSize, kActorSize));
+            const ActorRecord link = ActorRecord::read(chunk->record(index, kActorSize));
             spawns_.push_back({static_cast<unsigned>(link.angle[2]) & 0xFFU, link.position});
         }
     }
 
-    void readExits(const Layout& layout) {
+    void readFloorExits(const Layout& layout) {
         const Layout::Chunk* const chunk = layout.find("SCLS");
         if (chunk == nullptr) {
             return;
@@ -85,12 +102,40 @@ private:
             if (floor == nullptr) {
                 continue;
             }
-            const auto& [a, b, c] = floor->corners;
-            const Reader entry(Reader(chunk->data).slice(index * kExitSize, kExitSize));
-            const Exit exit{entry.text(0, 8), entry.at<std::uint8_t>(9), entry.at<std::uint8_t>(8),
-                            entry.at<std::uint8_t>(11) & 0xFU};
-            exits_.push_back({exit, (a + b + c) * (1.0F / 3), std::nullopt});
+            exits_.push_back({destination(*chunk, index), floor->center(), std::nullopt});
         }
+    }
+
+    void readExitBoxes(const Layout& layout) {
+        const Layout::Chunk* const rows = layout.find("SCLS");
+        const Layout::Chunk* const boxes = layout.find("SCOB");
+        if (rows == nullptr || boxes == nullptr) {
+            return;
+        }
+        for (std::size_t index = 0; index < boxes->count; ++index) {
+            const ByteView record = boxes->record(index, kScaledActorSize);
+            const ActorRecord actor = ActorRecord::read(record);
+            const unsigned row = actor.params & 0xFFU;
+            if (actor.name != kExitBox || row >= rows->count) {
+                continue;
+            }
+            const Vec3 half = readScale(record) * kExitBoxHalf;
+            const float turn = static_cast<float>(actor.angle[1]) * kDegreesPerUnit;
+            const auto floor = collision_.ground(actor.position + Vec3{0, 2 * half.y, 0});
+            if (!floor) {
+                fail("room {}: the exit to {} has no floor under it", id_,
+                     destination(*rows, row).stage);
+            }
+            const Vec3 middle{actor.position.x, floor->height, actor.position.z};
+            boxes_.push_back({Placement{actor.position, {0, turn, 0}}.matrix().inverse(), half});
+            exits_.push_back({destination(*rows, row), middle, std::nullopt});
+        }
+    }
+
+    [[nodiscard]] static Exit destination(const Layout::Chunk& rows, std::size_t row) {
+        const ExitRecord entry =
+            ExitRecord::read(Reader(rows.data).slice(row * kExitSize, kExitSize));
+        return {entry.stage, entry.room, entry.spawn, entry.layer};
     }
 
     [[nodiscard]] const Triangle* largestFloor(unsigned exit) const {
@@ -144,10 +189,10 @@ private:
             here = {next.x, hit->height, next.z};
         }
         const auto floor = collision_.ground(here + Vec3{0, kHeadHeight, 0});
-        if (!floor || exitOf(floor->surface) != kNoExit) {
-            return std::nullopt;
-        }
-        return here;
+        const bool leaves =
+            !floor || exitOf(floor->surface) != kNoExit ||
+            std::ranges::any_of(boxes_, [&](const ExitBox& box) { return box.contains(here); });
+        return leaves ? std::nullopt : std::optional(here);
     }
 
     [[nodiscard]] bool isBlocked(const Vec3& from, const Vec3& to) const {
@@ -161,26 +206,79 @@ private:
     Reader sounds_;
     std::vector<Spawn> spawns_;
     std::vector<TripExit> exits_;
+    std::vector<ExitBox> boxes_;
 };
 
-}  // namespace
-
-TripPlan planTrips(const std::filesystem::path& stage) {
-    const Archive common = Archive::read(readFile(stage / "Stg_00.arc"));
+void addOwnStage(const std::filesystem::path& stage, TripPlan& plan) {
+    const Archive common = Archive::read(readFile(stage / kStageFile));
     const Bytes& sounds = common.get("pol_sound.dat");
-    TripPlan out;
+    const std::string name = stage.filename().string();
     for (unsigned id = 0; id < kMaxRooms; ++id) {
-        const std::filesystem::path path = stage / std::format("R{:02d}_00.arc", id);
-        if (std::filesystem::is_regular_file(path)) {
-            const auto trips = RoomScan(id, Archive::read(readFile(path)), sounds).trips();
-            out.trips.insert(out.trips.end(), trips.begin(), trips.end());
-            if (trips.empty()) {
-                out.skippedRooms.push_back(id);
+        const std::filesystem::path path = stage / roomFile(id);
+        if (!std::filesystem::is_regular_file(path)) {
+            continue;
+        }
+        const Archive room = Archive::read(readFile(path));
+        auto trips = RoomScan(id, room, room.get("room.dzr"), sounds).trips();
+        if (trips.empty()) {
+            plan.skippedRooms.push_back(std::format("{} room {}", name, id));
+        }
+        for (Trip& trip : trips) {
+            trip.stage = name;
+            plan.trips.push_back(std::move(trip));
+        }
+    }
+}
+
+void addOriginalStage(Disc& disc, const std::filesystem::path& edits,
+                      const std::set<std::string>& own, TripPlan& plan) {
+    const std::string name = edits.filename().string();
+    const Archive common = disc.archive(stageArchive(name));
+    for (unsigned id = 0; id < kMaxRooms; ++id) {
+        const std::filesystem::path layout = edits / roomFile(id) / "dzr/room.dzr";
+        if (!std::filesystem::is_regular_file(layout)) {
+            continue;
+        }
+        const Archive room = disc.archive(roomArchive(name, id));
+        for (Trip& trip :
+             RoomScan(id, room, readFile(layout), common.get("pol_sound.dat")).trips()) {
+            if (trip.exit && own.contains(trip.exit->exit.stage)) {
+                trip.stage = name;
+                trip.original = true;
+                plan.trips.push_back(std::move(trip));
             }
         }
     }
+}
+
+}  // namespace
+
+TripPlan planTrips(const std::vector<std::filesystem::path>& mods,
+                   const std::filesystem::path& disc) {
+    std::set<std::string> own;
+    std::vector<std::filesystem::path> edits;
+    TripPlan out;
+    for (const std::filesystem::path& mod : mods) {
+        for (const auto& stage : std::filesystem::directory_iterator(mod / kModStages)) {
+            if (std::filesystem::is_regular_file(stage.path() / kStageFile)) {
+                own.insert(checkMod(mod).stage.filename().string());
+                addOwnStage(stage.path(), out);
+            } else {
+                edits.push_back(stage.path());
+            }
+        }
+    }
+    if (!edits.empty()) {
+        if (disc.empty()) {
+            fail("pass --disc to test the way into {}", edits.front().filename().string());
+        }
+        Disc game(disc);
+        for (const std::filesystem::path& stage : edits) {
+            addOriginalStage(game, stage, own, out);
+        }
+    }
     if (out.trips.empty()) {
-        fail("no room has a spawn, so the stage cannot be tested");
+        fail("no room has a spawn, so there is nothing to test");
     }
     return out;
 }

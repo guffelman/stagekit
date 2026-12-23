@@ -1,7 +1,6 @@
 #pragma once
 
 #include <array>
-#include <string_view>
 #include <vector>
 
 #include "stagekit/utility/bytes.hpp"
@@ -38,6 +37,7 @@ struct Surface {
     [[nodiscard]] Surface withMaterial(unsigned material, unsigned variant = 0) const;
     [[nodiscard]] Surface withGround(unsigned code) const;
     [[nodiscard]] Surface withWall(unsigned code) const;
+    [[nodiscard]] bool passes(PassFlag flag) const;
     [[nodiscard]] Surface withPass(PassFlag flag) const;
     [[nodiscard]] Surface withFlag(SurfaceFlag flag) const;
     [[nodiscard]] Surface withSpecial(unsigned code) const;

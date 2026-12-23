@@ -1,5 +1,4 @@
 #include <algorithm>
-#include <limits>
 #include <map>
 #include <numeric>
 #include <tuple>
@@ -75,23 +74,13 @@ std::vector<Part> parts(const Model& model) {
     return out;
 }
 
-Model extract(const Model& model, const PartFilter& filter) {
-    for (const std::string& name : filter.materials) {
-        if (std::ranges::find(model.materials, name, &Material::name) == model.materials.end()) {
-            fail("the model has no material {}", name);
-        }
-    }
-    float base = std::numeric_limits<float>::infinity();
+Model take(const Model& model, std::span<const Part> chosen) {
     Model out;
     out.textures = model.textures;
     out.materials = model.materials;
     std::map<std::size_t, std::size_t> meshes;
-    for (const Part& part : parts(model)) {
+    for (const Part& part : chosen) {
         const Mesh& source = model.meshes[part.mesh];
-        if (!matches(part, model.materials[source.material].name, filter)) {
-            continue;
-        }
-        base = std::min(base, part.bounds.low.y);
         const auto [found, added] = meshes.try_emplace(part.mesh, out.meshes.size());
         if (added) {
             out.meshes.push_back(source);
@@ -103,11 +92,26 @@ Model extract(const Model& model, const PartFilter& filter) {
             vertices.insert(vertices.end(), first, first + 3);
         }
     }
-    if (out.meshes.empty()) {
+    return out;
+}
+
+Model extract(const Model& model, const PartFilter& filter) {
+    for (const std::string& name : filter.materials) {
+        if (std::ranges::find(model.materials, name, &Material::name) == model.materials.end()) {
+            fail("the model has no material {}", name);
+        }
+    }
+    std::vector<Part> found = parts(model);
+    std::erase_if(found, [&](const Part& part) {
+        return !matches(part, model.materials[model.meshes[part.mesh].material].name, filter);
+    });
+    if (found.empty()) {
         fail("nothing to take within {:.0f} of {:.0f}, {:.0f}", filter.radius, filter.center.x,
              filter.center.z);
     }
-    moveToOrigin(out, {filter.center.x, base, filter.center.z});
+    Model out = take(model, found);
+    const auto lowest = std::ranges::min(found, {}, [](const Part& p) { return p.bounds.low.y; });
+    moveToOrigin(out, {filter.center.x, lowest.bounds.low.y, filter.center.z});
     return out;
 }
 

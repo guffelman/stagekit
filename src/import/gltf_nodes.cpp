@@ -10,7 +10,6 @@
 namespace stagekit::importer {
 namespace {
 
-constexpr unsigned kMaxSpawn = 0xFE;
 constexpr std::size_t kMaxDepth = 256;
 constexpr float kGimbalLock = 0.9999F;
 

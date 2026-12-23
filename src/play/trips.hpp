@@ -16,6 +16,8 @@ struct TripExit {
 };
 
 struct Trip {
+    std::string stage;
+    bool original = false;
     unsigned room = 0;
     Spawn spawn;
     std::optional<unsigned> sound;
@@ -24,9 +26,10 @@ struct Trip {
 
 struct TripPlan {
     std::vector<Trip> trips;
-    std::vector<unsigned> skippedRooms;
+    std::vector<std::string> skippedRooms;
 };
 
-[[nodiscard]] TripPlan planTrips(const std::filesystem::path& stage);
+[[nodiscard]] TripPlan planTrips(const std::vector<std::filesystem::path>& mods,
+                                 const std::filesystem::path& disc = {});
 
 }  // namespace stagekit::play

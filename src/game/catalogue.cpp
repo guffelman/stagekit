@@ -1,8 +1,6 @@
 #include "stagekit/game/catalogue.hpp"
 
 #include <algorithm>
-#include <iostream>
-#include <iterator>
 #include <sstream>
 
 #include "utility/text.hpp"
@@ -56,9 +54,8 @@ std::vector<std::string> collisionsIn(const Archive& archive) {
     return out;
 }
 
-std::vector<ModelEntry> modelsIn(const std::string& path, const Archive& archive,
-                                 std::string_view words) {
-    std::vector<ModelEntry> out;
+void addModels(const std::string& path, const Archive& archive, std::string_view words,
+               ModelSearch& out) {
     const std::vector<std::string> collisions = collisionsIn(archive);
     for (const auto& [name, data] : archive.files()) {
         if (!isModel(data)) {
@@ -68,28 +65,26 @@ std::vector<ModelEntry> modelsIn(const std::string& path, const Archive& archive
             ModelEntry entry = readEntry(path, name, data);
             if (matches(entry, words)) {
                 entry.collisions = collisions;
-                out.push_back(std::move(entry));
+                out.found.push_back(std::move(entry));
             }
         } catch (const Error& error) {
-            std::cerr << "skipped " << path << ' ' << name << ": " << error.what() << '\n';
+            out.skipped.push_back(std::format("{} {}: {}", path, name, error.what()));
         }
     }
-    return out;
 }
 
 }  // namespace
 
-std::vector<ModelEntry> findModels(GameData& game, std::string_view words) {
-    std::vector<ModelEntry> out;
+ModelSearch findModels(GameData& game, std::string_view words) {
+    ModelSearch out;
     for (const std::string& path : game.disc().files()) {
         if (!path.ends_with(".arc")) {
             continue;
         }
         try {
-            std::ranges::move(modelsIn(path, game.disc().archive(path), words),
-                              std::back_inserter(out));
+            addModels(path, game.disc().archive(path), words, out);
         } catch (const Error& error) {
-            std::cerr << "skipped " << path << ": " << error.what() << '\n';
+            out.skipped.push_back(std::format("{}: {}", path, error.what()));
         }
     }
     return out;

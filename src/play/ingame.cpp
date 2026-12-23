@@ -9,7 +9,6 @@
 #include "play/probe.hpp"
 #include "play/trips.hpp"
 #include "play/window.hpp"
-#include "stagekit/stage/check.hpp"
 #include "stagekit/utility/files.hpp"
 #include "utility/embedded.hpp"
 
@@ -19,7 +18,8 @@ namespace {
 constexpr float kTolerance = 60;
 
 std::string luaTrip(const Trip& trip) {
-    std::string text = std::format("{{ room = {}, spawn = {}", trip.room, trip.spawn.id);
+    std::string text = std::format("{{ stage = \"{}\", room = {}, spawn = {}", trip.stage,
+                                   trip.room, trip.spawn.id);
     if (trip.exit) {
         text += ", exit = " + luaPoint(trip.exit->position);
         if (trip.exit->approach) {
@@ -46,13 +46,16 @@ std::string probeScript(const std::vector<Trip>& trips, int hour) {
 
 class TripChecker {
 public:
-    TripChecker(std::string stage, const std::vector<Trip>& trips)
-        : stage_(std::move(stage)), trips_(trips) {}
+    explicit TripChecker(const std::vector<Trip>& trips) : trips_(trips) {}
 
     [[nodiscard]] std::string checkSpawn(std::istringstream& words) const {
         const Trip& trip = readTrip(words);
         const std::string where = std::format("room {} spawn {}", trip.room, trip.spawn.id);
-        const std::string line = checkArrival(where, words, stage_, trip.room, trip.spawn.position);
+        if (trip.original) {
+            return checkArrival(where, words, trip.stage, trip.room, std::nullopt);
+        }
+        const std::string line =
+            checkArrival(where, words, trip.stage, trip.room, trip.spawn.position);
         unsigned actualSound = 0;
         words >> actualSound;
         if (trip.sound && actualSound != *trip.sound) {
@@ -70,13 +73,14 @@ public:
         const Exit& exit = trip.exit->exit;
         std::optional<Vec3> expected;
         for (const Trip& other : trips_) {
-            if (exit.stage == stage_ && other.room == exit.room && other.spawn.id == exit.spawn) {
+            if (exit.stage == other.stage && !other.original && other.room == exit.room &&
+                other.spawn.id == exit.spawn) {
                 expected = other.spawn.position;
             }
         }
         const std::string way = trip.exit->approach ? "walked out of" : "was put on the exit of";
-        return checkArrival(std::format("Link {} room {}", way, trip.room), words, exit.stage,
-                            exit.room, expected);
+        return checkArrival(std::format("Link {} {} room {}", way, trip.stage, trip.room), words,
+                            exit.stage, exit.room, expected);
     }
 
 private:
@@ -109,7 +113,6 @@ private:
                            at.x, at.y, at.z);
     }
 
-    std::string stage_;
     const std::vector<Trip>& trips_;
 };
 
@@ -137,18 +140,16 @@ int runTrips(GameLog& log, const TripChecker& checker, Process& game,
 
 }  // namespace
 
-void testInGame(const std::filesystem::path& mod, const TestOptions& options) {
-    const std::filesystem::path stage = checkMod(mod).stage;
-    const std::string name = stage.filename().string();
-    const TripPlan plan = planTrips(stage);
-    for (const unsigned room : plan.skippedRooms) {
-        std::cout << "room " << room << " has no spawn and is not visited\n";
+void testInGame(const std::vector<std::filesystem::path>& mods, const TestOptions& options) {
+    const TripPlan plan = planTrips(mods, options.disc);
+    for (const std::string& room : plan.skippedRooms) {
+        std::cout << room << " has no spawn and is not visited\n";
     }
     const std::vector<Trip>& trips = plan.trips;
     const std::filesystem::path path = cacheFolder() / "runs/test.log";
-    const auto game = startProbe(mod, probeScript(trips, options.hour), name, options.disc, path);
+    const auto game = startProbe(mods, probeScript(trips, options.hour), options.disc, path);
     GameLog log(path, *game, options.timeout);
-    const int passed = runTrips(log, TripChecker(name, trips), *game, options.shotFolder);
+    const int passed = runTrips(log, TripChecker(trips), *game, options.shotFolder);
     std::cout << passed << " checks passed in the game\n";
     const auto unreachable = std::ranges::count_if(
         trips, [](const Trip& trip) { return trip.exit && !trip.exit->approach; });

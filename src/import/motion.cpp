@@ -4,6 +4,7 @@
 #include <cmath>
 #include <numbers>
 
+#include "formats/animation_blocks.hpp"
 #include "import/gltf_file.hpp"
 #include "import/gltf_motion.hpp"
 #include "import/retarget.hpp"

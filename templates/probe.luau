@@ -11,16 +11,8 @@ local sinceStatus = 0
 local warpError = "none"
 local sound = 0
 
-local function fail(reason)
-	report("fail", index, phase .. ": " .. tostring(reason))
-	advance("done")
-end
-
-local function check(ok, reason)
-	if not ok then
-		fail(reason)
-	end
-	return ok
+function where()
+	return index .. " " .. phase
 end
 
 local function reportPlace(kind)
@@ -38,17 +30,6 @@ local function moveLink(target, yaw)
 	return Mixin.call(SET_POSITION, { "ptr", "ptr", "i16", "i32" }, { Player.actor(), point, yaw, 1 })
 end
 
-local steps = {}
-
-function steps.title()
-	if clock < 2 or not Player.get_position() then
-		return
-	end
-	if check(openStart()) then
-		advance("start")
-	end
-end
-
 function steps.start()
 	if loads > 0 and clock > SETTLE and Player.get_position() then
 		report("start", World.current_stage())
@@ -63,7 +44,7 @@ function steps.warp()
 		advance("done")
 		return
 	end
-	local ok, reason = warp(trip.spawn, trip.room)
+	local ok, reason = warp(trip.stage, trip.spawn, trip.room)
 	if ok then
 		advance("travel")
 	else
@@ -72,7 +53,7 @@ function steps.warp()
 end
 
 function steps.travel()
-	if loads > 0 and World.current_stage() == STAGE and Player.get_position() then
+	if loads > 0 and World.current_stage() == TRIPS[index].stage and Player.get_position() then
 		if check(setTime(TIME)) then
 			advance("settle")
 		end

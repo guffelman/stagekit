@@ -1,8 +1,7 @@
+#include "stagekit/stage/actors.hpp"
+
 #include <algorithm>
 #include <array>
-#include <string_view>
-
-#include "stagekit/stage/stage.hpp"
 
 namespace stagekit {
 namespace {
