@@ -14,6 +14,8 @@
 #define STBI_ONLY_BMP
 #include <stb_image.h>
 
+#include "stagekit/utility/files.hpp"
+
 namespace stagekit::importer {
 
 Image decodeImage(ByteView data) {
@@ -39,3 +41,15 @@ Image decodeImage(ByteView data) {
 }
 
 }  // namespace stagekit::importer
+
+namespace stagekit {
+
+Image Image::read(const std::filesystem::path& path) {
+    try {
+        return importer::decodeImage(readFile(path));
+    } catch (const Error& error) {
+        fail("{}: {}", path.filename().string(), error.what());
+    }
+}
+
+}  // namespace stagekit
