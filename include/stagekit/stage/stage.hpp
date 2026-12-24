@@ -55,11 +55,11 @@ public:
     [[nodiscard]] std::vector<std::string> problems(const GameData* game = nullptr) const;
     [[nodiscard]] Bytes stageLayout() const;
     [[nodiscard]] Bytes roomLayout(const Room& room) const;
+    [[nodiscard]] Bytes roomArchive(const Room& room) const;
     [[nodiscard]] std::map<std::string, Bytes> build() const;
 
 private:
     [[nodiscard]] RoomEntry roomEntry(unsigned id) const;
-    [[nodiscard]] Bytes roomArchive(const Room& room) const;
 
     std::string name_;
     std::string title_;
