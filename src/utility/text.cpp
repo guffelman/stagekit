@@ -2,7 +2,7 @@
 
 #include <algorithm>
 #include <cctype>
-#include <format>
+#include <nlohmann/json.hpp>
 
 namespace stagekit {
 
@@ -14,19 +14,8 @@ std::string lower(std::string_view text) {
 }
 
 std::string jsonText(std::string_view text) {
-    std::string out = "\"";
-    for (const char letter : text) {
-        const auto code = static_cast<unsigned char>(letter);
-        if (letter == '"' || letter == '\\') {
-            out += '\\';
-            out += letter;
-        } else if (code < 0x20 || code > 0x7E) {
-            out += std::format("\\u{:04x}", unsigned{code});
-        } else {
-            out += letter;
-        }
-    }
-    return out + "\"";
+    using nlohmann::json;
+    return json(text).dump(-1, ' ', false, json::error_handler_t::replace);
 }
 
 std::uint16_t nameHash(std::string_view name) {
