@@ -1,4 +1,4 @@
-#include "stage/light_records.hpp"
+#include "stagekit/stage/light_records.hpp"
 
 #include <algorithm>
 

@@ -12,8 +12,6 @@
 
 namespace stagekit::play {
 
-inline constexpr int kClockPerHour = 15;
-
 class GameLog {
 public:
     GameLog(std::filesystem::path path, Process& game, int timeout);
