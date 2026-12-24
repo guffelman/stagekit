@@ -20,15 +20,22 @@ add_library(stagekit STATIC
 )
 add_library(stagekit::stagekit ALIAS stagekit)
 embed_files(stagekit stagekit::embedded
-    kActors         templates/actors.txt
-    kAppleLanguages cmake/modules/apple_languages.cmake
-    kManifestPatch  patches/augment_manifest.patch
-    kModScript      templates/mod.luau
-    kPhotoScript    templates/photo.luau
-    kPreludeScript  templates/prelude.luau
-    kProbeScript    templates/probe.luau
-    kStarterProject templates/starter_project.toml
-    kStarterRoom    templates/starter_room.gltf
+    kActors          templates/actors.txt
+    kAppleLanguages  cmake/modules/apple_languages.cmake
+    kBlenderWorker   templates/blender/worker.py
+    kExportCharacter templates/blender/export_character.py
+    kExportMotion    templates/blender/export_motion.py
+    kExportScene     templates/blender/export_scene.py
+    kImportMotion    templates/blender/import_motion.py
+    kLiveLink        templates/blender/live_link.py
+    kMakeBlend       templates/blender/make_blend.py
+    kManifestPatch   patches/augment_manifest.patch
+    kModScript       templates/mod.luau
+    kPhotoScript     templates/photo.luau
+    kPreludeScript   templates/prelude.luau
+    kProbeScript     templates/probe.luau
+    kStarterProject  templates/starter_project.toml
+    kStarterRoom     templates/starter_room.gltf
 )
 target_include_directories(stagekit PUBLIC include PRIVATE src)
 target_compile_features(stagekit PUBLIC cxx_std_20)
