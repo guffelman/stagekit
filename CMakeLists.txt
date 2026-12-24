@@ -31,6 +31,7 @@ embed_files(stagekit stagekit::embedded
     kMakeBlend       templates/blender/make_blend.py
     kManifestPatch   patches/augment_manifest.patch
     kModScript       templates/mod.luau
+    kOptions         templates/options.json
     kPhotoScript     templates/photo.luau
     kPreludeScript   templates/prelude.luau
     kProbeScript     templates/probe.luau
