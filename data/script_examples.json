@@ -1,0 +1,88 @@
+[
+ {
+  "title": "Float up and down",
+  "place": "A script of an actor",
+  "note": "Moves around the height it was placed at.",
+  "needs": [],
+  "inside": "Script:execute",
+  "code": "view.current.pos.y = view.home.pos.y + 60 + 40 * math.sin(self.time / 20)"
+ },
+ {
+  "title": "Turn all the time",
+  "place": "A script of an actor",
+  "note": "65536 is a whole turn.",
+  "needs": [],
+  "inside": "Script:execute",
+  "code": "view.shape_angle.y = (self.time * 400) % 65536 - 32768"
+ },
+ {
+  "title": "Make it twice as large",
+  "place": "A script of an actor",
+  "note": "Works for actors that use their scale.",
+  "needs": [],
+  "inside": "Script:create",
+  "code": "view.scale.x, view.scale.y, view.scale.z = 2, 2, 2"
+ },
+ {
+  "title": "Move towards Link",
+  "place": "A script of an actor",
+  "note": "Takes a small step each frame.",
+  "needs": [
+   "Courage.Player"
+  ],
+  "inside": "Script:execute",
+  "code": "local x, y, z = Player.get_position()\nif x then\n    local place = view.current.pos\n    place.x += (x - place.x) * 0.02\n    place.z += (z - place.z) * 0.02\nend"
+ },
+ {
+  "title": "Do something when Link is near",
+  "place": "A script of an actor",
+  "note": "100 is about half of Link's height.",
+  "needs": [
+   "Courage.Player"
+  ],
+  "inside": "Script:execute",
+  "code": "local x, y, z = Player.get_position()\nlocal place = view.current.pos\nif x and math.sqrt((x - place.x) ^ 2 + (z - place.z) ^ 2) < 300 then\n    view.shape_angle.y = (self.time * 1000) % 65536 - 32768\nend"
+ },
+ {
+  "title": "Give rupees on a button",
+  "place": "The script of a stage",
+  "note": "Runs once for each press of up on the D-pad.",
+  "needs": [
+   "Courage.Player",
+   "Courage.Input"
+  ],
+  "inside": "Stage:tick",
+  "code": "if bit32.btest(Input.pad_trigger(0), Input.BUTTON.UP) then\n    Player.set_rupees(Player.get_rupees() + 10)\nend"
+ },
+ {
+  "title": "Put a pot next to Link on arrival",
+  "place": "The script of a stage",
+  "note": "The first name is the code shown under an actor's name.",
+  "needs": [
+   "Courage.Player",
+   "Courage.Actors"
+  ],
+  "inside": "Stage:enter",
+  "code": "local x, y, z = Player.get_position()\nif x then\n    Actors.spawn(\"carry00\", x + 100, y, z)\nend"
+ },
+ {
+  "title": "Write to the console",
+  "place": "Any script",
+  "note": "Shows in the Console tab.",
+  "needs": [
+   "Petrichor.Log"
+  ],
+  "inside": "",
+  "code": "Log.info(\"my script\", \"hello\")"
+ },
+ {
+  "title": "Heal Link on arrival",
+  "place": "The script of a stage",
+  "note": "Hearts are counted in quarters.",
+  "needs": [
+   "Courage.Player"
+  ],
+  "inside": "Stage:enter",
+  "code": "Player.set_hearts(Player.get_max_hearts())"
+ }
+]

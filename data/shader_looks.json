@@ -1,0 +1,32 @@
+[
+ {
+  "title": "Black and white",
+  "note": "Every color becomes grey",
+  "text": "float grey = dot(prev.rgb, float3(0.3, 0.59, 0.11));\nprev.rgb = float3(grey, grey, grey);\n"
+ },
+ {
+  "title": "Warm evening",
+  "note": "Reds up, blues down",
+  "text": "prev.rgb *= float3(1.15, 1.0, 0.8);\n"
+ },
+ {
+  "title": "Cold night",
+  "note": "Dark and blue",
+  "text": "prev.rgb *= float3(0.45, 0.55, 0.85);\n"
+ },
+ {
+  "title": "Old photo",
+  "note": "Brown like old paper",
+  "text": "float grey = dot(prev.rgb, float3(0.3, 0.59, 0.11));\nprev.rgb = float3(grey * 1.1, grey * 0.9, grey * 0.65);\n"
+ },
+ {
+  "title": "Stronger colors",
+  "note": "More vivid than the game",
+  "text": "float grey = dot(prev.rgb, float3(0.3, 0.59, 0.11));\nfloat3 plain = float3(grey, grey, grey);\nprev.rgb = clamp(plain + (prev.rgb - plain) * 1.6, float3(0.0, 0.0, 0.0), float3(1.0, 1.0, 1.0));\n"
+ },
+ {
+  "title": "Few colors",
+  "note": "Flat steps, like a comic",
+  "text": "prev.rgb = floor(prev.rgb * 5.0 + 0.5) / 5.0;\n"
+ }
+]

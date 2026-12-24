@@ -1,0 +1,1464 @@
+{
+"files": {
+  "B_mgn/mgn_taieki_.bmd": "mgn_taieki .bmd",
+  "DbDoor0/door_pushdouble_00.bmd": "door-pushdouble_00.bmd",
+  "Demo28_01/demo28_mdmkf_cut10_gp_1_o.bck": "demo28_mdmkf_cut10_gp-1_o.bck",
+  "Demo30_02/demo30_mirror_cut00_gp_1_1.bmd": "demo30_mirror_cut00_gp_1.bmd",
+  "K_step/door_spiralstop.bmd": "door-spiralstop.bmd",
+  "L_hhashi/l_hhashi02_1.bmd": "l_hhashi02.bmd",
+  "Lv3shut00/door_shutter_00.bmd": "door-shutter_00.bmd",
+  "SDGate/m_sdgate_door_stop.bmd": "m_sdgate_door-stop.bmd",
+  "static/door_knobdummy.bmd": "door-knobdummy.bmd",
+  "static/door_pushdoubledummy.bmd": "door-pushdoubledummy.bmd"
+},
+"actors": {
+  "BbKago": [
+    {"archive": "uri_kago", "models": ["baby_kago.bmd"]}
+  ],
+  "Bound": [
+    {"archive": "", "models": []}
+  ],
+  "DrSol1": [
+    {"archive": "DrainSol1", "animation": null, "models": ["man_a_tw.bmd", {"file": "b_spear.bmd", "joint": "handR"}]}
+  ],
+  "DrSol2": [
+    {"archive": "DrainSol2", "animation": null, "models": ["mad_a_tw.bmd"]}
+  ],
+  "E_mm": [
+    {"archive": "E_mm", "animation": "mm_wait.bck", "scale": 1.4, "models": ["mm.bmd", {"file": "E_mm_mt/mt.bmd", "joint": "helmet"}]}
+  ],
+  "E_mm2": [
+    {"archive": "E_mm", "animation": "mm_wait.bck", "scale": 2.5, "models": ["dm.bmd", {"file": "E_mm_mt/dm_met.bmd", "joint": "helmet"}]}
+  ],
+  "L1Bdoor": [
+    {"archive": "L1Bdoor", "animation": null, "models": ["door_shutterboss.bmd"]}
+  ],
+  "L2Bdoor": [
+    {"archive": "L2Bdoor", "animation": null, "models": ["door_shutterboss.bmd"]}
+  ],
+  "L4Bdoor": [
+    {"archive": "L4Bdoor", "animation": null, "models": ["door_shutterboss.bmd"]}
+  ],
+  "L5Mdoor": [
+    {"archive": "STG_00", "animation": null, "models": ["door-knob_00.bmd"]}
+  ],
+  "L5door": [
+    {"archive": "STG_00", "animation": null, "models": ["door-knob_00.bmd"]}
+  ],
+  "L6Bdoor": [
+    {"archive": "L6Bdoor", "animation": null, "models": ["door_shutterboss.bmd"]}
+  ],
+  "L7Bdoor": [
+    {"archive": "L7Bdoor", "animation": null, "models": ["door_shutterboss.bmd"]}
+  ],
+  "L8Bdoor": [
+    {"archive": "L8Bdoor", "animation": null, "models": ["door_shutterboss.bmd"]}
+  ],
+  "L9Bdoor": [
+    {"archive": "L9Bdoor", "animation": null, "models": ["door_shutterboss.bmd"]}
+  ],
+  "MAD_a": [
+    {"archive": "MAD_a", "models": ["mad_a.bmd"], "animation": "Mgeneral/m_wait_a.bck"}
+  ],
+  "MAD_a2": [
+    {"archive": "MAD_a2", "models": ["mad_a2.bmd"], "animation": "Mgeneral/m_wait_a.bck"}
+  ],
+  "MAN_a": [
+    {"archive": "MAN_a", "models": ["man_a.bmd"], "animation": "Mgeneral/m_wait_a.bck"}
+  ],
+  "MAN_a2": [
+    {"archive": "MAN_a2", "models": ["man_a2.bmd"], "animation": "Mgeneral/m_wait_a.bck"}
+  ],
+  "MAN_b": [
+    {"archive": "MAN_b", "models": ["man_b.bmd"], "animation": "Mgeneral/m_wait_a.bck"}
+  ],
+  "MAN_b2": [
+    {"archive": "MAN_b2", "models": ["man_b2.bmd"], "animation": "Mgeneral/m_wait_a.bck"}
+  ],
+  "MAN_c": [
+    {"archive": "MAN_c", "models": ["man_c.bmd"], "animation": "Mgeneral/m_wait_a.bck"}
+  ],
+  "MAN_c2": [
+    {"archive": "MAN_c2", "models": ["man_c2.bmd"], "animation": "Mgeneral/m_wait_a.bck"}
+  ],
+  "MAS_a": [
+    {"archive": "MAS_a", "models": ["mas_a.bmd"], "animation": "Mgeneral/m_wait_a.bck"}
+  ],
+  "MAS_a2": [
+    {"archive": "MAS_a2", "models": ["mas_a2.bmd"], "animation": "Mgeneral/m_wait_a.bck"}
+  ],
+  "MAT_a": [
+    {"archive": "MAT_a", "models": ["mat_a.bmd"], "animation": "Wgeneral/w_wait_a.bck"}
+  ],
+  "MAT_a2": [
+    {"archive": "MAT_a2", "models": ["mat_a2.bmd"], "animation": "Wgeneral/w_wait_a.bck"}
+  ],
+  "MBN_a": [
+    {"archive": "MBN_a", "models": ["mbn_a.bmd"], "animation": "Mgeneral/m_wait_a.bck"}
+  ],
+  "MBN_a2": [
+    {"archive": "MBN_a2", "models": ["mbn_a2.bmd"], "animation": "Mgeneral/m_wait_a.bck"}
+  ],
+  "MCN_a": [
+    {"archive": "MCN_a", "models": ["mcn_a.bmd"], "animation": "Mgeneral/m_wait_a.bck"}
+  ],
+  "MCN_a2": [
+    {"archive": "MCN_a2", "models": ["mcn_a2.bmd"], "animation": "Mgeneral/m_wait_a.bck"}
+  ],
+  "MON_a": [
+    {"archive": "MON_a", "models": ["mon_a.bmd"], "animation": "Mgeneral/m_wait_a.bck"}
+  ],
+  "MON_a2": [
+    {"archive": "MON_a2", "models": ["mon_a2.bmd"], "animation": "Mgeneral/m_wait_a.bck"}
+  ],
+  "Obj_Tbi": [
+    {"archive": "J_Tobi", "models": ["j_tobi.bmd"]}
+  ],
+  "Obj_Uma": [
+    {"archive": "J_Umak", "models": ["j_umakusa.bmd"]}
+  ],
+  "OnKago": [
+    {"archive": "uri_kago", "models": ["uri_kago_on.bmd"]}
+  ],
+  "WAD_a": [
+    {"archive": "WAD_a", "models": ["wad_a.bmd"], "animation": "Wgeneral/w_wait_a.bck"}
+  ],
+  "WAD_a2": [
+    {"archive": "WAD_a2", "models": ["wad_a2.bmd"], "animation": "Wgeneral/w_wait_a.bck"}
+  ],
+  "WAN_a": [
+    {"archive": "WAN_a", "models": ["wan_a.bmd"], "animation": "Wgeneral/w_wait_a.bck"}
+  ],
+  "WAN_a2": [
+    {"archive": "WAN_a2", "models": ["wan_a2.bmd"], "animation": "Wgeneral/w_wait_a.bck"}
+  ],
+  "WAN_b": [
+    {"archive": "WAN_b", "models": ["wan_b.bmd"], "animation": "Wgeneral/w_wait_a.bck"}
+  ],
+  "WAN_b2": [
+    {"archive": "WAN_b2", "models": ["wan_b2.bmd"], "animation": "Wgeneral/w_wait_a.bck"}
+  ],
+  "WCN_a": [
+    {"archive": "WCN_a", "models": ["wcn_a.bmd"], "animation": "Wgeneral/w_wait_a.bck"}
+  ],
+  "WCN_a2": [
+    {"archive": "WCN_a2", "models": ["wcn_a2.bmd"], "animation": "Wgeneral/w_wait_a.bck"}
+  ],
+  "WGN_a": [
+    {"archive": "WGN_a", "models": ["wgn_a.bmd"], "animation": "Wgeneral/w_wait_a.bck"}
+  ],
+  "WGN_a2": [
+    {"archive": "WGN_a2", "models": ["wgn_a2.bmd"], "animation": "Wgeneral/w_wait_a.bck"}
+  ],
+  "WON_a": [
+    {"archive": "WON_a", "models": ["won_a.bmd"], "animation": "Wgeneral/w_wait_a.bck"}
+  ],
+  "WON_a2": [
+    {"archive": "WON_a2", "models": ["won_a2.bmd"], "animation": "Wgeneral/w_wait_a.bck"}
+  ],
+  "WarpOB1": [
+    {"archive": "Obj_obrg", "animation": null, "models": ["ni_bajyohasiparts_ef.bmd"]}
+  ],
+  "fpcNm_BD_e": [
+    {"archive": "Bd", "animation": "bd_pita_down.bck", "models": ["bd.bmd"]}
+  ],
+  "fpcNm_BOSS_DOOR_e": [
+    {"archive": "Z_bdor00", "animation": null, "models": ["z_bdor00.bmd"]}
+  ],
+  "fpcNm_B_BQ_e": [
+    {"archive": "B_bq", "models": ["bq.bmd"]}
+  ],
+  "fpcNm_B_DR_e": [
+    {"archive": "B_dr", "animation": "dr_fly.bck", "models": ["dr.bmd"]}
+  ],
+  "fpcNm_B_DS_e": [
+    {"archive": "B_ds", "animation": null, "models": ["ds.bmd"]}
+  ],
+  "fpcNm_B_GG_e": [
+    {"archive": "B_gg", "animation": "gga_wait.bck", "models": ["gg.bmd", {"file": "gg_shield.bmd", "joint": "hand_L"}, {"file": "gg_sword.bmd", "joint": "hand_R"}, {"file": "gg_met.bmd", "joint": "head"}]}
+  ],
+  "fpcNm_B_GM_e": [
+    {"archive": "B_gm", "scale": 1.0, "models": ["goma.bmd"]}
+  ],
+  "fpcNm_B_GND_e": [
+    {"archive": "B_gnd", "animation": "egnd_rwait.bck", "models": ["egnd.bmd", {"file": "egnd_sword.bmd", "joint": "weaponR"}, {"file": "egnd_sheath.bmd", "joint": "weaponL"}]}
+  ],
+  "fpcNm_B_MGN_e": [
+    {"archive": "B_mgn", "animation": "mgn_wait.bck", "models": ["mgn.bmd"]}
+  ],
+  "fpcNm_B_TN_e": [
+    {"when": {"mask": 65280, "shift": 8, "equals": 0}, "archive": "B_tnp", "animation": "B_tn/tna_wait.bck", "models": ["tn.bmd", {"file": "tn_armor_arm_l.bmd", "joint": "arm_L_2"}, {"file": "tn_armor_arm_r.bmd", "joint": "arm_R_2"}, {"file": "tn_armor_chest_b.bmd", "joint": "backbone_3"}, {"file": "tn_armor_chest_f.bmd", "joint": "backbone_3"}, {"file": "tn_armor_head_b.bmd", "joint": "head"}, {"file": "tn_armor_head_f.bmd", "joint": "head"}, {"file": "tn_armor_shoulder_l.bmd", "joint": "sholder_armor_L"}, {"file": "tn_armor_shoulder_r.bmd", "joint": "sholder_armor_R"}, {"file": "tn_armor_waist_b.bmd", "joint": "waist_armor_Back"}, {"file": "tn_armor_waist_f.bmd", "joint": "tn_armor_waist_F"}, {"file": "tn_armor_waist_l.bmd", "joint": "waist_armor_L"}, {"file": "tn_armor_waist_r.bmd", "joint": "waist_armor_R"}, {"file": "tn_shield.bmd", "joint": "arm_L_3"}, {"file": "tn_sword_a.bmd", "joint": "waist_armor_L"}, {"file": "tn_sword_b_saya.bmd", "joint": "waist_armor_L"}]},
+    {"when": {"mask": 65280, "shift": 8, "equals": 255}, "archive": "B_tnp", "animation": "B_tn/tna_wait.bck", "models": ["tn.bmd", {"file": "tn_armor_arm_l.bmd", "joint": "arm_L_2"}, {"file": "tn_armor_arm_r.bmd", "joint": "arm_R_2"}, {"file": "tn_armor_chest_b.bmd", "joint": "backbone_3"}, {"file": "tn_armor_chest_f.bmd", "joint": "backbone_3"}, {"file": "tn_armor_head_b.bmd", "joint": "head"}, {"file": "tn_armor_head_f.bmd", "joint": "head"}, {"file": "tn_armor_shoulder_l.bmd", "joint": "sholder_armor_L"}, {"file": "tn_armor_shoulder_r.bmd", "joint": "sholder_armor_R"}, {"file": "tn_armor_waist_b.bmd", "joint": "waist_armor_Back"}, {"file": "tn_armor_waist_f.bmd", "joint": "tn_armor_waist_F"}, {"file": "tn_armor_waist_l.bmd", "joint": "waist_armor_L"}, {"file": "tn_armor_waist_r.bmd", "joint": "waist_armor_R"}, {"file": "tn_shield.bmd", "joint": "arm_L_3"}, {"file": "tn_sword_a.bmd", "joint": "waist_armor_L"}, {"file": "tn_sword_b_saya.bmd", "joint": "waist_armor_L"}]},
+    {"archive": "B_tnp2", "animation": "B_tn/tna_wait.bck", "models": ["tn2.bmd", {"file": "tn2_armor_arm_l.bmd", "joint": "arm_L_2"}, {"file": "tn2_armor_arm_r.bmd", "joint": "arm_R_2"}, {"file": "tn2_armor_chest_b.bmd", "joint": "backbone_3"}, {"file": "tn2_armor_chest_f.bmd", "joint": "backbone_3"}, {"file": "tn2_armor_head_a.bmd", "joint": "head"}, {"file": "tn2_armor_head_b.bmd", "joint": "head"}, {"file": "tn2_armor_shoulder_l.bmd", "joint": "sholder_armor_L"}, {"file": "tn2_armor_shoulder_r.bmd", "joint": "sholder_armor_R"}, {"file": "tn2_armor_waist_b.bmd", "joint": "waist_armor_Back"}, {"file": "tn2_armor_waist_f.bmd", "joint": "tn_armor_waist_F"}, {"file": "tn2_armor_waist_l.bmd", "joint": "waist_armor_L"}, {"file": "tn2_armor_waist_r.bmd", "joint": "waist_armor_R"}, {"file": "tn2_shield.bmd", "joint": "arm_L_3"}, {"file": "tn2_mace.bmd", "joint": "waist_armor_L"}, {"file": "tn2_sword_b_saya.bmd", "joint": "waist_armor_L"}]}
+  ],
+  "fpcNm_B_YO_e": [
+    {"archive": "B_yo", "animation": "ykw_b_waita.bck", "models": ["ykw_b.bmd"]}
+  ],
+  "fpcNm_B_ZANT_e": [
+    {"archive": "B_zan", "animation": "zan_float_wait.bck", "scale": 1.0, "models": ["zan.bmd"]}
+  ],
+  "fpcNm_BkyRock_e": [
+    {"when": {"mask": 15, "shift": 0, "equals": 1}, "archive": "BYRock", "models": ["m_bakuyarock01.bmd"]},
+    {"archive": "BYRock", "models": ["m_bakuyarock00.bmd"]}
+  ],
+  "fpcNm_CANOE_e": [
+    {"when": {"mask": 255, "shift": 0, "equals": 2}, "archive": "CanoeB", "models": ["canoeb.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 1}, "archive": "CanoeE3", "models": ["canoee3.bmd"]},
+    {"archive": "Canoe", "models": ["canoe.bmd"]}
+  ],
+  "fpcNm_COW_e": [
+    {"archive": "Cow", "animation": "cow_wait_a.bck", "models": ["cow.bmd"]}
+  ],
+  "fpcNm_CSTAF_e": [
+    {"when": {"mask": 15, "shift": 0, "equals": 1}, "archive": "CstaFB", "animation": "cs_f_b_walk.bck", "models": ["cs_f_b.bmd"]},
+    {"archive": "CstaF", "animation": "cs_f_a_walk.bck", "models": ["cs_f_a.bmd"]}
+  ],
+  "fpcNm_CSTATUE_e": [
+    {"when": {"mask": 3840, "shift": 8, "equals": 1}, "archive": "Cstatue", "animation": "cs_b_jump.bck", "models": ["cs_b.bmd"]},
+    {"when": {"mask": 3840, "shift": 8, "equals": 2}, "archive": "Cstatue", "animation": "cs_stop.bck", "models": ["cs_ghost.bmd"]},
+    {"when": {"mask": 3840, "shift": 8, "equals": 3}, "archive": "CstaBS", "animation": "cs_boss_return_wait_r.bck", "models": ["cs_boss.bmd"]},
+    {"when": {"mask": 3840, "shift": 8, "equals": 4}, "archive": "CstaBS", "animation": "cs_boss_return_wait_l.bck", "models": ["cs_boss.bmd"]},
+    {"archive": "Cstatue", "animation": "cs_stop.bck", "models": ["cs.bmd"]}
+  ],
+  "fpcNm_DBDOOR_e": [
+    {"archive": "DbDoor0", "animation": null, "models": ["door-pushdouble_00.bmd"]}
+  ],
+  "fpcNm_DOOR20_e": [
+    {"when": {"mask": 255, "shift": 0, "equals": 41}, "archive": "STG_00", "animation": null, "models": ["door-knob_01.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 73}, "archive": "STG_00", "animation": null, "models": ["door-knob_02.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 105}, "archive": "STG_00", "animation": null, "models": ["door-knob_03.bmd"]},
+    {"when": {"mask": 31, "shift": 0, "equals": 9}, "archive": "STG_00", "animation": null, "models": ["door-knob_00.bmd"]},
+    {"archive": "STG_00", "animation": null, "models": ["door-shutter_00.bmd"]}
+  ],
+  "fpcNm_DO_e": [
+    {"archive": "Do", "animation": "do_wait.bck", "models": ["do.bmd"]}
+  ],
+  "fpcNm_DSHUTTER_e": [
+    {"when": {"mask": 3840, "shift": 8, "equals": 1}, "archive": "S_bsaku00", "models": ["s_bura_saku.bmd"]},
+    {"when": {"mask": 3840, "shift": 8, "equals": 2}, "archive": "S_lv7saku", "models": ["s_lv7saku.bmd"]},
+    {"archive": "K_tetd", "models": ["j_tetd_00.bmd"]}
+  ],
+  "fpcNm_EP_e": [
+    {"when": {"mask": 8, "shift": 3, "equals": 1}, "models": []},
+    {"when": {"mask": 7, "shift": 0, "equals": 0}, "archive": "Ep", "models": ["ksyok01.bmd"]},
+    {"when": {"mask": 7, "shift": 0, "equals": 1}, "archive": "Ep", "models": ["ksyok02.bmd"]},
+    {"when": {"mask": 7, "shift": 0, "equals": 7}, "archive": "Ep", "models": ["ksyok00.bmd"]},
+    {"archive": "Ep", "models": ["ksyok03.bmd"]}
+  ],
+  "fpcNm_E_AI_e": [
+    {"archive": "E_ai", "models": ["ai.bmd"]}
+  ],
+  "fpcNm_E_BA_e": [
+    {"archive": "E_ba", "models": ["ba.bmd"]}
+  ],
+  "fpcNm_E_BG_e": [
+    {"archive": "E_bg", "animation": "bg_normalpose.bck", "models": ["bg.bmd"]}
+  ],
+  "fpcNm_E_BI_e": [
+    {"archive": "E_bi", "animation": "bi_wait01.bck", "models": ["bi.bmd"]}
+  ],
+  "fpcNm_E_BS_e": [
+    {"archive": "E_bs", "animation": "bs_wait01.bck", "models": ["bs.bmd", {"file": "bs_spear.bmd", "joint": "handR"}]}
+  ],
+  "fpcNm_E_BUG_e": [
+    {"archive": "E_bug", "models": ["mu04.bmd"]}
+  ],
+  "fpcNm_E_BU_e": [
+    {"archive": "E_bu", "models": ["bu.bmd"]}
+  ],
+  "fpcNm_E_CR_e": [
+    {"archive": "E_cr", "models": ["cr.bmd"]}
+  ],
+  "fpcNm_E_DB_e": [
+    {"archive": "E_db", "animation": "db_wait.bck", "models": ["db.bmd"]}
+  ],
+  "fpcNm_E_DD_e": [
+    {"archive": "E_dd", "animation": "dd_wait.bck", "models": ["dd.bmd"]}
+  ],
+  "fpcNm_E_DF_e": [
+    {"archive": "E_DF", "animation": "df_wait.bck", "models": ["df.bmd"]}
+  ],
+  "fpcNm_E_DK_e": [
+    {"archive": "E_dk", "animation": "dk_wait.bck", "models": ["dk.bmd", "dk_core.bmd"]}
+  ],
+  "fpcNm_E_DN_e": [
+    {"when": {"mask": 3840, "shift": 8, "equals": 1}, "archive": "E_dn", "animation": "dn_wait01.bck", "models": ["dn.bmd", {"file": "dn_knife.bmd", "joint": "handR1"}, {"file": "dn_shield.bmd", "joint": "armL2"}, {"file": "dn_met.bmd", "joint": "head"}]},
+    {"archive": "E_dn", "animation": "dn_wait01.bck", "models": ["dn.bmd", {"file": "dn_knife.bmd", "joint": "handR1"}, {"file": "dn_shield.bmd", "joint": "armL2"}]}
+  ],
+  "fpcNm_E_DT_e": [
+    {"archive": "E_dt", "models": ["dt.bmd"]}
+  ],
+  "fpcNm_E_FB_e": [
+    {"archive": "E_fl", "animation": "fl_wait.bck", "models": ["fl_model.bmd"]}
+  ],
+  "fpcNm_E_FK_e": [
+    {"archive": "E_fk", "models": ["fk.bmd", {"file": "fk_effect.bmd", "joint": "lancer"}]}
+  ],
+  "fpcNm_E_FM_e": [
+    {"archive": "E_fm", "animation": "fm_wait01.bck", "scale": 1.0, "models": ["fm.bmd"]}
+  ],
+  "fpcNm_E_FS_e": [
+    {"archive": "E_fs", "models": ["fs.bmd"]}
+  ],
+  "fpcNm_E_GB_e": [
+    {"archive": "E_gb", "animation": "gb_wait.bck", "models": ["gb.bmd"]}
+  ],
+  "fpcNm_E_GE_e": [
+    {"archive": "E_ge", "models": ["ge_model.bmd"]}
+  ],
+  "fpcNm_E_GI_e": [
+    {"archive": "E_gi", "models": ["gi.bmd", {"file": "gi_sword.bmd", "joint": "arm_R_3"}]}
+  ],
+  "fpcNm_E_GM_e": [
+    {"when": {"mask": 255, "shift": 0, "equals": 3}, "archive": "E_mg", "models": ["md.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 2}, "archive": "E_gm", "animation": "gb_wait.bck", "models": ["gb.bmd"]},
+    {"archive": "E_gm", "animation": null, "models": ["goma_egg.bmd"]}
+  ],
+  "fpcNm_E_GOB_e": [
+    {"archive": "E_gob", "animation": "mg_wait.bck", "models": ["mg.bmd"]}
+  ],
+  "fpcNm_E_GS_e": [
+    {"archive": "E_gs", "models": ["gho_gt.bmd"]}
+  ],
+  "fpcNm_E_HB_e": [
+    {"archive": "E_hb", "animation": "hb_wait.bck", "models": ["hb.bmd"]}
+  ],
+  "fpcNm_E_HM_e": [
+    {"archive": "E_hm", "models": ["hm.bmd"]}
+  ],
+  "fpcNm_E_HP_e": [
+    {"archive": "E_hp", "animation": "hp_wait.bck", "models": ["hp.bmd", {"file": "hp_ori.bmd", "joint": "leg03"}]}
+  ],
+  "fpcNm_E_HZELDA_e": [
+    {"archive": "Hzelda", "animation": "hzelda_fwait.bck", "models": ["hzelda.bmd", {"file": "hzelda_sword.bmd", "joint": "handR"}]}
+  ],
+  "fpcNm_E_HZ_e": [
+    {"when": {"mask": 65280, "shift": 8, "equals": 1}, "archive": "E_hz", "animation": "hz_wait.bck", "models": ["hz.bmd", {"file": "E_hzp2/hz_plate02.bmd", "joint": "plate"}]},
+    {"archive": "E_hz", "animation": "hz_wait.bck", "models": ["hz.bmd", {"file": "E_hzp/hz_plate.bmd", "joint": "plate"}]}
+  ],
+  "fpcNm_E_KG_e": [
+    {"archive": "E_kg", "models": ["kg.bmd"]}
+  ],
+  "fpcNm_E_KK_e": [
+    {"archive": "E_kk", "animation": "kk_wait01.bck", "models": ["kk.bmd", {"file": "kk_weapon.bmd", "joint": "hand_R"}]}
+  ],
+  "fpcNm_E_KR_e": [
+    {"archive": "E_kr", "models": ["kr.bmd"]}
+  ],
+  "fpcNm_E_MD_e": [
+    {"when": {"mask": 255, "shift": 0, "equals": 2}, "archive": "E_md", "models": ["lv9_md.bmd", "lv9_yari.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 0}, "archive": "E_md", "models": ["md.bmd", "md_tb.bmd"]},
+    {"archive": "E_md", "models": ["md.bmd", "md_yari.bmd"]}
+  ],
+  "fpcNm_E_MF_e": [
+    {"archive": "E_mf", "animation": "mf_wait01.bck", "models": ["mf.bmd", {"file": "mf_axe.bmd", "joint": "handR1"}, {"file": "mf_shield.bmd", "joint": "armL2"}]}
+  ],
+  "fpcNm_E_MK_e": [
+    {"archive": "E_mk", "models": ["mk.bmd"]}
+  ],
+  "fpcNm_E_MS_e": [
+    {"archive": "E_ms", "models": ["ms.bmd"]}
+  ],
+  "fpcNm_E_NEST_e": [
+    {"archive": "E_nest", "models": ["o_hachinosu_01.bmd"]}
+  ],
+  "fpcNm_E_NZ_e": [
+    {"archive": "E_nz", "models": ["nz.bmd"]}
+  ],
+  "fpcNm_E_OC_e": [
+    {"when": {"mask": 65280, "shift": 8, "equals": 255, "field": "angleX"}, "archive": "E_oc", "animation": "E_ocb/oc_wait.bck", "models": ["oc.bmd", {"file": "oc_wepon.bmd", "joint": "hand_R1"}]},
+    {"when": {"mask": 65280, "shift": 8, "equals": 0, "field": "angleX"}, "archive": "E_oc", "animation": "E_ocb/oc_wait.bck", "models": ["oc.bmd", {"file": "oc_wepon.bmd", "joint": "hand_R1"}]},
+    {"archive": "E_oc2", "animation": "E_ocb/oc_wait.bck", "models": ["oc2.bmd", {"file": "oc2_wepon.bmd", "joint": "hand_R1"}]}
+  ],
+  "fpcNm_E_PH_e": [
+    {"archive": "E_ph", "models": ["ph.bmd"]}
+  ],
+  "fpcNm_E_PM_e": [
+    {"archive": "E_pm", "animation": null, "models": ["pm.bmd", {"file": "pm_lamp.bmd", "joint": "handL"}, {"file": "pm_trumpet.bmd", "joint": "handR"}]}
+  ],
+  "fpcNm_E_PO_e": [
+    {"archive": "E_po", "animation": "po_wait.bck", "models": ["po.bmd", {"file": "po_lamp.bmd", "joint": "armL1"}]}
+  ],
+  "fpcNm_E_PZ_e": [
+    {"when": {"mask": 252, "shift": 0, "equals": 20}, "archive": "E_pz", "animation": null, "models": ["ef_portal.bmd"]},
+    {"archive": "E_pz", "models": ["pz.bmd"]}
+  ],
+  "fpcNm_E_RB_e": [
+    {"archive": "E_rb", "models": ["rb.bmd"]}
+  ],
+  "fpcNm_E_RDB_e": [
+    {"archive": "E_rdb", "animation": "rb_wait01.bck", "models": ["rb.bmd", {"file": "rb_ono.bmd", "joint": "handL"}]}
+  ],
+  "fpcNm_E_RDY_e": [
+    {"when": {"mask": 3840, "shift": 8, "equals": 1}, "archive": "E_rdy", "models": ["yb.bmd", {"file": "yb_club.bmd", "joint": "handR"}]},
+    {"when": {"mask": 3840, "shift": 8, "equals": 2}, "archive": "E_rdy", "models": ["yb.bmd", {"file": "yb_bow.bmd", "joint": "handL"}]},
+    {"when": {"mask": 3840, "shift": 8, "equals": 3}, "archive": "E_rdy", "models": ["yb.bmd", {"file": "yb_bow.bmd", "joint": "handL"}]},
+    {"when": {"mask": 3840, "shift": 8, "equals": 4}, "archive": "E_rdy", "models": ["yb.bmd", {"file": "yb_bow.bmd", "joint": "handL"}]},
+    {"archive": "E_rdy", "models": ["yb.bmd"]}
+  ],
+  "fpcNm_E_RD_e": [
+    {"when": {"mask": 255, "shift": 0, "equals": 4}, "archive": "E_rdb", "animation": "rb_rwait.bck", "models": ["rb.bmd", "mune_armor.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 5}, "archive": "E_rdb", "animation": "rb_rwait.bck", "models": ["rb.bmd", "mune_armor.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 12}, "archive": "E_rdb", "animation": "rb_rwait.bck", "models": ["rb.bmd", "mune_armor.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 11}, "archive": "E_rdb", "animation": "rb_rwait.bck", "models": ["rb.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 10}, "models": []},
+    {"when": {"mask": 3840, "shift": 8, "equals": 1}, "archive": "E_rd", "models": ["rd.bmd", {"file": "rd_club.bmd", "joint": "handR"}]},
+    {"when": {"mask": 3840, "shift": 8, "equals": 2}, "archive": "E_rd", "models": ["rd.bmd", {"file": "rd_bow.bmd", "joint": "handL"}]},
+    {"when": {"mask": 3840, "shift": 8, "equals": 3}, "archive": "E_rd", "models": ["rd.bmd", {"file": "rd_bow.bmd", "joint": "handL"}]},
+    {"archive": "E_rd", "models": ["rd.bmd"]}
+  ],
+  "fpcNm_E_S1_e": [
+    {"archive": "E_s2", "animation": "s2_wait01.bck", "models": ["s2.bmd"]}
+  ],
+  "fpcNm_E_SB_e": [
+    {"archive": "E_sb", "models": ["sb.bmd"]}
+  ],
+  "fpcNm_E_SF_e": [
+    {"when": {"mask": 4026531840, "shift": 28, "equals": 1}, "archive": "E_sf", "animation": "sf_wait01.bck", "models": ["sf.bmd", {"file": "sf_sworda.bmd", "joint": "handR1"}, {"file": "sf_shieldb.bmd", "joint": "handL1"}]},
+    {"archive": "E_sf", "animation": "sf_wait01.bck", "models": ["sf.bmd", {"file": "sf_sworda.bmd", "joint": "handR1"}, {"file": "sf_shielda.bmd", "joint": "handL1"}]}
+  ],
+  "fpcNm_E_SH_e": [
+    {"archive": "E_sh", "models": ["sh.bmd"]}
+  ],
+  "fpcNm_E_SM2_e": [
+    {"archive": "E_sm2", "models": ["sm2.bmd"]}
+  ],
+  "fpcNm_E_SM_e": [
+    {"archive": "E_sm", "animation": null, "models": ["sm.bmd"]}
+  ],
+  "fpcNm_E_ST_e": [
+    {"archive": "E_st", "animation": "st_wait.bck", "models": ["st2.bmd"]}
+  ],
+  "fpcNm_E_SW_e": [
+    {"archive": "E_sw", "models": ["sw.bmd"]}
+  ],
+  "fpcNm_E_TH_e": [
+    {"archive": "E_th", "models": ["th.bmd"]}
+  ],
+  "fpcNm_E_TK2_e": [
+    {"archive": "E_tk2", "models": ["tk2.bmd"]}
+  ],
+  "fpcNm_E_TK_e": [
+    {"archive": "E_tk", "models": ["tk.bmd"]}
+  ],
+  "fpcNm_E_TT_e": [
+    {"when": {"mask": 65280, "shift": 8, "equals": 255}, "archive": "E_ttr", "animation": "E_tt/tt_normal_wait.bck", "models": ["tt.bmd"]},
+    {"when": {"mask": 65280, "shift": 8, "equals": 0}, "archive": "E_ttr", "animation": "E_tt/tt_normal_wait.bck", "models": ["tt.bmd"]},
+    {"archive": "E_ttb", "animation": "E_tt/tt_normal_wait.bck", "models": ["tt_b.bmd"]}
+  ],
+  "fpcNm_E_VT_e": [
+    {"archive": "E_va", "models": ["va.bmd"]}
+  ],
+  "fpcNm_E_WAP_e": [
+    {"archive": "kytag04", "models": ["ef_portal.bmd"]}
+  ],
+  "fpcNm_E_WB_e": [
+    {"when": {"mask": 255, "shift": 0, "equals": 5}, "archive": "E_bb", "animation": "bb_wait01.bck", "models": ["bb.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 7}, "archive": "E_bb", "animation": "bb_wait01.bck", "models": ["bb.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 8}, "archive": "E_bb", "animation": "bb_wait01.bck", "models": ["bb.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 9}, "archive": "E_bb", "animation": "bb_wait01.bck", "models": ["bb.bmd"]},
+    {"archive": "E_wb", "animation": "wb_wait01.bck", "models": ["wb.bmd"]}
+  ],
+  "fpcNm_E_WS_e": [
+    {"archive": "E_ws", "models": ["ws.bmd"]}
+  ],
+  "fpcNm_E_WW_e": [
+    {"archive": "E_ww", "models": ["ww.bmd"]}
+  ],
+  "fpcNm_E_YD_e": [
+    {"archive": "E_yd", "animation": "hb_wait.bck", "models": ["yd.bmd"]}
+  ],
+  "fpcNm_E_YG_e": [
+    {"archive": "E_yg", "models": ["yg.bmd"]}
+  ],
+  "fpcNm_E_YH_e": [
+    {"archive": "E_yd", "animation": "hb_wait.bck", "models": ["yd.bmd"]}
+  ],
+  "fpcNm_E_YK_e": [
+    {"archive": "E_yk", "models": ["yk.bmd"]}
+  ],
+  "fpcNm_E_YMB_e": [
+    {"archive": "E_yb", "models": ["yb_tw.bmd"]}
+  ],
+  "fpcNm_E_YM_e": [
+    {"when": {"mask": 255, "shift": 0, "equals": 3}, "archive": "E_tm", "animation": "tm_g_walk.bck", "models": ["tm_tw.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 6}, "archive": "E_tm", "animation": "tm_g_walk.bck", "models": ["tm_tw.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 7}, "archive": "E_tm", "animation": "tm_g_walk.bck", "models": ["tm_tw.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 0, "field": "angleZ"}, "archive": "E_ym", "animation": "ym_walk.bck", "models": ["ym_tw.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 255, "field": "angleZ"}, "archive": "E_ym", "animation": "ym_walk.bck", "models": ["ym_tw.bmd"]},
+    {"archive": "E_tm", "animation": "tm_g_walk.bck", "models": ["tm_tw.bmd"]}
+  ],
+  "fpcNm_E_YR_e": [
+    {"archive": "E_yr", "models": ["yr.bmd"]}
+  ],
+  "fpcNm_E_ZH_e": [
+    {"when": {"mask": 255, "shift": 0, "equals": 1}, "archive": "E_zh", "animation": "zh_wait01.bck", "models": ["zh.bmd", {"file": "zh_entrance.bmd", "joint": "hand2"}]},
+    {"archive": "E_zh", "animation": "zh_wait01.bck", "models": ["zh.bmd"]}
+  ],
+  "fpcNm_E_ZM_e": [
+    {"when": {"mask": 255, "shift": 0, "equals": 10}, "models": []},
+    {"when": {"mask": 255, "shift": 0, "equals": 20}, "models": []},
+    {"archive": "E_zm", "models": ["zm.bmd"]}
+  ],
+  "fpcNm_E_ZS_e": [
+    {"archive": "E_zs", "models": ["zs.bmd"]}
+  ],
+  "fpcNm_FORMATION_MNG_e": [],
+  "fpcNm_FR_e": [
+    {"archive": "Fr", "models": ["fr.bmd"]}
+  ],
+  "fpcNm_GRASS_e": null,
+  "fpcNm_GRDWATER_e": [
+    {"archive": "Water", "animation": null, "models": ["water.bmd", "water_b.bmd"]}
+  ],
+  "fpcNm_HORSE_e": [
+    {"archive": "Horse", "animation": "hs_wait_01.bck", "models": ["hs.bmd"]}
+  ],
+  "fpcNm_HOZELDA_e": [
+    {"archive": "HoZelda", "animation": "zelh_waith.bck", "models": ["zelh.bmd", {"file": "o_zg_bow.bmd", "joint": "handL"}]}
+  ],
+  "fpcNm_ITEM_e": {"source": "d_item_data", "table": {"mask": 255, "shift": 0, "rows": 255}, "archive": "field_item_res[$][0]", "model": "field_item_res[$][1]", "animation": null, "default": [{"models": []}]},
+  "fpcNm_KAGO_e": [
+    {"when": {"mask": 255, "shift": 0, "equals": 255}, "archive": "E_yc", "animation": "yc_fly.bck", "models": ["yc.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 0}, "archive": "E_yc", "animation": "yc_fly.bck", "models": ["yc.bmd"]},
+    {"archive": "E_kc", "animation": "kc_fly.bck", "models": ["kc.bmd"]}
+  ],
+  "fpcNm_KNOB20_e": [
+    {"when": {"mask": 224, "shift": 5, "equals": 1}, "archive": "STG_00", "animation": null, "models": ["door-knob_01.bmd"]},
+    {"when": {"mask": 224, "shift": 5, "equals": 2}, "archive": "STG_00", "animation": null, "models": ["door-knob_02.bmd"]},
+    {"when": {"mask": 224, "shift": 5, "equals": 3}, "archive": "STG_00", "animation": null, "models": ["door-knob_03.bmd"]},
+    {"archive": "STG_00", "animation": null, "models": ["door-knob_00.bmd"]}
+  ],
+  "fpcNm_KYTAG04_e": [
+    {"archive": "kytag04", "models": ["ef_portal.bmd"]}
+  ],
+  "fpcNm_KYTAG09_e": [
+    {"when": {"mask": 255, "shift": 0, "equals": 1}, "archive": "kytag09_2", "models": ["m_twfilm_f.bmd"]},
+    {"archive": "Kytag09", "models": ["m_twfilm2.bmd", "m_twfilm3.bmd"]}
+  ],
+  "fpcNm_KYTAG15_e": [
+    {"archive": "Kytag15", "models": ["ef_screen_sabaku.bmd"]}
+  ],
+  "fpcNm_L1MBOSS_DOOR_e": [
+    {"archive": "STG_00", "animation": null, "models": ["door-shutter_00.bmd"]}
+  ],
+  "fpcNm_MG_FISH_e": [
+    {"when": {"mask": 255, "shift": 0, "equals": 106}, "archive": "Mg_f_bg", "animation": null, "models": ["bg.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 100}, "archive": "Mg_f_bg", "animation": null, "models": ["bg.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 5}, "archive": "Mg_f_bg", "animation": null, "models": ["bg.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 0}, "archive": "Mg_f_lm", "animation": "lm_close.bck", "models": ["lm.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 101}, "archive": "Mg_f_lm", "animation": null, "models": ["lm.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 6}, "archive": "Mg_f_lm", "animation": null, "models": ["lm.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 102}, "archive": "Mg_f_ri", "animation": null, "models": ["ri.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 1}, "archive": "Mg_f_ri", "animation": null, "models": ["ri.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 7}, "archive": "Mg_f_ri", "animation": null, "models": ["ri.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 103}, "archive": "Mg_f_np", "animation": null, "models": ["np.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 2}, "archive": "Mg_f_np", "animation": null, "models": ["np.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 8}, "archive": "Mg_f_np", "animation": null, "models": ["np.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 104}, "archive": "Mg_f_cf", "animation": null, "models": ["cf.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 3}, "archive": "Mg_f_cf", "animation": null, "models": ["cf.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 9}, "archive": "Mg_f_cf", "animation": null, "models": ["cf.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 105}, "archive": "Mg_f_ks", "animation": null, "models": ["ks.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 4}, "archive": "Mg_f_ks", "animation": null, "models": ["ks.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 10}, "archive": "Mg_f_ks", "animation": null, "models": ["ks.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 20}, "archive": "Mg_f_bt", "animation": null, "models": ["bt.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 21}, "archive": "Mg_f_lh", "animation": null, "models": ["lh.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 22}, "archive": "Mg_f_sp", "animation": null, "models": ["spoon.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 23}, "archive": "Mg_f_bb", "animation": null, "models": ["bb.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 24}, "archive": "O_gD_bott", "animation": null, "models": ["o_gd_bottle.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 25}, "archive": "Mg_f_sp", "animation": null, "models": ["kn.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 26}, "archive": "Mg_f_sp", "animation": null, "models": ["ed.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 27}, "archive": "Mg_f_sp", "animation": null, "models": ["sy.bmd"]},
+    {"models": []}
+  ],
+  "fpcNm_MIRROR_e": [
+    {"when": {"mask": 255, "shift": 0, "equals": 2}, "archive": "Mirror", "models": ["u_miller_demop.bmd"]},
+    {"models": []}
+  ],
+  "fpcNm_MYNA_e": [
+    {"archive": "Npc_myna", "animation": null, "models": ["myna.bmd"]}
+  ],
+  "fpcNm_NI_e": [
+    {"archive": "Ni", "models": ["ni.bmd"]}
+  ],
+  "fpcNm_NPC_ASHB_e": [
+    {"archive": "AshB", "models": ["ashb.bmd"]}
+  ],
+  "fpcNm_NPC_ASH_e": [
+    {"archive": "Ash", "animation": "ash_wait_a.bck", "models": ["ash.bmd"]}
+  ],
+  "fpcNm_NPC_BANS_e": [
+    {"archive": "Bans", "models": ["bans.bmd"]}
+  ],
+  "fpcNm_NPC_BESU_e": [
+    {"when": {"mask": 255, "shift": 0, "equals": 6}, "archive": "Besu2", "models": ["besub.bmd", {"file": "besu_cloth.bmd", "joint": "handR"}]},
+    {"when": {"mask": 255, "shift": 0, "equals": 8}, "archive": "Besu2", "models": ["besub.bmd", {"file": "besu_cloth.bmd", "joint": "handR"}]},
+    {"when": {"mask": 255, "shift": 0, "equals": 7}, "archive": "Besu2", "models": ["besub.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 3}, "archive": "Besu3", "models": ["besu3.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 5}, "archive": "Besu3", "models": ["besu3.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 15}, "archive": "Besu3", "models": ["besu3.bmd"]},
+    {"archive": "Besu", "models": ["besu.bmd"]}
+  ],
+  "fpcNm_NPC_CHAT_e": [
+    {"when": {"mask": 255, "shift": 0, "equals": 1}, "archive": "MAD_a", "models": ["mad_a.bmd"], "animation": "Mgeneral/m_wait_a.bck"},
+    {"when": {"mask": 255, "shift": 0, "equals": 2}, "archive": "MCN_a", "models": ["mcn_a.bmd"], "animation": "Mgeneral/m_wait_a.bck"},
+    {"when": {"mask": 255, "shift": 0, "equals": 3}, "archive": "MON_a", "models": ["mon_a.bmd"], "animation": "Mgeneral/m_wait_a.bck"},
+    {"when": {"mask": 255, "shift": 0, "equals": 4}, "archive": "MAN_b", "models": ["man_b.bmd"], "animation": "Mgeneral/m_wait_a.bck"},
+    {"when": {"mask": 255, "shift": 0, "equals": 5}, "archive": "MAN_c", "models": ["man_c.bmd"], "animation": "Mgeneral/m_wait_a.bck"},
+    {"when": {"mask": 255, "shift": 0, "equals": 6}, "archive": "MAS_a", "models": ["mas_a.bmd"], "animation": "Mgeneral/m_wait_a.bck"},
+    {"when": {"mask": 255, "shift": 0, "equals": 7}, "archive": "MBN_a", "models": ["mbn_a.bmd"], "animation": "Mgeneral/m_wait_a.bck"},
+    {"when": {"mask": 255, "shift": 0, "equals": 8}, "archive": "MAN_a2", "models": ["man_a2.bmd"], "animation": "Mgeneral/m_wait_a.bck"},
+    {"when": {"mask": 255, "shift": 0, "equals": 9}, "archive": "MAD_a2", "models": ["mad_a2.bmd"], "animation": "Mgeneral/m_wait_a.bck"},
+    {"when": {"mask": 255, "shift": 0, "equals": 10}, "archive": "MCN_a2", "models": ["mcn_a2.bmd"], "animation": "Mgeneral/m_wait_a.bck"},
+    {"when": {"mask": 255, "shift": 0, "equals": 11}, "archive": "MON_a2", "models": ["mon_a2.bmd"], "animation": "Mgeneral/m_wait_a.bck"},
+    {"when": {"mask": 255, "shift": 0, "equals": 12}, "archive": "MAN_b2", "models": ["man_b2.bmd"], "animation": "Mgeneral/m_wait_a.bck"},
+    {"when": {"mask": 255, "shift": 0, "equals": 13}, "archive": "MAN_c2", "models": ["man_c2.bmd"], "animation": "Mgeneral/m_wait_a.bck"},
+    {"when": {"mask": 255, "shift": 0, "equals": 14}, "archive": "MAS_a2", "models": ["mas_a2.bmd"], "animation": "Mgeneral/m_wait_a.bck"},
+    {"when": {"mask": 255, "shift": 0, "equals": 15}, "archive": "MBN_a2", "models": ["mbn_a2.bmd"], "animation": "Mgeneral/m_wait_a.bck"},
+    {"when": {"mask": 255, "shift": 0, "equals": 16}, "archive": "WAN_a", "models": ["wan_a.bmd"], "animation": "Wgeneral/w_wait_a.bck"},
+    {"when": {"mask": 255, "shift": 0, "equals": 17}, "archive": "WAD_a", "models": ["wad_a.bmd"], "animation": "Wgeneral/w_wait_a.bck"},
+    {"when": {"mask": 255, "shift": 0, "equals": 18}, "archive": "MAT_a", "models": ["mat_a.bmd"], "animation": "Wgeneral/w_wait_a.bck"},
+    {"when": {"mask": 255, "shift": 0, "equals": 19}, "archive": "WCN_a", "models": ["wcn_a.bmd"], "animation": "Wgeneral/w_wait_a.bck"},
+    {"when": {"mask": 255, "shift": 0, "equals": 20}, "archive": "WON_a", "models": ["won_a.bmd"], "animation": "Wgeneral/w_wait_a.bck"},
+    {"when": {"mask": 255, "shift": 0, "equals": 21}, "archive": "WGN_a", "models": ["wgn_a.bmd"], "animation": "Wgeneral/w_wait_a.bck"},
+    {"when": {"mask": 255, "shift": 0, "equals": 22}, "archive": "WAN_b", "models": ["wan_b.bmd"], "animation": "Wgeneral/w_wait_a.bck"},
+    {"when": {"mask": 255, "shift": 0, "equals": 23}, "archive": "WAN_a2", "models": ["wan_a2.bmd"], "animation": "Wgeneral/w_wait_a.bck"},
+    {"when": {"mask": 255, "shift": 0, "equals": 24}, "archive": "WAD_a2", "models": ["wad_a2.bmd"], "animation": "Wgeneral/w_wait_a.bck"},
+    {"when": {"mask": 255, "shift": 0, "equals": 25}, "archive": "MAT_a2", "models": ["mat_a2.bmd"], "animation": "Wgeneral/w_wait_a.bck"},
+    {"when": {"mask": 255, "shift": 0, "equals": 26}, "archive": "WCN_a2", "models": ["wcn_a2.bmd"], "animation": "Wgeneral/w_wait_a.bck"},
+    {"when": {"mask": 255, "shift": 0, "equals": 27}, "archive": "WON_a2", "models": ["won_a2.bmd"], "animation": "Wgeneral/w_wait_a.bck"},
+    {"when": {"mask": 255, "shift": 0, "equals": 28}, "archive": "WGN_a2", "models": ["wgn_a2.bmd"], "animation": "Wgeneral/w_wait_a.bck"},
+    {"when": {"mask": 255, "shift": 0, "equals": 29}, "archive": "WAN_b2", "models": ["wan_b2.bmd"], "animation": "Wgeneral/w_wait_a.bck"},
+    {"archive": "MAN_a", "models": ["man_a.bmd"], "animation": "Mgeneral/m_wait_a.bck"}
+  ],
+  "fpcNm_NPC_CHIN_e": [
+    {"archive": "chin_mdl", "models": ["chin.bmd"]}
+  ],
+  "fpcNm_NPC_CLERKB_e": [
+    {"archive": "clerkB", "models": ["clerkb.bmd"]}
+  ],
+  "fpcNm_NPC_COACH_e": [
+    {"archive": "Coach", "animation": null, "models": ["coach.bmd"]}
+  ],
+  "fpcNm_NPC_DOC_e": [
+    {"archive": "Doc", "models": ["doc.bmd"]}
+  ],
+  "fpcNm_NPC_FAIRY_SEIREI_e": [],
+  "fpcNm_NPC_FAIRY_e": [
+    {"archive": "fairy", "models": ["fairy.bmd"]}
+  ],
+  "fpcNm_NPC_FISH_e": [],
+  "fpcNm_NPC_GRA_e": [
+    {"when": {"mask": 4026531840, "shift": 28, "equals": 6}, "archive": "grA_mdl", "models": ["gra_a.bmd", {"file": "maroTaru/o_maro_tar.bmd", "joint": "handR"}]},
+    {"when": {"mask": 4026531840, "shift": 28, "equals": 7}, "archive": "grA_mdl", "models": ["gra_a.bmd", {"file": "grA_gate/gra_bottle.bmd", "joint": "handR"}]},
+    {"archive": "grA_mdl", "models": ["gra_a.bmd"]}
+  ],
+  "fpcNm_NPC_GRC_e": [
+    {"archive": "grC_Mdl", "models": ["grc_a.bmd"]}
+  ],
+  "fpcNm_NPC_GRO_e": [
+    {"when": {"mask": 255, "shift": 0, "equals": 1}, "archive": "grO", "models": ["gro_a.bmd", {"file": "grO1/maro_bokin.bmd", "joint": "handR"}]},
+    {"archive": "grO", "models": ["gro_a.bmd", {"file": "gro_pipe.bmd", "joint": "handR"}]}
+  ],
+  "fpcNm_NPC_GRS_e": [
+    {"archive": "grS", "models": ["grs.bmd", {"file": "grs_stick.bmd", "joint": "handL"}]}
+  ],
+  "fpcNm_NPC_HANJO_e": [
+    {"archive": "Hanjo", "models": ["hanjo.bmd"]}
+  ],
+  "fpcNm_NPC_HENNA_e": [
+    {"archive": "Henna", "animation": "henna_f_wait_a.bck", "models": ["henna.bmd"]}
+  ],
+  "fpcNm_NPC_INS_e": [
+    {"archive": "Ins", "animation": "Ins1/ins_wait_a.bck", "models": ["ins.bmd"]}
+  ],
+  "fpcNm_NPC_KDK_e": [],
+  "fpcNm_NPC_KKRI_e": [
+    {"archive": "Kkri", "models": ["kkri.bmd"]}
+  ],
+  "fpcNm_NPC_KN_e": [
+    {"archive": "KN_a", "models": ["kn_a.bmd"]}
+  ],
+  "fpcNm_NPC_KOLINB_e": [
+    {"archive": "Kolinb", "animation": "kolinb_wait_a.bck", "models": ["kolinb.bmd"]}
+  ],
+  "fpcNm_NPC_KOLIN_e": [
+    {"when": {"mask": 255, "shift": 0, "equals": 10}, "archive": "Kolin", "models": ["kolin.bmd", {"file": "Kolin2/kolin_cloth.bmd", "joint": "fingerR"}]},
+    {"archive": "Kolin", "models": ["kolin.bmd"]}
+  ],
+  "fpcNm_NPC_KS_e": [
+    {"archive": "Npc_ks", "animation": "saru_wait_a.bck", "models": ["saru.bmd", {"file": "saru_bara.bmd", "joint": "head"}]}
+  ],
+  "fpcNm_NPC_KYURY_e": [
+    {"archive": "Kyury", "models": ["kyury.bmd"]}
+  ],
+  "fpcNm_NPC_LEN_e": [
+    {"archive": "Len", "models": ["len.bmd"]}
+  ],
+  "fpcNm_NPC_LUD_e": [
+    {"when": {"mask": 255, "shift": 0, "equals": 4}, "archive": "Lud", "models": ["lud.bmd", {"file": "Lud2/lud_cloth.bmd", "joint": "fingerR"}]},
+    {"archive": "Lud", "models": ["lud.bmd"]}
+  ],
+  "fpcNm_NPC_MARO_e": [
+    {"archive": "Maro", "models": ["maro.bmd"]}
+  ],
+  "fpcNm_NPC_MOIR_e": [
+    {"archive": "MoiR", "animation": "MoiR2/moir_wait_c.bck", "models": ["moir.bmd"]}
+  ],
+  "fpcNm_NPC_MOI_e": [
+    {"when": {"mask": 255, "shift": 0, "equals": 2}, "archive": "Moi", "models": ["moi.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 3}, "archive": "Moi", "models": ["moi.bmd"]},
+    {"archive": "Moi", "models": ["moi.bmd", {"file": "moi_saya.bmd", "joint": "backbone2"}]}
+  ],
+  "fpcNm_NPC_NE_e": [
+    {"archive": "Npc_ne", "animation": "ne_wait.bck", "models": ["ne.bmd"]}
+  ],
+  "fpcNm_NPC_PACHI_MARO_e": [
+    {"archive": "Maro", "models": ["maro.bmd"]}
+  ],
+  "fpcNm_NPC_PACHI_TARO_e": [
+    {"archive": "Taro", "models": ["taro.bmd"]}
+  ],
+  "fpcNm_NPC_POST_e": [
+    {"archive": "post", "models": ["post.bmd"]}
+  ],
+  "fpcNm_NPC_POUYA_e": [
+    {"when": {"mask": 255, "shift": 0, "equals": 2}, "archive": "pouyaB", "animation": "pouyab_wait_a.bck", "models": ["pouyab.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 3}, "archive": "pouyaB", "animation": "pouyab_wait_a.bck", "models": ["pouyab.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 4}, "archive": "pouyaB", "animation": "pouyab_wait_a.bck", "models": ["pouyab.bmd"]},
+    {"archive": "pouyaA", "models": ["pouyaa.bmd"]}
+  ],
+  "fpcNm_NPC_RAFREL_e": [
+    {"archive": "Rafrel", "animation": "raf_wait_a.bck", "models": ["raf.bmd"]}
+  ],
+  "fpcNm_NPC_SARU_e": [
+    {"archive": "Npc_ks", "animation": "saru_wait_a.bck", "models": ["saru.bmd", {"file": "saru_bara.bmd", "joint": "head"}]}
+  ],
+  "fpcNm_NPC_SEIRA_e": [
+    {"archive": "Sera", "models": ["sera.bmd"]}
+  ],
+  "fpcNm_NPC_SERA2_e": [
+    {"archive": "Sera", "models": ["sera.bmd"]}
+  ],
+  "fpcNm_NPC_SHAD_e": [
+    {"archive": "Shad", "animation": "Shad1/shad_wait_a.bck", "models": ["shad.bmd"]}
+  ],
+  "fpcNm_NPC_SHOE_e": [
+    {"archive": "shoe", "models": ["shoe.bmd"]}
+  ],
+  "fpcNm_NPC_SOLDIERa_e": [
+    {"archive": "chtSolA", "models": ["sola_tw.bmd", {"file": "sola_spear.bmd", "joint": "handR"}]}
+  ],
+  "fpcNm_NPC_SOLDIERb_e": [
+    {"archive": "chtSolB", "models": ["solb_tw.bmd", {"file": "solb_spear.bmd", "joint": "handR"}]}
+  ],
+  "fpcNm_NPC_TARO_e": [
+    {"when": {"mask": 255, "shift": 0, "equals": 14}, "archive": "TaroB", "models": ["gm_taro.bmd"]},
+    {"archive": "Taro", "models": ["taro.bmd"]}
+  ],
+  "fpcNm_NPC_THE_e": [
+    {"archive": "The", "models": ["the.bmd"]}
+  ],
+  "fpcNm_NPC_TKJ2_e": [
+    {"archive": "Tkj2", "animation": "tkj_wait_a.bck", "models": ["tkj.bmd"]}
+  ],
+  "fpcNm_NPC_TKS_e": [
+    {"archive": "TKS", "animation": "tks_wait_a.bck", "models": ["tks.bmd"]}
+  ],
+  "fpcNm_NPC_TK_e": [
+    {"archive": "Npc_tk", "animation": "tk_fly.bck", "models": ["tk.bmd"]}
+  ],
+  "fpcNm_NPC_TOBY_e": [
+    {"when": {"mask": 255, "shift": 0, "equals": 3}, "archive": "Toby", "models": ["toby.bmd", {"file": "Toby3/toby_hammer.bmd", "joint": "handR"}]},
+    {"when": {"mask": 255, "shift": 0, "equals": 4}, "archive": "Toby", "models": ["toby.bmd", {"file": "Toby3/toby_hammer.bmd", "joint": "handR"}]},
+    {"archive": "Toby", "models": ["toby.bmd"]}
+  ],
+  "fpcNm_NPC_URI_e": [
+    {"when": {"mask": 255, "shift": 0, "equals": 1}, "archive": "Uri", "models": ["uri.bmd", {"file": "Uri1/uri_kago.bmd", "joint": "handL_1"}]},
+    {"archive": "Uri", "models": ["uri.bmd"]}
+  ],
+  "fpcNm_NPC_WORM_e": [
+    {"archive": "Alink", "models": ["worm.bmd"]}
+  ],
+  "fpcNm_NPC_YELIA_e": [
+    {"when": {"mask": 255, "shift": 0, "equals": 0}, "archive": "Yelia", "models": ["yelia.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 2}, "archive": "Yelia", "models": ["yelia.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 8}, "archive": "Yelia", "models": ["yelia.bmd"]},
+    {"archive": "Yelia2", "models": ["yelb.bmd"]}
+  ],
+  "fpcNm_NPC_YKM_e": [
+    {"archive": "ykM", "models": ["ykm.bmd"]}
+  ],
+  "fpcNm_NPC_ZELDA_e": [
+    {"archive": "Zelda", "models": ["zelda.bmd"]}
+  ],
+  "fpcNm_NPC_ZRA_e": [
+    {"archive": "zrA_MDL", "models": ["zra.bmd"]}
+  ],
+  "fpcNm_NPC_ZRC_e": [
+    {"archive": "zrC_MDL", "models": ["zrc.bmd"]}
+  ],
+  "fpcNm_OBJ_AUTOMATA_e": [
+    {"archive": "AutoMata", "animation": null, "models": ["automata.bmd"]}
+  ],
+  "fpcNm_OBJ_BALLOON_e": [
+    {"when": {"mask": 255, "shift": 0, "equals": 0}, "archive": "Obj_bal", "models": ["balloona.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 1}, "archive": "Obj_bal", "models": ["balloonb.bmd"]},
+    {"archive": "Obj_bal", "models": ["balloonc.bmd"]}
+  ],
+  "fpcNm_OBJ_BED_e": [
+    {"archive": "KH_Bed", "models": ["kh_bed.bmd"]}
+  ],
+  "fpcNm_OBJ_BRG_e": [
+    {"when": {"mask": 255, "shift": 0, "equals": 8}, "archive": "Obj_brg", "models": ["m_bridge00.bmd"]},
+    {"when": {"mask": 255, "shift": 0, "equals": 4}, "archive": "Obj_brg", "models": ["k_bridge01.bmd"]},
+    {"when": {"mask": 1, "shift": 0, "equals": 1}, "archive": "Obj_brg", "models": ["k_bridge01.bmd"]},
+    {"archive": "Obj_brg", "models": ["k_bridge00.bmd"]}
+  ],
+  "fpcNm_OBJ_CB_e": [
+    {"archive": "Obj_cb", "models": ["m_castleblock00.bmd"]}
+  ],
+  "fpcNm_OBJ_FMOBJ_e": [
+    {"archive": "Obj_fmobj", "models": ["k_kusadai.bmd"]}
+  ],
+  "fpcNm_OBJ_FOOD_e": [
+    {"when": {"mask": 255, "shift": 0, "equals": 1}, "archive": "Obj_fd", "models": ["ball.bmd"]},
+    {"archive": "Obj_fd", "models": ["bone.bmd"]}
+  ],
+  "fpcNm_OBJ_FW_e": [
+    {"when": {"mask": 255, "shift": 0, "equals": 1}, "archive": "RYUW00", "models": ["k_ryuwood01.bmd"]},
+    {"archive": "RYUW00", "models": ["k_ryuwood00.bmd"]}
+  ],
+  "fpcNm_OBJ_GADGET_e": [
+    {"when": {"mask": 255, "shift": 0, "equals": 1}, "archive": "ykM1", "models": ["cheese.bmd"]},
+    {"archive": "ykM1", "models": ["tomato.bmd"]}
+  ],
+  "fpcNm_OBJ_GB_e": [
+    {"archive": "Obj_gb", "models": ["ef_gndbarrier_a.bmd"]}
+  ],
+  "fpcNm_OBJ_GRA_e": [
+    {"archive": "grA_mdl", "animation": "grA_base/gra_wait_a.bck", "models": ["gra_a.bmd"]}
+  ],
+  "fpcNm_OBJ_IHASI_e": [
+    {"archive": "Obj_ihasi", "models": ["i_bajyohasiparts.bmd"]}
+  ],
+  "fpcNm_OBJ_ITAMATO_e": [
+    {"archive": "H_ItaMato", "models": ["h_itamato00.bmd"]}
+  ],
+  "fpcNm_OBJ_KANBAN2_e": [
+    {"archive": "Obj_kn2", "models": ["j_kanban00.bmd"]}
+  ],
+  "fpcNm_OBJ_KBOX_e": [
+    {"archive": "Obj_kbox", "models": ["k_skiba_00.bmd"]}
+  ],
+  "fpcNm_OBJ_KEY_e": [
+    {"archive": "Obj_key", "models": ["rk.bmd"]}
+  ],
+  "fpcNm_OBJ_KITA_e": [
+    {"archive": "Obj_kita", "models": ["m_kazeita.bmd"]}
+  ],
+  "fpcNm_OBJ_LV3WATERB_e": [
+    {"archive": "L3_bwater", "models": ["lv3boss_water.bmd"]}
+  ],
+  "fpcNm_OBJ_MAKI_e": [
+    {"archive": "Obj_maki", "models": ["m_maki00.bmd"]}
+  ],
+  "fpcNm_OBJ_MIE_e": [
+    {"archive": "pouyaA", "models": ["mie.bmd"]}
+  ],
+  "fpcNm_OBJ_MSIMA_e": [
+    {"archive": "MAGNESIMA", "models": ["s_magne_sima.bmd"]}
+  ],
+  "fpcNm_OBJ_OILTUBO_e": [
+    {"archive": "Obj_otubo", "models": ["x_oiltubo_00.bmd"]}
+  ],
+  "fpcNm_OBJ_SEKIDOOR_e": [
+    {"archive": "SekiDoor", "models": ["a_smgsekidoor.bmd"]}
+  ],
+  "fpcNm_OBJ_SMTILE_e": [
+    {"archive": "A_SMTile", "models": ["a_smtrimark.bmd"]}
+  ],
+  "fpcNm_OBJ_SO_e": [
+    {"archive": "Obj_so", "models": ["k_saru_ori00.bmd"]}
+  ],
+  "fpcNm_OBJ_SW_e": [
+    {"archive": "Npc_ksw", "animation": "saru_swingpose.bck", "models": ["saru.bmd", {"file": "saru_bara.bmd", "joint": "head"}]}
+  ],
+  "fpcNm_OBJ_TOBY_e": [
+    {"archive": "Obj_toby", "models": ["k_tobiy00.bmd"]}
+  ],
+  "fpcNm_OBJ_TP_e": [
+    {"when": {"mask": 15, "shift": 0, "equals": 1}, "archive": "Obj_tp", "animation": null, "models": ["tpb.bmd"]},
+    {"archive": "Obj_tp", "animation": null, "models": ["tpa.bmd"]}
+  ],
+  "fpcNm_OBJ_UDOOR_e": [
+    {"when": {"mask": 255, "shift": 0, "equals": 1}, "archive": "Obj_udoor", "models": ["a_uhdoorr.bmd"]},
+    {"archive": "Obj_udoor", "models": ["a_uhdoorl.bmd"]}
+  ],
+  "fpcNm_OBJ_USAKU_e": [
+    {"archive": "Obj_usaku", "models": ["a_umasakuf.bmd"]}
+  ],
+  "fpcNm_OBJ_WEB0_e": [
+    {"archive": "Obj_web0", "models": ["k_kum_kabe00.bmd"]}
+  ],
+  "fpcNm_OBJ_WEB1_e": [
+    {"archive": "Obj_web1", "models": ["k_kum_yuka00.bmd"]}
+  ],
+  "fpcNm_Obj_Ari_e": [
+    {"when": {"mask": 16, "shift": 4, "equals": 1}, "archive": "I_Ari", "animation": "ari_walk.bck", "scale": 2.0, "models": ["ari_m.bmd"]},
+    {"archive": "I_Ari", "animation": "ari_walk.bck", "scale": 1.5, "models": ["ari_o.bmd"]}
+  ],
+  "fpcNm_Obj_Avalanche_e": [
+    {"archive": "V_Yuki", "animation": null, "models": ["v_yuki.bmd"]}
+  ],
+  "fpcNm_Obj_BHASHI_e": [
+    {"archive": "B_Hashi", "models": ["lv9_r07_pillar.bmd"]}
+  ],
+  "fpcNm_Obj_Batta_e": [
+    {"when": {"mask": 16, "shift": 4, "equals": 1}, "archive": "Bat", "animation": "bat_wait.bck", "scale": 1.4, "models": ["bat.bmd"]},
+    {"archive": "Bat", "animation": "bat_wait.bck", "scale": 1.0, "models": ["bat.bmd"]}
+  ],
+  "fpcNm_Obj_Bemos_e": [
+    {"archive": "Obj_bm", "animation": null, "models": ["bm.bmd"]}
+  ],
+  "fpcNm_Obj_BkDoor_e": [
+    {"when": {"mask": 1, "shift": 0, "equals": 1}, "archive": "A_BkDoor", "models": ["a_bkdoorr.bmd"]},
+    {"archive": "A_BkDoor", "models": ["a_bkdoorl.bmd"]}
+  ],
+  "fpcNm_Obj_BossWarp_e": [
+    {"archive": "ef_Portal", "models": ["ef_brportal.bmd"]}
+  ],
+  "fpcNm_Obj_CRVFENCE_e": [
+    {"archive": "CrvFence", "models": ["caravanfence.bmd"]}
+  ],
+  "fpcNm_Obj_CRVGATE_e": [
+    {"archive": "CrvGate", "models": ["caravangate.bmd"]}
+  ],
+  "fpcNm_Obj_CRVLH_DW_e": [
+    {"archive": "CrvLH_Dw", "animation": null, "models": ["u_crvlh_down.bmd", "CrvLH_Up/u_crvlh_up.bmd"]}
+  ],
+  "fpcNm_Obj_Carry_e": {"table": {"field": "angleZ", "mask": 62, "shift": 1, "rows": 14}, "archive": "l_arcName[$]", "model": "l_bmdName[$]", "animation": null, "default": [{"archive": "J_tubo_00", "animation": null, "models": ["j_tubo_00.bmd"]}]},
+  "fpcNm_Obj_CatDoor_e": [
+    {"archive": "CatDoor", "models": ["catdoor.bmd"]}
+  ],
+  "fpcNm_Obj_Cdoor_e": [
+    {"when": {"mask": 3840, "shift": 8, "equals": 1}, "archive": "J_Suimon", "models": ["j_suimon.bmd"]},
+    {"archive": "Cdoor", "models": ["j_kusarid.bmd"]}
+  ],
+  "fpcNm_Obj_ChainWall_e": [
+    {"when": {"mask": 240, "shift": 4, "equals": 1}, "archive": "P_L4Cwall", "models": ["p_lv4_cwall.bmd"]},
+    {"archive": "P_Cwall", "models": ["p_cwall.bmd"]}
+  ],
+  "fpcNm_Obj_Cho_e": [
+    {"archive": "I_Cho", "animation": "cho_wait.bck", "scale": 0.8, "models": ["cho.bmd"]}
+  ],
+  "fpcNm_Obj_Crope_e": null,
+  "fpcNm_Obj_Dan_e": [
+    {"archive": "I_Dan", "animation": "dan_wait_a.bck", "models": ["dan.bmd"]}
+  ],
+  "fpcNm_Obj_Elevator_e": [
+    {"archive": "H_Elevato", "models": ["h_elevater.bmd"]}
+  ],
+  "fpcNm_Obj_Fan_e": [
+    {"when": {"mask": 15, "shift": 0, "equals": 0}, "archive": "Obj_prop1", "models": ["k_prop01.bmd"]},
+    {"when": {"mask": 15, "shift": 0, "equals": 1}, "archive": "Obj_prop0", "models": ["k_prop00.bmd"]},
+    {"archive": "Obj_prop2", "models": ["k_prop02.bmd"]}
+  ],
+  "fpcNm_Obj_FirePillar2_e": [
+    {"when": {"mask": 240, "shift": 4, "equals": 1, "field": "angleX"}, "archive": "Obj_yogan", "animation": "ef_yoganbashira.bck", "models": ["ef_yoganbashira.bmd"]},
+    {"models": []}
+  ],
+  "fpcNm_Obj_GOMIKABE_e": [
+    {"archive": "GomiKabe", "models": ["m_gomikabe.bmd"]}
+  ],
+  "fpcNm_Obj_GanonWall2_e": [
+    {"archive": "V_CTGWall", "models": ["v_ctganonwall.bmd"]}
+  ],
+  "fpcNm_Obj_GanonWall_e": [
+    {"archive": "Y_gwall", "models": ["yganonwall.bmd"]}
+  ],
+  "fpcNm_Obj_GpTaru_e": [
+    {"archive": "K_ktar00", "models": ["k_ktar00.bmd"]}
+  ],
+  "fpcNm_Obj_HBarrel_e": [
+    {"archive": "HBarrel", "models": ["ytaru.bmd"]}
+  ],
+  "fpcNm_Obj_HFtr_e": [
+    {"when": {"mask": 15, "shift": 0, "equals": 1}, "archive": "HSofa", "models": ["ysofa.bmd"]},
+    {"when": {"mask": 15, "shift": 0, "equals": 2}, "archive": "HTable", "models": ["ytable.bmd"]},
+    {"archive": "HChair", "models": ["ychair.bmd"]}
+  ],
+  "fpcNm_Obj_HHASHI_e": [
+    {"archive": "L_hhashi", "models": ["l_hhashi00.bmd"]}
+  ],
+  "fpcNm_Obj_IceBlock_e": [
+    {"archive": "Y_icecube", "models": ["yicecube.bmd", "y_icecubeice.bmd"]}
+  ],
+  "fpcNm_Obj_IceWall_e": [
+    {"archive": "l5IceWall", "models": ["yicewall_01.bmd"]}
+  ],
+  "fpcNm_Obj_InoBone_e": [
+    {"archive": "Obj_Ibone", "models": ["a_inobone.bmd"]}
+  ],
+  "fpcNm_Obj_KJgjs_e": [
+    {"when": {"mask": 15, "shift": 0, "equals": 1}, "archive": "K_jgjs", "models": ["k_js_00.bmd"]},
+    {"archive": "K_jgjs", "models": ["k_jg_00.bmd"]}
+  ],
+  "fpcNm_Obj_KWheel00_e": [
+    {"when": {"mask": 131072, "shift": 17, "equals": 1}, "archive": "S_wheel00", "models": ["s_wheel00.bmd"]},
+    {"archive": "K_wheel00", "models": ["k_wheel00.bmd"]}
+  ],
+  "fpcNm_Obj_KWheel01_e": [
+    {"when": {"mask": 134217728, "shift": 27, "equals": 1}, "archive": "K_wheel01", "models": ["k_wheel02.bmd"]},
+    {"archive": "K_wheel01", "models": ["k_wheel01.bmd"]}
+  ],
+  "fpcNm_Obj_Kabuto_e": [
+    {"when": {"mask": 16, "shift": 4, "equals": 1}, "archive": "Kab_m", "animation": "kab_walk.bck", "models": ["kab_m.bmd"]},
+    {"archive": "Kab_m", "animation": "kab_walk.bck", "models": ["kab_o.bmd"]}
+  ],
+  "fpcNm_Obj_Kag_e": [
+    {"archive": "I_Kag", "animation": "kag_walk.bck", "scale": 0.8, "models": ["kag.bmd"]}
+  ],
+  "fpcNm_Obj_KakarikoBrg_e": [
+    {"when": {"mask": 2147483648, "shift": 31, "equals": 1}, "archive": "Obj_kbrgD", "animation": null, "models": ["ni_kakarikobridge.bmd"]},
+    {"archive": "Obj_kbrgS", "animation": null, "models": ["ni_kakarikobridge_ef.bmd"]}
+  ],
+  "fpcNm_Obj_Kam_e": [
+    {"when": {"mask": 16, "shift": 4, "equals": 1}, "archive": "I_Kam", "animation": "kam_walk.bck", "scale": 1.2, "models": ["kam.bmd"]},
+    {"archive": "I_Kam", "animation": "kam_walk.bck", "scale": 1.5, "models": ["kam.bmd"]}
+  ],
+  "fpcNm_Obj_Kantera_e": [
+    {"archive": "T_g_kt", "models": ["t_g_kt.bmd"], "animation": null}
+  ],
+  "fpcNm_Obj_Kat_e": [
+    {"archive": "Kat", "animation": "kat_walk.bck", "models": ["kat.bmd"]}
+  ],
+  "fpcNm_Obj_KazeNeko_e": [
+    {"archive": "J_Kazami", "models": ["pole.bmd"]}
+  ],
+  "fpcNm_Obj_KkrGate_e": [
+    {"when": {"mask": 983040, "shift": 16, "equals": 1}, "archive": "D_KGate01", "models": ["d_kikogate_b.bmd"]},
+    {"when": {"mask": 983040, "shift": 16, "equals": 2}, "archive": "M_RGate00", "models": ["m_ridergate.bmd"]},
+    {"archive": "D_KGate00", "models": ["d_kikogate_a.bmd"]}
+  ],
+  "fpcNm_Obj_Kshutter_e": [
+    {"when": {"mask": 65280, "shift": 8, "equals": 0}, "archive": "S_shut00", "models": ["s_shut_rou.bmd"], "animation": null},
+    {"when": {"mask": 65280, "shift": 8, "equals": 1}, "archive": "Lv3shut00", "models": ["door-shutter_00.bmd"], "animation": null},
+    {"when": {"mask": 65280, "shift": 8, "equals": 2}, "archive": "K_l3bdoor", "models": ["k_l3bdoor.bmd"], "animation": null},
+    {"when": {"mask": 65280, "shift": 8, "equals": 3}, "archive": "V_Shutter", "models": ["v_shutter.bmd"], "animation": null},
+    {"archive": "S_shut00", "models": ["s_shut_rou.bmd"], "animation": null}
+  ],
+  "fpcNm_Obj_Kuw_e": [
+    {"when": {"mask": 16, "shift": 4, "equals": 1}, "archive": "I_Kuw", "animation": "kuw_walk.bck", "scale": 1.2, "models": ["kuw_m.bmd"]},
+    {"archive": "I_Kuw", "animation": "kuw_walk.bck", "scale": 1.5, "models": ["kuw_o.bmd"]}
+  ],
+  "fpcNm_Obj_LifeContainer_e": {"source": "d_item_data", "table": {"mask": 255, "shift": 0, "rows": 255}, "archive": "field_item_res[$][0]", "model": "field_item_res[$][1]", "animation": null, "default": [{"models": []}]},
+  "fpcNm_Obj_LndRope_e": null,
+  "fpcNm_Obj_Lv3R10Saka_e": [],
+  "fpcNm_Obj_Lv3Water2_e": [
+    {"archive": "Kr03wat04", "models": ["k_r03water04.bmd"]}
+  ],
+  "fpcNm_Obj_Lv3Water_e": [
+    {"when": {"mask": 65280, "shift": 8, "equals": 1, "field": "angleX"}, "archive": "Kr10wat01", "models": ["k_r10water01.bmd"], "animation": null},
+    {"when": {"mask": 65280, "shift": 8, "equals": 2, "field": "angleX"}, "archive": "Kr02wat00", "models": ["k_r02water00.bmd"], "animation": null},
+    {"when": {"mask": 65280, "shift": 8, "equals": 3, "field": "angleX"}, "archive": "Kr03wat00", "models": ["k_r03water00.bmd"], "animation": null},
+    {"when": {"mask": 65280, "shift": 8, "equals": 4, "field": "angleX"}, "archive": "Kr03wat01", "models": ["k_r03water01.bmd"], "animation": null},
+    {"when": {"mask": 65280, "shift": 8, "equals": 5, "field": "angleX"}, "archive": "Kr03wat02", "models": ["k_r03water02.bmd"], "animation": null},
+    {"when": {"mask": 65280, "shift": 8, "equals": 6, "field": "angleX"}, "archive": "Kr03wat03", "models": ["k_r03water03.bmd"], "animation": null},
+    {"when": {"mask": 65280, "shift": 8, "equals": 7, "field": "angleX"}, "archive": "Kr03wat04", "models": ["k_r03water04.bmd"], "animation": null},
+    {"when": {"mask": 65280, "shift": 8, "equals": 8, "field": "angleX"}, "archive": "Kr07wat00", "models": ["k_r07water00.bmd"], "animation": null},
+    {"when": {"mask": 65280, "shift": 8, "equals": 9, "field": "angleX"}, "archive": "Kr08wat00", "models": ["k_r08water00.bmd"], "animation": null},
+    {"when": {"mask": 65280, "shift": 8, "equals": 10, "field": "angleX"}, "archive": "Kr08wat01", "models": ["k_r08water01.bmd"], "animation": null},
+    {"when": {"mask": 65280, "shift": 8, "equals": 11, "field": "angleX"}, "archive": "Kr02wat01", "models": ["k_r02water01.bmd"], "animation": null},
+    {"when": {"mask": 65280, "shift": 8, "equals": 12, "field": "angleX"}, "archive": "Kr02wat02", "models": ["k_r02water02.bmd"], "animation": null},
+    {"when": {"mask": 65280, "shift": 8, "equals": 13, "field": "angleX"}, "archive": "Kr02wat03", "models": ["k_r02water03.bmd"], "animation": null},
+    {"when": {"mask": 65280, "shift": 8, "equals": 14, "field": "angleX"}, "archive": "Kr11wat00", "models": ["k_r11water00.bmd"], "animation": null},
+    {"when": {"mask": 65280, "shift": 8, "equals": 15, "field": "angleX"}, "archive": "Kr12wat00", "models": ["k_r12water00.bmd"], "animation": null},
+    {"when": {"mask": 65280, "shift": 8, "equals": 16, "field": "angleX"}, "archive": "Kr13wat00", "models": ["k_r13water00.bmd"], "animation": null},
+    {"when": {"mask": 65280, "shift": 8, "equals": 17, "field": "angleX"}, "archive": "Kr13wat01", "models": ["k_r13water01.bmd"], "animation": null},
+    {"when": {"mask": 65280, "shift": 8, "equals": 18, "field": "angleX"}, "archive": "Kr13wat02", "models": ["k_r13water02.bmd"], "animation": null},
+    {"when": {"mask": 65280, "shift": 8, "equals": 19, "field": "angleX"}, "archive": "Kr03wat05", "models": ["k_r03water05.bmd"], "animation": null},
+    {"when": {"mask": 65280, "shift": 8, "equals": 20, "field": "angleX"}, "archive": "Kr03wat06", "models": ["k_r03water06.bmd"], "animation": null},
+    {"archive": "Kr10water", "models": ["k_r10water00.bmd"], "animation": null}
+  ],
+  "fpcNm_Obj_Lv4Chan_e": [
+    {"archive": "P_Lv4Chan", "models": ["lv4_chandelier.bmd"]}
+  ],
+  "fpcNm_Obj_Lv4Gear_e": [
+    {"when": {"mask": 3840, "shift": 8, "equals": 1}, "archive": "P_Gear", "models": ["p_gear_l.bmd"]},
+    {"archive": "P_Gear", "models": ["p_gear_s.bmd"]}
+  ],
+  "fpcNm_Obj_Lv4PRwall_e": [
+    {"when": {"mask": 7, "shift": 0, "equals": 1}, "archive": "P_Rwall", "models": ["p_rwall.bmd"]},
+    {"when": {"mask": 7, "shift": 0, "equals": 2}, "archive": "PRWallR04", "models": ["p_rwallr04.bmd"]},
+    {"archive": "PRWallR09", "models": ["p_rwallr09.bmd"]}
+  ],
+  "fpcNm_Obj_Lv4Sand_e": [
+    {"archive": "P_L4Sand", "models": ["lv4r50_ryusa.bmd"]}
+  ],
+  "fpcNm_Obj_Lv6SwGate_e": [
+    {"archive": "L6SwGate", "models": ["lv6_obj_swgate.bmd"]}
+  ],
+  "fpcNm_Obj_Lv6SzGate_e": [
+    {"archive": "L6SzGate", "models": ["lv6_obj_skzogate.bmd"]}
+  ],
+  "fpcNm_Obj_Lv6Tenbin_e": [
+    {"archive": "L6Tenbin", "models": ["lv6_obj_tenbin.bmd"]}
+  ],
+  "fpcNm_Obj_Lv6bemos2_e": [
+    {"archive": "E_bm6", "animation": null, "models": ["bm6.bmd"]}
+  ],
+  "fpcNm_Obj_Lv7Bridge_e": [
+    {"when": {"mask": 16777216, "shift": 24, "equals": 1}, "archive": "K_bridge", "animation": null, "models": ["k_bridge_a.bmd"]},
+    {"archive": "Obj_l7brg", "animation": null, "models": ["k_bridge02.bmd"]}
+  ],
+  "fpcNm_Obj_Lv7BsGate_e": [
+    {"when": {"mask": 15, "shift": 0, "equals": 1}, "archive": "L7GateL", "models": ["s_lv7gate_l.bmd"]},
+    {"archive": "L7Gate", "models": ["s_lv7gate.bmd"]}
+  ],
+  "fpcNm_Obj_Lv7PropY_e": [
+    {"when": {"mask": 15, "shift": 0, "equals": 1}, "archive": "stickwl01", "models": ["k_stickwall_01.bmd"]},
+    {"archive": "stickwl00", "models": ["k_stickwall_00.bmd"]}
+  ],
+  "fpcNm_Obj_Lv8Lift_e": [
+    {"archive": "L8Lift", "models": ["lv8_liftx.bmd"]}
+  ],
+  "fpcNm_Obj_Lv8OptiLift_e": [
+    {"archive": "Lv8Lift", "models": ["lv8_obj_lift.bmd"]}
+  ],
+  "fpcNm_Obj_Lv8UdFloor_e": [
+    {"when": {"mask": 255, "shift": 0, "equals": 1, "field": "angleX"}, "archive": "L8StepX", "models": ["lv8_stepx.bmd"]},
+    {"archive": "L8Step", "models": ["lv8_step.bmd"]}
+  ],
+  "fpcNm_Obj_MGate_e": [
+    {"when": {"mask": 30, "shift": 1, "equals": 0}, "archive": "M_IGate", "models": ["m_izumigate.bmd"]},
+    {"when": {"mask": 30, "shift": 1, "equals": 1}, "archive": "M_HGate", "models": ["m_hashigate.bmd"]},
+    {"archive": "M_IGate", "models": ["m_izumigate.bmd"]}
+  ],
+  "fpcNm_Obj_MHole_e": [
+    {"when": {"mask": 61440, "shift": 12, "equals": 1}, "archive": "ef_MgnF_S", "models": ["ef_mgnfield_s.bmd"]},
+    {"archive": "ef_MgnF_L", "models": ["ef_mgnfield_l.bmd"]}
+  ],
+  "fpcNm_Obj_MagLiftRot_e": [
+    {"archive": "MagLiftS", "models": ["l_maglift_s.bmd"]}
+  ],
+  "fpcNm_Obj_MagneArm_e": [
+    {"archive": "D_Marm", "animation": null, "models": ["d_marm_a.bmd"]}
+  ],
+  "fpcNm_Obj_MasterSword_e": [
+    {"archive": "MstrSword", "models": ["o_al_swm.bmd"]}
+  ],
+  "fpcNm_Obj_MirrorChain_e": [
+    {"archive": "MR-Chain", "animation": null, "models": ["u_mr_chainmono.bmd"]}
+  ],
+  "fpcNm_Obj_MirrorSand_e": [
+    {"archive": "MR-Sand", "animation": null, "models": ["u_mr_sand.bmd"]}
+  ],
+  "fpcNm_Obj_MirrorTable_e": [
+    {"archive": "MR-Table", "animation": null, "models": ["u_mr_table.bmd", {"file": "u_mr_piece.bmd", "joint": "mirror"}]}
+  ],
+  "fpcNm_Obj_Movebox_e": [
+    {"when": {"mask": 251658240, "shift": 24, "equals": 1}, "archive": "Osiblk", "models": ["obm_osihikiblk1.bmd"], "animation": null},
+    {"when": {"mask": 251658240, "shift": 24, "equals": 2}, "archive": "H_Box20", "models": ["h_box20.bmd"], "animation": null},
+    {"when": {"mask": 251658240, "shift": 24, "equals": 3}, "archive": "A_SMBlock", "models": ["a_smblock.bmd"], "animation": null},
+    {"when": {"mask": 251658240, "shift": 24, "equals": 4}, "archive": "P_Lv4blk", "models": ["lv4_block.bmd"], "animation": null},
+    {"when": {"mask": 251658240, "shift": 24, "equals": 5}, "archive": "P_Lv4blk2", "models": ["lv4_block_m.bmd"], "animation": null},
+    {"when": {"mask": 251658240, "shift": 24, "equals": 6}, "archive": "H_OsiHaka", "models": ["h_oshihaka.bmd"], "animation": null},
+    {"archive": "Kkiba_00", "models": ["j_hako_00.bmd"], "animation": null}
+  ],
+  "fpcNm_Obj_MvStair_e": [
+    {"when": {"mask": 3758096384, "shift": 29, "equals": 1}, "archive": "Lv9_mvkai", "models": ["lv9_moobkai.bmd"]},
+    {"archive": "K_mvkai00", "models": ["k_mvkai00.bmd"]}
+  ],
+  "fpcNm_Obj_Nagaisu_e": [
+    {"archive": "Nagaisu", "models": ["ynagaisu.bmd"]}
+  ],
+  "fpcNm_Obj_Nan_e": [
+    {"archive": "I_Nan", "animation": "nan_walk.bck", "models": ["nan.bmd"]}
+  ],
+  "fpcNm_Obj_OnsenTaru_e": [
+    {"archive": "maroTaru", "models": ["o_maro_tar.bmd"]}
+  ],
+  "fpcNm_Obj_Onsen_e": [
+    {"when": {"mask": 255, "shift": 0, "equals": 1}, "archive": "H_KaOnsen", "models": ["h_kakaonsen.bmd", "h_kakaonsenb.bmd"]},
+    {"archive": "H_Onsen", "models": ["h_onsen.bmd", "h_onsenb.bmd"]}
+  ],
+  "fpcNm_Obj_OrdinBrg_e": [
+    {"archive": "Obj_obrg", "animation": null, "models": ["ni_bajyohasiparts.bmd"]}
+  ],
+  "fpcNm_Obj_PDtile_e": [
+    {"when": {"mask": 15, "shift": 0, "equals": 4}, "archive": "Lv9_Dtile", "models": ["lv9_dtile00.bmd"]},
+    {"when": {"mask": 15, "shift": 0, "equals": 2}, "archive": "P_Dtile00", "models": ["k_dtile00.bmd"]},
+    {"when": {"mask": 15, "shift": 0, "equals": 0}, "archive": "P_Dtile", "models": ["p_dtile_l.bmd"]},
+    {"archive": "P_Dtile", "models": ["p_dtile_s.bmd"]}
+  ],
+  "fpcNm_Obj_PDwall_e": [
+    {"archive": "P_Dwall", "models": ["p_dwall.bmd"]}
+  ],
+  "fpcNm_Obj_Picture_e": [
+    {"when": {"mask": 1, "shift": 0, "equals": 1}, "archive": "L9Picture", "models": ["lv9_picture_b.bmd"]},
+    {"archive": "L9Picture", "models": ["lv9_picture_a.bmd"]}
+  ],
+  "fpcNm_Obj_Pillar_e": [
+    {"when": {"mask": 15, "shift": 0, "equals": 1, "field": "angleZ"}, "archive": "K_mbhasi1", "models": ["k_mbhasi01.bmd"], "animation": null},
+    {"archive": "K_mbhasi0", "models": ["k_mbhasi00.bmd"], "animation": null}
+  ],
+  "fpcNm_Obj_Prop_e": [
+    {"when": {"mask": 15, "shift": 0, "equals": 1}, "archive": "L7Prop", "models": ["s_lv7prop_01.bmd"]},
+    {"archive": "L7Prop", "models": ["s_lv7prop_00.bmd"]}
+  ],
+  "fpcNm_Obj_RCircle_e": [
+    {"archive": "RCircle", "models": ["m_zriver_circle.bmd"]}
+  ],
+  "fpcNm_Obj_RiderGate_e": [
+    {"archive": "M_RGate00", "models": ["m_ridergate.bmd"]}
+  ],
+  "fpcNm_Obj_RopeBridge_e": [
+    {"when": {"mask": 196608, "shift": 16, "equals": 1}, "archive": "L_RopeB_L", "models": ["l_ropeb_l.bmd"]},
+    {"archive": "L_RopeB_S", "models": ["l_ropeb_s.bmd"]}
+  ],
+  "fpcNm_Obj_RotBridge_e": [
+    {"when": {"mask": 3840, "shift": 8, "equals": 1}, "archive": "P_Mbrid9", "animation": null, "models": ["x_mbridge_9.bmd"]},
+    {"archive": "P_Mbridge", "animation": null, "models": ["p_mbridge_15.bmd"]}
+  ],
+  "fpcNm_Obj_RotStair_e": [
+    {"archive": "K_spkai00", "models": ["k_spkaidan_00.bmd"]}
+  ],
+  "fpcNm_Obj_RotTrap_e": [
+    {"archive": "P_kama", "models": ["lv4_kama.bmd"]}
+  ],
+  "fpcNm_Obj_SCannonCrs_e": [
+    {"archive": "SCanCrs", "animation": null, "models": ["ni_skycannon_crash_ef.bmd"]}
+  ],
+  "fpcNm_Obj_SCannonTen_e": [
+    {"archive": "SCanTen", "animation": null, "models": ["u_skycannon_lv7.bmd"]}
+  ],
+  "fpcNm_Obj_SCannon_e": [
+    {"archive": "SkyCannon", "animation": null, "models": ["skycannon.bmd"]}
+  ],
+  "fpcNm_Obj_SM_DOOR_e": [
+    {"when": {"mask": 15, "shift": 0, "equals": 1}, "archive": "sm_door", "models": ["a_sm_doorbl.bmd"]},
+    {"when": {"mask": 15, "shift": 0, "equals": 2}, "archive": "sm_door", "models": ["a_sm_doorwo.bmd"]},
+    {"archive": "sm_door", "models": ["a_sm_doora.bmd"]}
+  ],
+  "fpcNm_Obj_Shield_e": [
+    {"archive": "T_g_SHB", "models": ["t_g_shb.bmd"], "animation": null}
+  ],
+  "fpcNm_Obj_SmWStone_e": [
+    {"archive": "WStoneF", "models": ["a_smwstone.bmd"]}
+  ],
+  "fpcNm_Obj_SmallKey_e": [
+    {"archive": "T_g_key", "models": ["t_g_key.bmd"], "animation": null}
+  ],
+  "fpcNm_Obj_SmgDoor_e": [
+    {"when": {"mask": 3840, "shift": 8, "equals": 1}, "archive": "A_SMKDoor", "models": ["a_smkdoor.bmd"]},
+    {"archive": "A_SMGDoor", "models": ["a_smgdoor.bmd"]}
+  ],
+  "fpcNm_Obj_StairBlock_e": [
+    {"archive": "StaBlock", "animation": null, "models": ["m_stairblock00.bmd", "m_stairblock01.bmd", "m_stairblock02.bmd", "m_stairblock03.bmd", "m_stairblock04.bmd", "m_stairblock05.bmd", "m_stairblock06.bmd", "m_stairblock07.bmd", "m_stairblock08.bmd", "m_stairblock09.bmd"]}
+  ],
+  "fpcNm_Obj_Stone_e": [
+    {"when": {"mask": 15, "shift": 0, "equals": 1}, "archive": "D_Brock", "models": ["d_brock.bmd"]},
+    {"archive": "D_Srock", "models": ["d_srock.bmd"]}
+  ],
+  "fpcNm_Obj_Stopper2_e": [
+    {"archive": "STG_00", "models": ["door-stop.bmd"], "animation": null}
+  ],
+  "fpcNm_Obj_Stopper_e": [
+    {"archive": "STG_00", "models": ["door-stop.bmd"], "animation": null}
+  ],
+  "fpcNm_Obj_SwBallA_e": [
+    {"archive": "P_LBswA", "models": ["p_lbswa.bmd"]}
+  ],
+  "fpcNm_Obj_SwBallB_e": [
+    {"archive": "P_LBswBC", "models": ["p_lbswb.bmd"]}
+  ],
+  "fpcNm_Obj_SwBallC_e": [
+    {"archive": "P_LBswBC", "models": ["p_lbswc.bmd"]}
+  ],
+  "fpcNm_Obj_SwChain_e": [
+    {"archive": "P_Chain", "models": ["p_handle.bmd"]}
+  ],
+  "fpcNm_Obj_SwHang_e": [
+    {"when": {"mask": 4026531840, "shift": 28, "equals": 1}, "archive": "S_bura_B", "models": ["s_bura_swib.bmd"]},
+    {"when": {"mask": 4026531840, "shift": 28, "equals": 2}, "archive": "S_bura_7a", "models": ["s_bura_swi7a.bmd"]},
+    {"when": {"mask": 4026531840, "shift": 28, "equals": 3}, "archive": "S_bura_7b", "models": ["s_l7bura_swi.bmd"]},
+    {"when": {"mask": 4026531840, "shift": 28, "equals": 4}, "archive": "S_bura_7c", "models": ["s_l7bura_swil.bmd"]},
+    {"archive": "S_bura_A", "models": ["s_bura_swia.bmd"]}
+  ],
+  "fpcNm_Obj_SwSpinner_e": [
+    {"archive": "P_Sswitch", "models": ["p_sswitch_a.bmd"]}
+  ],
+  "fpcNm_Obj_Sword_e": [
+    {"archive": "O_g_SWA", "models": ["o_g_al_swa.bmd"], "animation": null}
+  ],
+  "fpcNm_Obj_Swpropeller_e": [
+    {"when": {"mask": 983040, "shift": 16, "equals": 1}, "archive": "Lv9_puro", "models": ["lv9_puro.bmd"]},
+    {"archive": "K_prop00", "models": ["k_puro00.bmd"]}
+  ],
+  "fpcNm_Obj_Swpush5_e": [
+    {"archive": "D_Hfsw00", "models": ["d_hfswitch.bmd"]}
+  ],
+  "fpcNm_Obj_Swpush_e": [
+    {"when": {"mask": 117440512, "shift": 24, "equals": 4}, "archive": "S_lv3bota", "models": ["s_lv3bota.bmd"]},
+    {"when": {"mask": 983040, "shift": 16, "equals": 1}, "archive": "S_lv3bota", "models": ["s_lv3bota.bmd"]},
+    {"when": {"mask": 983040, "shift": 16, "equals": 2}, "archive": "S_lv6bota", "models": ["s_lv6bota.bmd"]},
+    {"archive": "Kbota_00", "models": ["kbota_00.bmd"]}
+  ],
+  "fpcNm_Obj_SyRock_e": [
+    {"archive": "syourock", "models": ["k_syourock_01.bmd"]}
+  ],
+  "fpcNm_Obj_TakaraDai_e": [
+    {"archive": "M_TakaraD", "models": ["m_takaradai_base.bmd", "m_takaradai_top.bmd"]}
+  ],
+  "fpcNm_Obj_Ten_e": [
+    {"archive": "I_Ten", "animation": "ten_walk.bck", "models": ["ten.bmd"]}
+  ],
+  "fpcNm_Obj_ToaruMaki_e": [
+    {"when": {"mask": 15, "shift": 0, "equals": 1}, "archive": "T_Maki2", "models": ["i_maki2.bmd"]},
+    {"archive": "T_Maki1", "models": ["i_maki.bmd"]}
+  ],
+  "fpcNm_Obj_TobyHouse_e": [
+    {"archive": "M_THouse", "models": ["m_tobyhouse_hl_r00.bmd"]}
+  ],
+  "fpcNm_Obj_TogeTrap_e": [
+    {"archive": "P_Toge", "models": ["lv4_toge.bmd"]}
+  ],
+  "fpcNm_Obj_Tombo_e": [
+    {"archive": "Tombo", "animation": "ton_fly.bck", "scale": 0.9, "models": ["ton.bmd"]}
+  ],
+  "fpcNm_Obj_Turara_e": [
+    {"archive": "M_Turara", "models": ["m_turara.bmd"]}
+  ],
+  "fpcNm_Obj_TwGate_e": [
+    {"when": {"mask": 4080, "shift": 4, "equals": 1}, "archive": "twGtK0102", "models": ["m_tgate_kan01to02.bmd"], "animation": null},
+    {"when": {"mask": 4080, "shift": 4, "equals": 2}, "archive": "twGtK0709", "models": ["m_tgate_kan07to09.bmd"], "animation": null},
+    {"when": {"mask": 4080, "shift": 4, "equals": 6}, "archive": "twGnFiro", "models": ["m_tnakagate_firone.bmd"], "animation": null},
+    {"when": {"mask": 4080, "shift": 4, "equals": 7}, "archive": "twGnK0102", "models": ["m_nakatgate_kan01to02.bmd"], "animation": null},
+    {"when": {"mask": 4080, "shift": 4, "equals": 8}, "archive": "twGnK0709", "models": ["m_tgate_kan07to019.bmd"], "animation": null},
+    {"when": {"mask": 4080, "shift": 4, "equals": 9}, "archive": "twGnK079b", "models": ["m_nakatgate_kan07to09_b.bmd"], "animation": null},
+    {"when": {"mask": 4080, "shift": 4, "equals": 10}, "archive": "twGnK1415", "models": ["m_nakatgate_kan14to15.bmd"], "animation": null},
+    {"when": {"mask": 4080, "shift": 4, "equals": 11}, "archive": "twGnK0616", "models": ["m_nakatgate_kan06to16.bmd"], "animation": null},
+    {"archive": "twGtFiro", "models": ["m_tgate_firone.bmd"], "animation": null}
+  ],
+  "fpcNm_Obj_VolcGnd_e": [
+    {"archive": "M_VolcGnd", "models": ["m_volcground.bmd"]}
+  ],
+  "fpcNm_Obj_VolcanicBomb_e": [
+    {"archive": "M_VolcBom", "animation": null, "models": ["m_volcbom.bmd"]}
+  ],
+  "fpcNm_Obj_WaterPillar_e": [
+    {"archive": "efWater", "animation": "ef_waterclmn.bck", "models": ["ef_waterclmn.bmd"]}
+  ],
+  "fpcNm_Obj_Wchain_e": [
+    {"archive": "Wchain", "models": ["j_ukusari01.bmd"]}
+  ],
+  "fpcNm_Obj_WindStone_e": [
+    {"archive": "WindStone", "models": ["model0.bmd"]}
+  ],
+  "fpcNm_Obj_WoodStatue_e": [
+    {"archive": "O_wood", "models": ["o_wooden_image.bmd"], "animation": null}
+  ],
+  "fpcNm_Obj_YIblltray_e": [
+    {"archive": "YIblltray", "models": ["yironballtray.bmd"]}
+  ],
+  "fpcNm_Obj_Ychndlr_e": [
+    {"archive": "Ychandelr", "models": ["ychandelier.bmd"]}
+  ],
+  "fpcNm_Obj_ZDoor_e": [
+    {"when": {"mask": 15, "shift": 0, "equals": 1}, "archive": "J_Rdoor", "models": ["j_rdoor.bmd"]},
+    {"when": {"mask": 15, "shift": 0, "equals": 2}, "archive": "J_STdoa", "models": ["j_stdoa.bmd"]},
+    {"archive": "J_Zdoor", "models": ["j_zdoor.bmd"]}
+  ],
+  "fpcNm_Obj_ZoraCloth_e": null,
+  "fpcNm_Obj_ZraRock_e": [
+    {"archive": "H_ZraRock", "models": ["h_zorarock.bmd"]}
+  ],
+  "fpcNm_Obj_awaPlar_e": [
+    {"archive": "M_Crack", "models": ["m_crack.bmd"]}
+  ],
+  "fpcNm_Obj_glowSphere_e": [
+    {"archive": "glwSphere", "models": ["ef_glowsphere.bmd"]}
+  ],
+  "fpcNm_Obj_poTbox_e": [
+    {"when": {"mask": 3840, "shift": 8, "equals": 1}, "archive": "pouBox1", "animation": null, "models": ["h_poubox01.bmd"]},
+    {"archive": "pouBox0", "animation": null, "models": ["h_poubox00.bmd"]}
+  ],
+  "fpcNm_Obj_zrTurara_e": [
+    {"archive": "M_DrpRock", "models": ["m_droprock_base.bmd", "m_droprock.bmd"]}
+  ],
+  "fpcNm_PERU_e": [
+    {"archive": "Peru", "models": ["gz_ne.bmd"]}
+  ],
+  "fpcNm_PPolamp_e": [
+    {"archive": "PPolamp", "animation": null, "models": ["p_polamp.bmd"]}
+  ],
+  "fpcNm_PushDoor_e": [
+    {"archive": "V_OsuDoor", "models": ["v_osudoor.bmd"]}
+  ],
+  "fpcNm_SET_BG_OBJ_e": {"folders": "@bg[0-9a-f]{4}", "mask": 65535, "models": ["model0.bmd", "model0_1.bmd"], "default": [{"models": []}]},
+  "fpcNm_SQ_e": [
+    {"archive": "Sq", "models": ["sq.bmd"]}
+  ],
+  "fpcNm_START_AND_GOAL_e": [],
+  "fpcNm_SWHIT0_e": [
+    {"archive": "S_swHit00", "models": ["s_swhit00.bmd"]}
+  ],
+  "fpcNm_TAG_ALLMATO_e": [],
+  "fpcNm_TAG_CSW_e": [
+    {"when": {"mask": 1, "shift": 0, "equals": 1}, "archive": "Lv6Warp", "models": ["lv6_warp_bell.bmd"]},
+    {"archive": "Lv6Warp", "models": ["lv6_warp_base.bmd"]}
+  ],
+  "fpcNm_TAG_EVTAREA_e": [],
+  "fpcNm_TAG_KMSG_e": [],
+  "fpcNm_TAG_MSG_e": [],
+  "fpcNm_TAG_PUSH_e": [],
+  "fpcNm_TBOX2_e": [
+    {"archive": "Tbox2", "animation": null, "models": ["boxa.bmd"]}
+  ],
+  "fpcNm_TBOX_e": [
+    {"when": {"mask": 15728640, "shift": 20, "equals": 1}, "archive": "Dalways", "animation": null, "models": ["boxb.bmd"]},
+    {"when": {"mask": 15728640, "shift": 20, "equals": 2}, "archive": "BoxC", "animation": null, "models": ["boxc.bmd"]},
+    {"archive": "Dalways", "animation": null, "models": ["boxa.bmd"]}
+  ],
+  "fpcNm_Tag_Lv6Gate_e": [
+    {"archive": "Lv6Gate", "models": ["a_smkaidan.bmd", "a_smstglass.bmd"]}
+  ],
+  "fpcNm_Tag_Mstop_e": [],
+  "fpcNm_Tag_Statue_e": [
+    {"archive": "Obj_cs_f", "models": ["cs_f_spell.bmd"]}
+  ],
+  "fpcNm_Tag_TheBHint_e": [],
+  "fpcNm_ZRA_MARK_e": [
+    {"when": {"mask": 65280, "shift": 8, "equals": 1}, "archive": "buoy", "models": ["buoy_d.bmd"]},
+    {"when": {"mask": 65280, "shift": 8, "equals": 2}, "archive": "buoy", "models": ["buoy_c.bmd"]},
+    {"when": {"mask": 65280, "shift": 8, "equals": 3}, "archive": "buoy", "models": ["buoy_b.bmd"]},
+    {"archive": "buoy", "models": ["buoy_a.bmd"]}
+  ],
+  "grD": [
+    {"archive": "grDS", "animation": "grd_wait_b.bck", "models": ["grd.bmd"]}
+  ],
+  "live player": [
+    {"archive": "Kmdl", "models": ["al.bmd", {"file": "al_head.bmd", "joint": "head"}, {"file": "al_face.bmd", "joint": "head"}], "animation": "AlAnm/waits.bck"}
+  ],
+  "zrA": [
+    {"when": {"mask": 255, "shift": 0, "equals": 0}, "archive": "zrA_MDL", "models": ["zra.bmd", {"file": "zrA_obj/zra_met.bmd", "joint": "head"}, {"file": "zrA_obj/zra_sp.bmd", "joint": "handR"}]},
+    {"archive": "zrA_MDL", "models": ["zra.bmd"]}
+  ],
+  "zrF": [
+    {"archive": "zrF", "animation": null, "models": ["zra_a_tw.bmd"]}
+  ],
+  "zrF2": [
+    {"archive": "zrF", "animation": null, "models": ["zra_pain_tw.bmd"]}
+  ],
+  "zrF3": [
+    {"archive": "zrF", "animation": null, "models": ["zra_sol_tw.bmd"]}
+  ],
+  "zrSP": [
+    {"archive": "zrA_MDL", "models": ["zra.bmd", {"file": "zrA_obj/zra_met.bmd", "joint": "head"}]}
+  ],
+  "zrWF": [
+    {"archive": "zrA_MDL", "models": ["zra.bmd", {"file": "zrA_obj/zra_met.bmd", "joint": "head"}]}
+  ]
+}
+}

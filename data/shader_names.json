@@ -1,0 +1,91 @@
+{
+ "names": [
+  {
+   "title": "prev",
+   "note": "The finished color, prev.rgb and prev.a",
+   "code": "prev.rgb"
+  },
+  {
+   "title": "u_time",
+   "note": "Seconds since the game started",
+   "code": "u_time"
+  },
+  {
+   "title": "texUV0",
+   "note": "Place on the first picture of a model, not on every model",
+   "code": "texUV0"
+  },
+  {
+   "title": "rasColor",
+   "note": "Color painted or lit on the model",
+   "code": "rasColor"
+  },
+  {
+   "title": "input.position",
+   "note": "The pixel on the screen",
+   "code": "input.position.xy"
+  },
+  {
+   "title": "u_resolutionX",
+   "note": "Width of the picture",
+   "code": "u_resolutionX"
+  },
+  {
+   "title": "u_resolutionY",
+   "note": "Height of the picture",
+   "code": "u_resolutionY"
+  },
+  {
+   "title": "u_fogColor",
+   "note": "Color of the fog here",
+   "code": "u_fogColor.rgb"
+  },
+  {
+   "title": "position",
+   "note": "In a shader that moves models: where a corner is",
+   "code": "position"
+  },
+  {
+   "title": "normal",
+   "note": "In a shader that moves models: which way it faces",
+   "code": "normal"
+  }
+ ],
+ "functions": [
+  {
+   "title": "lerp(a, b, t)",
+   "note": "From a to b, t goes from 0 to 1",
+   "code": "lerp(prev.rgb, float3(1.0, 0.5, 0.2), 0.5)"
+  },
+  {
+   "title": "saturate(x)",
+   "note": "Keeps x between 0 and 1",
+   "code": "saturate(prev.rgb)"
+  },
+  {
+   "title": "dot(a, b)",
+   "note": "Used to turn a color into its brightness",
+   "code": "dot(prev.rgb, float3(0.3, 0.59, 0.11))"
+  },
+  {
+   "title": "sin(x)",
+   "note": "Waves between -1 and 1",
+   "code": "sin(u_time)"
+  },
+  {
+   "title": "frac(x)",
+   "note": "The part after the point",
+   "code": "frac(u_time)"
+  },
+  {
+   "title": "floor(x)",
+   "note": "Rounds down",
+   "code": "floor(prev.rgb * 5.0) / 5.0"
+  },
+  {
+   "title": "pow(a, b)",
+   "note": "Above 1 makes colors darker",
+   "code": "pow(prev.rgb, float3(1.5, 1.5, 1.5))"
+  }
+ ]
+}

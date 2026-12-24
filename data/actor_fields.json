@@ -1,0 +1,74 @@
+[
+ {
+  "name": "current.pos.x",
+  "note": "Where it is, x"
+ },
+ {
+  "name": "current.pos.y",
+  "note": "Where it is, height"
+ },
+ {
+  "name": "current.pos.z",
+  "note": "Where it is, z"
+ },
+ {
+  "name": "home.pos.y",
+  "note": "Where it was placed, height"
+ },
+ {
+  "name": "shape_angle.y",
+  "note": "Which way its model faces, 65536 is a whole turn"
+ },
+ {
+  "name": "current.angle.y",
+  "note": "Which way it moves"
+ },
+ {
+  "name": "scale.x",
+  "note": "How wide, 1 is normal"
+ },
+ {
+  "name": "scale.y",
+  "note": "How tall"
+ },
+ {
+  "name": "scale.z",
+  "note": "How deep"
+ },
+ {
+  "name": "speed.y",
+  "note": "Speed upwards"
+ },
+ {
+  "name": "speedF",
+  "note": "Speed forwards"
+ },
+ {
+  "name": "gravity",
+  "note": "Added to the speed upwards each frame, below zero pulls down"
+ },
+ {
+  "name": "maxFallSpeed",
+  "note": "The fastest it falls, below zero"
+ },
+ {
+  "name": "health",
+  "note": "Health of an enemy"
+ },
+ {
+  "name": "parameters",
+  "note": "The number its settings are packed in"
+ },
+ {
+  "name": "current.roomNo",
+  "note": "The room it is in"
+ },
+ {
+  "name": "setID",
+  "note": "Its number in the room"
+ },
+ {
+  "name": "eyePos.y",
+  "note": "The height others look at"
+ }
+]
