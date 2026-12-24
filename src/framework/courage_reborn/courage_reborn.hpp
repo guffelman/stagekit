@@ -1,0 +1,32 @@
+#pragma once
+
+#include "stagekit/framework/framework.hpp"
+
+namespace stagekit {
+
+class CourageReborn final : public IFramework {
+public:
+    [[nodiscard]] std::string id() const override { return "courage-reborn"; }
+    [[nodiscard]] std::string title() const override { return "Courage Reborn"; }
+    [[nodiscard]] ScriptTemplates templates() const override;
+    [[nodiscard]] ShaderCode shaderCode(std::string_view snippet) const override;
+    void writeMod(const Mod& mod, const std::filesystem::path& folder) const override;
+
+    [[nodiscard]] std::vector<std::filesystem::path> defaultPaths() const override;
+    [[nodiscard]] std::filesystem::path findProgram(
+        const std::filesystem::path& chosen) const override;
+    [[nodiscard]] std::filesystem::path savesFolder() const override;
+    [[nodiscard]] bool isSave(const std::filesystem::path& file) const override;
+    [[nodiscard]] std::vector<SavedGame> savedGames(
+        const std::filesystem::path& file) const override;
+    [[nodiscard]] GameOptions readOptions(const std::filesystem::path& home) const override;
+    void setOption(const std::filesystem::path& home, const std::string& id,
+                   const OptionValue& value) const override;
+    [[nodiscard]] Command prepare(const Launch& launch) const override;
+    void refresh(const Mod& mod, const std::filesystem::path& home) const override;
+    void installLink(GameLink& link) const override;
+    [[nodiscard]] LogLine readLogLine(std::string_view line) const override;
+    [[nodiscard]] std::optional<std::string> findProblem(std::string_view line) const override;
+};
+
+}  // namespace stagekit

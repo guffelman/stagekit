@@ -22,6 +22,7 @@ add_library(stagekit::stagekit ALIAS stagekit)
 embed_files(stagekit stagekit::embedded
     kActorClasses    templates/actor_classes.luau
     kActorList       templates/actor_list.luau
+    kActorScript     templates/courage_reborn/actor.luau
     kActors          templates/actors.txt
     kAppleLanguages  cmake/modules/apple_languages.cmake
     kBlenderWorker   templates/blender/worker.py
@@ -42,16 +43,21 @@ embed_files(stagekit stagekit::embedded
     kMemory          templates/memory.luau
     kMenu            templates/menu.luau
     kModScript       templates/mod.luau
+    kModules         templates/courage_reborn/modules.luau
     kOptions         templates/options.json
     kPhotoScript     templates/photo.luau
+    kPixelShader     templates/courage_reborn/pixel.metal
     kPlayer          templates/player.luau
     kPlayerSpace     templates/player_space.luau
     kPreludeScript   templates/prelude.luau
     kProbeScript     templates/probe.luau
     kReport          templates/report.luau
+    kScripts         templates/courage_reborn/scripts.luau
+    kStageScript     templates/courage_reborn/stage.luau
     kStarterProject  templates/starter_project.toml
     kStarterRoom     templates/starter_room.gltf
     kTravel          templates/travel.luau
+    kVertexShader    templates/courage_reborn/vertex.metal
     kWatch           templates/watch.luau
 )
 target_include_directories(stagekit PUBLIC include PRIVATE src)

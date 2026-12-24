@@ -7,12 +7,12 @@
 #include <nlohmann/json.hpp>
 
 #include "formats/stage_files.hpp"
+#include "framework/courage_reborn/home.hpp"
 #include "stagekit/utility/files.hpp"
 
 namespace stagekit::play {
 namespace {
 
-constexpr std::string_view kUserData = "Library/Application Support/Linifadomra/CourageReborn";
 constexpr std::string_view kProgram = "build/CourageReborn.app/Contents/MacOS/CourageReborn";
 constexpr std::string_view kUnusedKey = "key:115";
 constexpr std::array<std::string_view, 20> kControls{
@@ -48,7 +48,7 @@ void removeStage(const std::filesystem::path& mods, const std::filesystem::path&
 }  // namespace
 
 GameHome::GameHome(const std::filesystem::path& root)
-    : root_(std::filesystem::absolute(root)), data_(root_ / kUserData) {}
+    : root_(std::filesystem::absolute(root)), data_(courage::dataIn(root_)) {}
 
 void GameHome::install(const std::filesystem::path& mod) const {
     const std::filesystem::path source = std::filesystem::canonical(mod);
@@ -104,9 +104,8 @@ std::unique_ptr<Process> GameHome::start(
     Command command;
     command.program = gameProgram().string();
     command.output = log;
-    command.environment = environment;
-    command.environment["HOME"] = root_.string();
-    command.environment["CFFIXED_USER_HOME"] = root_.string();
+    command.environment = courage::gameEnvironment(root_);
+    command.environment.insert(environment.begin(), environment.end());
     if (!disc.empty()) {
         command.arguments = {"--disc", std::filesystem::canonical(disc).string()};
     }
