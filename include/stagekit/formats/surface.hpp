@@ -35,6 +35,7 @@ struct Surface {
     [[nodiscard]] unsigned exit() const { return codes[0] & kNoExit; }
     [[nodiscard]] Surface withExit(unsigned index) const;
     [[nodiscard]] Surface withMaterial(unsigned material, unsigned variant = 0) const;
+    [[nodiscard]] unsigned ground() const;
     [[nodiscard]] Surface withGround(unsigned code) const;
     [[nodiscard]] Surface withWall(unsigned code) const;
     [[nodiscard]] bool passes(PassFlag flag) const;

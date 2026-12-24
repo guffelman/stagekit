@@ -137,11 +137,31 @@ std::string roomArchive(std::string_view stage, unsigned room) {
     return std::format("/res/Stage/{}/{}", stage, roomFile(room));
 }
 
-const Archive& GameData::archive(const std::string& path) {
+Archive& GameData::openArchive(const std::string& path) {
     if (const auto found = archives_.find(path); found != archives_.end()) {
         return found->second;
     }
     return archives_.emplace(path, disc_.archive(path)).first->second;
+}
+
+const Archive& GameData::archive(const std::string& path) { return openArchive(path); }
+
+const Bytes& GameData::originalFile(const std::string& path, const std::string& name) {
+    const auto found = originals_.find({path, name});
+    return found != originals_.end() ? found->second : archive(path).get(name);
+}
+
+void GameData::replaceFile(const std::string& path, const std::string& name, Bytes data) {
+    Archive& archive = openArchive(path);
+    originals_.try_emplace({path, name}, archive.get(name));
+    archive.replace(name, std::move(data));
+}
+
+void GameData::restoreFile(const std::string& path, const std::string& name) {
+    if (const auto found = originals_.find({path, name}); found != originals_.end()) {
+        openArchive(path).replace(name, std::move(found->second));
+        originals_.erase(found);
+    }
 }
 
 bool GameData::hasStage(std::string_view stage) const {
@@ -185,10 +205,14 @@ void GameData::findSiblingTextures(Model& model, const std::string& path, std::s
 
 Model GameData::model(const std::string& path, std::string_view name, std::string_view stage) {
     Model out = Model::read(archive(path).get(name));
-    const std::string source = stage.empty() ? stageName(path) : std::string(stage);
-    findSiblingTextures(out, path, source);
-    resolveTextures(out, source);
+    findTextures(out, path, stage);
     return out;
+}
+
+void GameData::findTextures(Model& model, const std::string& path, std::string_view stage) {
+    const std::string source = stage.empty() ? stageName(path) : std::string(stage);
+    findSiblingTextures(model, path, source);
+    resolveTextures(model, source);
 }
 
 Collision GameData::objectCollision(const std::string& path, std::string_view name) {

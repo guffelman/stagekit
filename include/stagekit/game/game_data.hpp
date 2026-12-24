@@ -51,10 +51,14 @@ public:
 
     [[nodiscard]] Disc& disc() { return disc_; }
     [[nodiscard]] const Archive& archive(const std::string& path);
+    [[nodiscard]] const Bytes& originalFile(const std::string& path, const std::string& name);
+    void replaceFile(const std::string& path, const std::string& name, Bytes data);
+    void restoreFile(const std::string& path, const std::string& name);
     [[nodiscard]] bool hasStage(std::string_view stage) const;
 
     [[nodiscard]] Model model(const std::string& archive, std::string_view name,
                               std::string_view stage = {});
+    void findTextures(Model& model, const std::string& archive, std::string_view stage = {});
     [[nodiscard]] Collision objectCollision(const std::string& archive, std::string_view name);
     [[nodiscard]] RoomAssets room(const std::string& stage, unsigned number);
     [[nodiscard]] Environment environment(const std::string& stage, unsigned room = 0,
@@ -63,12 +67,14 @@ public:
                             std::string_view material, std::string_view stage = {});
 
 private:
+    [[nodiscard]] Archive& openArchive(const std::string& path);
     [[nodiscard]] const SharedTextures& sharedTextures();
     void findSiblingTextures(Model& model, const std::string& path, std::string_view stage);
     void resolveTextures(Model& model, std::string_view stage);
 
     Disc disc_;
     std::map<std::string, Archive> archives_;
+    std::map<std::pair<std::string, std::string>, Bytes> originals_;
     std::optional<SharedTextures> sharedTextures_;
 };
 

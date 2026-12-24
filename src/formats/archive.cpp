@@ -107,7 +107,12 @@ struct CloseArchive {
 };
 using OpenArchive = std::unique_ptr<GCArc, CloseArchive>;
 
-std::string readRoot(const Reader& in) {
+struct Names {
+    std::string root;
+    std::vector<std::string> entries;
+};
+
+Names readNames(const Reader& in) {
     const std::size_t start = in.at<std::uint32_t>(8);
     const Reader info(in.slice(start, kInfoSize));
     if (start + in.at<std::uint32_t>(12) > in.size()) {
@@ -118,10 +123,12 @@ std::string readRoot(const Reader& in) {
     const std::size_t names = start + info.at<std::uint32_t>(20);
     const Reader nodes(in.slice(start + info.at<std::uint32_t>(4), nodeCount * kNodeSize));
     const Reader entries(in.slice(start + info.at<std::uint32_t>(12), entryCount * kEntrySize));
+    Names out{in.text(names + nodes.at<std::uint32_t>(4)), {}};
     for (std::size_t index = 0; index < entryCount; ++index) {
-        (void)in.text(names + (entries.at<std::uint32_t>(index * kEntrySize + 4) & kNameMask));
+        out.entries.push_back(
+            in.text(names + (entries.at<std::uint32_t>(index * kEntrySize + 4) & kNameMask)));
     }
-    return in.text(names + nodes.at<std::uint32_t>(4));
+    return out;
 }
 
 std::string parentFolder(std::string_view path, const std::string& root) {
@@ -141,7 +148,9 @@ Archive Archive::read(ByteView source) {
     if (!in.hasMagic("RARC")) {
         fail("not a RARC archive");
     }
-    Archive out(readRoot(in));
+    Names names = readNames(in);
+    Archive out(std::move(names.root));
+    out.entries_ = std::move(names.entries);
     const OpenArchive archive(gc_arc_open_mem(data.data(), data.size()));
     if (!archive) {
         fail("a damaged RARC archive");
@@ -162,6 +171,13 @@ Archive Archive::read(ByteView source) {
             yaz0::decompressIfNeeded(takeBytes(content, size));
     }
     return out;
+}
+
+const std::string& Archive::entryName(std::size_t index) const {
+    if (index >= entries_.size()) {
+        fail("archive {} has no entry {}", root_, index);
+    }
+    return entries_[index];
 }
 
 Bytes Archive::write() const {
@@ -192,6 +208,16 @@ void Archive::add(const std::string& folder, const std::string& name, Bytes data
         fail("{} is already in the archive", name);
     }
     folders_[folder].emplace(name, std::move(data));
+}
+
+void Archive::replace(std::string_view name, Bytes data) {
+    for (auto& [folder, files] : folders_) {
+        if (const auto found = files.find(name); found != files.end()) {
+            found->second = std::move(data);
+            return;
+        }
+    }
+    fail("{} is not in archive {}", name, root_);
 }
 
 const Bytes* Archive::find(std::string_view name) const {
