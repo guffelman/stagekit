@@ -1,0 +1,2 @@
+local Actors, ActorClass, Camera, Events, Hook, Json, Log, Mixin, Model, Native, Player, Save, World = require("Courage.Actors"), require("Courage.ActorClass"), require("Courage.Camera"), require("Petrichor.Events"), require("Augment.Hook"), require("Petrichor.Json"), require("Petrichor.Log"), require("Augment.Mixin"), require("Courage.Model"), require("Augment.Native"), require("Courage.Player"), require("Courage.Save"), require("Courage.World") return table.pack((function() @code@
+end)())

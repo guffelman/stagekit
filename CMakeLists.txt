@@ -20,23 +20,39 @@ add_library(stagekit STATIC
 )
 add_library(stagekit::stagekit ALIAS stagekit)
 embed_files(stagekit stagekit::embedded
+    kActorClasses    templates/actor_classes.luau
+    kActorList       templates/actor_list.luau
     kActors          templates/actors.txt
     kAppleLanguages  cmake/modules/apple_languages.cmake
     kBlenderWorker   templates/blender/worker.py
+    kCommand         templates/command.luau
+    kConsole         templates/console.luau
+    kEdits           templates/edits.luau
     kExportCharacter templates/blender/export_character.py
     kExportMotion    templates/blender/export_motion.py
     kExportScene     templates/blender/export_scene.py
+    kFreeze          templates/freeze.luau
     kImportMotion    templates/blender/import_motion.py
+    kLinkPopup       templates/link_popup.js
+    kLinkScript      templates/link.luau
     kLiveLink        templates/blender/live_link.py
+    kLooks           templates/looks.luau
     kMakeBlend       templates/blender/make_blend.py
     kManifestPatch   patches/augment_manifest.patch
+    kMemory          templates/memory.luau
+    kMenu            templates/menu.luau
     kModScript       templates/mod.luau
     kOptions         templates/options.json
     kPhotoScript     templates/photo.luau
+    kPlayer          templates/player.luau
+    kPlayerSpace     templates/player_space.luau
     kPreludeScript   templates/prelude.luau
     kProbeScript     templates/probe.luau
+    kReport          templates/report.luau
     kStarterProject  templates/starter_project.toml
     kStarterRoom     templates/starter_room.gltf
+    kTravel          templates/travel.luau
+    kWatch           templates/watch.luau
 )
 target_include_directories(stagekit PUBLIC include PRIVATE src)
 target_compile_features(stagekit PUBLIC cxx_std_20)
@@ -48,6 +64,7 @@ target_link_libraries(stagekit PRIVATE
     $<BUILD_INTERFACE:stagekit_stb>
     $<BUILD_INTERFACE:stagekit_miniaudio>
     siphon
+    $<$<BOOL:${WIN32}>:ws2_32>
 )
 target_compile_options(stagekit PRIVATE
     $<$<CXX_COMPILER_ID:MSVC>:/W4>
