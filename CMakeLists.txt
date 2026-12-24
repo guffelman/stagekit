@@ -45,6 +45,7 @@ target_link_libraries(stagekit PRIVATE
     $<BUILD_INTERFACE:nlohmann_json::nlohmann_json>
     $<BUILD_INTERFACE:tomlplusplus::tomlplusplus>
     $<BUILD_INTERFACE:stagekit_stb>
+    $<BUILD_INTERFACE:stagekit_miniaudio>
     siphon
 )
 target_compile_options(stagekit PRIVATE
