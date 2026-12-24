@@ -10,6 +10,21 @@ std::size_t arrayField(std::uint32_t attribute) {
     return 0x0C + slot * 4;
 }
 
+std::vector<Block> blocksOf(ByteView file) {
+    const Reader in(file);
+    if (!in.hasMagic("J3D2bmd3") && !in.hasMagic("J3D2bdl4")) {
+        fail("not a J3D version 3 model");
+    }
+    std::vector<Block> out(in.at<std::uint32_t>(0x0C));
+    std::size_t offset = kFileHeaderSize;
+    for (Block& block : out) {
+        const std::size_t size = in.at<std::uint32_t>(offset + 4);
+        block = {in.text(offset, 4), in.slice(offset, size)};
+        offset += size;
+    }
+    return out;
+}
+
 Writer beginBlock(std::string_view tag) {
     Writer block;
     block.putText(tag);

@@ -45,6 +45,10 @@ Surface Surface::withMaterial(unsigned material, unsigned variant) const {
 
 Surface Surface::withGround(unsigned code) const { return replace(*this, kGround, code); }
 
+unsigned Surface::ground() const {
+    return codes[kGround.word] >> kGround.shift & ((1U << kGround.bits) - 1);
+}
+
 Surface Surface::withWall(unsigned code) const { return replace(*this, kWall, code); }
 
 bool Surface::passes(PassFlag flag) const {

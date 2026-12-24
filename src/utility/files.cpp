@@ -1,5 +1,6 @@
 #include "stagekit/utility/files.hpp"
 
+#include <algorithm>
 #include <cstdlib>
 #include <fstream>
 #include <random>
@@ -42,6 +43,27 @@ std::string readText(const std::filesystem::path& path) {
 
 void writeText(const std::filesystem::path& path, std::string_view text) {
     writeFile(path, Bytes(text.begin(), text.end()));
+}
+
+void replaceFile(const std::filesystem::path& path, ByteView data) {
+    std::filesystem::path draft = path;
+    draft += ".new";
+    writeFile(draft, data);
+    std::filesystem::rename(draft, path);
+}
+
+void replaceText(const std::filesystem::path& path, std::string_view text) {
+    replaceFile(path, Bytes(text.begin(), text.end()));
+}
+
+std::filesystem::path safePath(const std::filesystem::path& folder,
+                               const std::filesystem::path& name) {
+    const bool cutShort = std::ranges::find(name.native(), '\0') != name.native().end();
+    if (name.empty() || cutShort || name.has_root_path() ||
+        std::ranges::find(name, "..") != name.end()) {
+        fail("\"{}\" is not a file inside {}", name.string(), folder.string());
+    }
+    return folder / name;
 }
 
 void replaceAll(std::string& text, std::string_view key, std::string_view value) {

@@ -19,9 +19,18 @@ FetchContent_Declare(stb
     GIT_TAG 21866938dc8288aec83f31bb02e655a0d3847cd7
     SYSTEM
 )
-FetchContent_MakeAvailable(nlohmann_json tomlplusplus stb)
+FetchContent_Declare(miniaudio
+    GIT_REPOSITORY https://github.com/mackron/miniaudio.git
+    GIT_TAG 0.11.22
+    GIT_SHALLOW ON
+    SOURCE_SUBDIR header-only
+    SYSTEM
+)
+FetchContent_MakeAvailable(nlohmann_json tomlplusplus stb miniaudio)
 add_library(stagekit_stb INTERFACE)
 target_include_directories(stagekit_stb SYSTEM INTERFACE "${stb_SOURCE_DIR}")
+add_library(stagekit_miniaudio INTERFACE)
+target_include_directories(stagekit_miniaudio SYSTEM INTERFACE "${miniaudio_SOURCE_DIR}")
 
 set(SIPHON_FETCH_CONFLUENCE ON CACHE BOOL "" FORCE)
 FetchContent_Declare(siphon

@@ -1,0 +1,12 @@
+{
+ "Courage.Actors.spawn": "name: string, x: number, y: number, z: number, angle?: number, room?: number, params?: number",
+ "Courage.Actors.spawn_id": "process: number or string, x: number, y: number, z: number, angle?: number, room?: number, params?: number, argument?: number",
+ "Courage.Actors.proc_id": "process: number or string",
+ "Courage.Save.grant_item": "item: number",
+ "Courage.Save.equip_clothes": "item: number",
+ "Courage.Save.equip_shield": "item: number",
+ "Courage.Save.set_event_bit": "flag: number",
+ "Courage.Save.clear_event_bit": "flag: number",
+ "Courage.Save.is_event_bit": "flag: number",
+ "Courage.Save.set_transform_level": "level: number"
+}

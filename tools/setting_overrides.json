@@ -1,0 +1,304 @@
+{
+  "d_a_alink": [
+    ["How Link arrives", "number", "params", 12, 5]
+  ],
+  "d_a_andsw2": [
+    ["Switches to watch", "number", "params", 0, 8],
+    ["Behaviour", "number", "params", 8, 8],
+    ["Turns on switch", "switch", "params", 16, 8],
+    ["First watched switch", "switch", "params", 24, 8],
+    ["Event", "event", "angleX", 0, 8],
+    ["Pattern to match", "number", "angleX", 8, 8],
+    ["Timer", "number", "angleZ", 0, 8]
+  ],
+  "d_a_bd": [
+    ["Behaviour", "number", "params", 0, 8],
+    ["Option 1", "number", "params", 8, 8],
+    ["Option 2", "number", "params", 16, 8],
+    ["Option 3", "number", "params", 24, 8]
+  ],
+  "d_a_door_knob00": [
+    ["Door model", "number", "params", 5, 3],
+    ["Light", "number", "params", 8, 3],
+    ["Message", "number", "angleX", 0, 16]
+  ],
+  "d_a_e_ba": [
+    ["Starts on", "choice", "params", 0, 8, [[0, "The ceiling"], [1, "The air"], [2, "Appears"], [255, "The ceiling"]]],
+    ["Chases within", "distance", "params", 8, 4],
+    ["Kind", "choice", "params", 12, 4, [[0, "Keese"], [1, "Fire keese"], [2, "Ice keese"], [15, "Keese"]]],
+    ["Path", "path", "params", 16, 8],
+    ["Stays gone once switch is on", "switch", "params", 24, 8]
+  ],
+  "d_a_e_bs": [
+    ["Behaviour", "number", "params", 0, 8],
+    ["Appears within", "distance", "params", 8, 8],
+    ["Stays gone once switch is on", "switch", "params", 16, 8]
+  ],
+  "d_a_e_db": [
+    ["Behaviour", "number", "params", 0, 8],
+    ["Stays gone once switch is on", "switch", "params", 24, 8]
+  ],
+  "d_a_e_dn": [
+    ["Behaviour", "number", "params", 0, 8],
+    ["Option 1", "number", "params", 8, 4],
+    ["Option 2", "number", "params", 12, 4],
+    ["Option 3", "number", "params", 16, 8],
+    ["Stays gone once switch is on", "switch", "params", 24, 8],
+    ["Sees Link within", "distance", "angleZ", 0, 8]
+  ],
+  "d_a_e_ge": [
+    ["Behaviour", "number", "params", 0, 8],
+    ["Stays gone once switch is on", "switch", "params", 8, 8],
+    ["Group", "number", "params", 16, 8]
+  ],
+  "d_a_e_gm": [
+    ["Behaviour", "number", "params", 0, 8],
+    ["Stays gone once switch is on", "switch", "params", 8, 8],
+    ["Moves within", "distance", "params", 16, 8]
+  ],
+  "d_a_e_hb": [
+    ["Behaviour", "number", "params", 0, 4],
+    ["Option 1", "number", "params", 4, 2],
+    ["Option 2", "number", "params", 6, 2],
+    ["Sees Link within", "distance", "params", 8, 8],
+    ["Option 3", "number", "params", 16, 8],
+    ["Stays gone once switch is on", "switch", "params", 24, 8]
+  ],
+  "d_a_e_hp": [
+    ["Behaviour", "number", "params", 0, 8],
+    ["Stays gone once switch is on", "switch", "params", 8, 8],
+    ["Moves within", "number", "params", 16, 8],
+    ["Option", "number", "params", 24, 8],
+    ["Only at night", "flag", "angleZ", 0, 1]
+  ],
+  "d_a_e_mm": [
+    ["Behaviour", "number", "params", 0, 8],
+    ["Stays gone once switch is on", "switch", "params", 8, 8]
+  ],
+  "d_a_e_nz": [
+    ["Behaviour", "number", "params", 0, 8],
+    ["Option 1", "number", "params", 8, 8],
+    ["Option 2", "number", "params", 24, 8]
+  ],
+  "d_a_e_oc": [
+    ["Behaviour", "number", "params", 0, 8],
+    ["Sees far", "choice", "params", 8, 8, [[1, "Yes"], [255, "No"]]],
+    ["Stays gone once switch is on", "switch", "params", 16, 8],
+    ["Option", "number", "params", 24, 8],
+    ["Moves within", "distance", "angleX", 0, 8],
+    ["Look", "choice", "angleX", 8, 8, [[0, "Bokoblin"], [1, "Second kind"], [255, "Bokoblin"]]]
+  ],
+  "d_a_e_rd": [
+    ["Behaviour", "number", "params", 0, 8],
+    ["Weapon", "number", "params", 8, 4],
+    ["Second behaviour", "number", "params", 12, 4],
+    ["Scene", "number", "params", 16, 8],
+    ["Stays gone once switch is on", "switch", "params", 24, 8],
+    ["Sees Link within", "distance", "angleZ", 0, 8],
+    ["Wakes with switch", "switch", "angleZ", 8, 8],
+    ["Path", "path", "angleX", 0, 8]
+  ],
+  "d_a_e_s1": [
+    ["Drops from the roof", "number", "params", 0, 4],
+    ["Group", "number", "params", 4, 4],
+    ["Option", "number", "params", 8, 8],
+    ["Path", "path", "params", 16, 8],
+    ["Switch", "switch", "params", 24, 8]
+  ],
+  "d_a_e_sm2": [
+    ["Behaviour", "number", "params", 0, 4],
+    ["Colour", "choice", "params", 4, 4, [[0, "Green"], [1, "Red"], [2, "Blue"], [3, "Yellow"], [4, "Purple"], [5, "Rare"], [6, "Black"], [7, "Red, blue or rare"], [15, "Green"]]],
+    ["Size", "choice", "params", 8, 8, [[0, "Smallest"], [1, "Small"], [2, "Medium"], [3, "Large"], [255, "Smallest"]]],
+    ["Option", "number", "params", 16, 8],
+    ["Stays gone once switch is on", "switch", "params", 24, 8]
+  ],
+  "d_a_e_yd": [
+    ["Behaviour", "number", "params", 0, 4],
+    ["Option 1", "number", "params", 4, 2],
+    ["Option 2", "number", "params", 6, 2],
+    ["Sees Link within", "distance", "params", 8, 8],
+    ["Option 3", "number", "params", 16, 8],
+    ["Option 4", "number", "params", 24, 8]
+  ],
+  "d_a_ep": [
+    ["Lit at start", "number", "params", 0, 4],
+    ["Option 1", "number", "params", 8, 8],
+    ["Option 2", "number", "params", 16, 8],
+    ["Option 3", "number", "params", 24, 8]
+  ],
+  "d_a_grass": [
+    ["Drops", "item", "params", 16, 8],
+    ["Collected flag", "taken", "params", 8, 8],
+    ["Pattern", "number", "params", 0, 4],
+    ["Kind", "number", "params", 4, 2]
+  ],
+  "d_a_kytag00": [
+    ["Option 1", "number", "params", 0, 8],
+    ["Option 2", "number", "params", 8, 8],
+    ["Option 3", "number", "params", 16, 8],
+    ["Option 4", "number", "params", 24, 8]
+  ],
+  "d_a_kytag00": [
+    ["Weather", "choice", "params", 8, 8, [[1, "Rain"], [5, "Thunderstorm"], [4, "Thunder without rain"], [6, "Thunderstorm with mist"], [2, "Snow"], [16, "Blizzard"], [7, "Mist"], [3, "Floating seeds"], [255, "No rain or snow"]]],
+    ["Light under it", "choice", "params", 0, 8, [[255, "Unchanged"], [1, "Dark clouds"]]],
+    ["Fades out over", "distance", "params", 16, 8],
+    ["Fades out above over", "distance", "params", 24, 8],
+    ["Stops when this is on", "switch", "angleX", 0, 8],
+    ["Starts when this is on", "switch", "angleX", 8, 8]
+  ],
+  "d_a_kytag14": [
+    ["Save point", "number", "params", 0, 8],
+    ["Room", "number", "params", 8, 8]
+  ],
+  "d_a_kytag16": [
+    ["Switch", "switch", "params", 0, 8],
+    ["Red", "number", "params", 8, 8],
+    ["Green", "number", "params", 16, 8],
+    ["Blue", "number", "params", 24, 8]
+  ],
+  "d_a_mg_fish": [
+    ["Kind of fish", "number", "params", 0, 8],
+    ["Size", "number", "params", 8, 8],
+    ["Stays gone once switch is on", "switch", "params", 24, 8]
+  ],
+  "d_a_ni": [
+    ["Behaviour", "number", "params", 0, 8],
+    ["Colour", "choice", "params", 8, 8, [[0, "White"], [1, "Black"], [2, "Brown"], [3, "Gold"], [255, "White, black or brown"]]],
+    ["Message", "number", "angleX", 0, 16]
+  ],
+  "d_a_npc_ne": [
+    ["Behaviour", "number", "params", 0, 8],
+    ["Fur", "number", "params", 8, 4],
+    ["Size", "number", "params", 12, 4],
+    ["Path", "path", "params", 16, 8],
+    ["Option", "number", "params", 24, 8]
+  ],
+  "d_a_obj_carry": [
+    ["Drops", "item", "angleX", 0, 8],
+    ["Collected flag", "taken", "angleX", 8, 8],
+    ["Switch", "switch", "params", 6, 8],
+    ["Second switch", "switch", "params", 14, 8],
+    ["Room", "number", "params", 0, 6]
+  ],
+  "d_a_obj_digplace": [
+    ["Stays gone once switch is on", "switch", "params", 0, 8],
+    ["Kind", "number", "params", 8, 4],
+    ["Exit number", "number", "params", 12, 8],
+    ["Path", "path", "params", 20, 8]
+  ],
+  "d_a_obj_gb": [
+    ["Behaviour", "number", "params", 0, 8],
+    ["Width", "number", "params", 8, 8],
+    ["Height", "number", "params", 16, 8],
+    ["Opacity", "number", "params", 24, 8],
+    ["Switch", "switch", "angleX", 0, 8],
+    ["Second switch", "switch", "angleX", 8, 8]
+  ],
+  "d_a_obj_item": [
+    ["Item", "item", "params", 0, 8],
+    ["Collected flag", "taken", "params", 8, 8],
+    ["Switch", "switch", "params", 16, 8],
+    ["Kind", "number", "params", 24, 4],
+    ["Under water", "number", "params", 28, 4]
+  ],
+  "d_a_obj_pumpkin": [
+    ["Drops from table", "number", "params", 0, 8],
+    ["Kind of pumpkin", "number", "params", 8, 8],
+    ["Kind", "number", "params", 28, 4]
+  ],
+  "d_a_scene_exit": [
+    ["Opens with", "number", "params", 8, 8],
+    ["Path", "path", "params", 16, 8],
+    ["Switch", "switch", "params", 24, 8],
+    ["Needs this story flag", "story", "angleX", 0, 12],
+    ["Stops after this story flag", "story", "angleZ", 0, 12]
+  ],
+  "d_a_suspend": [
+    ["Switch", "switch", "params", 0, 8],
+    ["Option 1", "flag", "params", 8, 1],
+    ["Option 2", "flag", "params", 9, 1],
+    ["Room", "number", "params", 10, 8],
+    ["Size step", "number", "params", 30, 2]
+  ],
+  "d_a_swc00": [
+    ["Turns on switch", "switch", "params", 0, 8],
+    ["Needs switch", "switch", "params", 8, 8],
+    ["Shape", "number", "params", 18, 2],
+    ["Size step", "number", "params", 20, 4],
+    ["Event", "event", "params", 24, 8],
+    ["Works for", "choice", "angleX", 0, 8, [[0, "Anyone"], [1, "Link on a horse"], [3, "Human Link on foot"], [4, "Link holding a lit lantern"], [255, "Anyone"]]],
+    ["Behaviour", "number", "angleX", 8, 4]
+  ],
+  "d_a_tag_camera": [
+    ["Camera", "number", "params", 24, 8],
+    ["Works when Link", "choice", "params", 16, 8, [[0, "Rides a horse"], [1, "Swims"], [2, "Paddles a canoe"], [3, "Does anything"], [4, "Jumps on horseback"], [5, "Climbs"], [6, "Wears iron boots"], [7, "Is a wolf"], [8, "Pulls a chain"], [9, "Rides the spinner"], [10, "Slides down a slope"], [11, "Floats on water"], [12, "Rides a spinner rail"], [13, "Glides"], [14, "Hangs from the clawshot"], [15, "Walks a rope"], [16, "Uses the dominion rod"], [17, "Hangs on a wall by clawshot"], [18, "Is carried"], [19, "Rides a wild boar or goat"], [20, "Is under water"], [21, "Holds on to an eel"], [255, "Does anything"]]],
+    ["Switch", "switch", "params", 8, 8],
+    ["Works while the switch is", "choice", "params", 0, 4, [[0, "Off"], [1, "On"], [15, "On"]]],
+    ["Priority", "number", "params", 4, 4],
+    ["Path", "path", "angleZ", 0, 8],
+    ["Whole room", "flag", "angleZ", 9, 1]
+  ],
+  "d_a_tag_mhint": [
+    ["Needs this story flag", "story", "params", 0, 10],
+    ["Stops after this story flag", "story", "params", 10, 10],
+    ["Frames to wait", "number", "params", 20, 9],
+    ["Switch", "switch", "angleX", 8, 8],
+    ["Ten times larger", "flag", "params", 30, 1]
+  ],
+  "d_a_tag_stream": [
+    ["Strength", "number", "params", 0, 8],
+    ["Priority", "number", "params", 8, 8],
+    ["Option", "number", "params", 16, 8],
+    ["Stops", "flag", "params", 24, 1]
+  ],
+  "d_a_tbox": [
+    ["Contains", "item", "angleZ", 8, 8],
+    ["Chest number", "chest", "params", 6, 6],
+    ["Appears with switch", "switch", "params", 12, 8],
+    ["Size", "choice", "params", 20, 4, [[0, "Small"], [1, "Large"], [2, "Boss key chest"]]],
+    ["Kind", "number", "params", 0, 6],
+    ["Event", "event", "params", 24, 8],
+    ["Path", "path", "angleZ", 0, 8]
+  ],
+  "d_a_obj_tgake": [
+    ["Needs this story flag", "story", "params", 0, 10],
+    ["Stops after this story flag", "story", "params", 10, 10],
+    ["Type", "number", "params", 20, 8]
+  ],
+  "d_a_obj_tmoon": [
+    ["Needs this story flag", "story", "params", 0, 10],
+    ["Stops after this story flag", "story", "params", 10, 10]
+  ],
+  "d_a_obj_ganonwall": [
+    ["Needs this story flag", "story", "params", 0, 10],
+    ["Stops after this story flag", "story", "params", 10, 10]
+  ],
+  "d_a_tag_msg": [
+    ["Needs this story flag", "story", "params", 0, 12],
+    ["Stops after this story flag", "story", "params", 12, 12],
+    ["Needs this switch", "switch", "angleX", 0, 8],
+    ["Stops after this switch", "switch", "angleX", 8, 8],
+    ["Message", "number", "angleZ", 0, 16]
+  ],
+  "d_a_tag_hjump": [
+    ["Needs this story flag", "story", "params", 8, 12],
+    ["Stops after this story flag", "story", "params", 20, 12],
+    ["Type", "number", "params", 4, 4]
+  ],
+  "d_a_tag_event": [
+    ["Needs this story flag", "story", "angleZ", 0, 16],
+    ["Stops after this story flag", "story", "angleX", 0, 15],
+    ["Event", "event", "params", 24, 8]
+  ],
+  "d_a_tag_evtarea": [
+    ["Needs this story flag", "story", "params", 0, 12],
+    ["Stops after this story flag", "story", "params", 12, 12]
+  ],
+  "d_a_tag_evtmsg": [
+    ["Paused by this story flag", "story", "params", 0, 12],
+    ["Stops after this story flag", "story", "params", 12, 12]
+  ],
+  "d_a_tag_allmato": [
+    ["Stops after this story flag", "story", "params", 12, 12]
+  ]
+}

@@ -36,9 +36,11 @@ private:
 
 class Room {
 public:
-    explicit Room(unsigned id) : id_(id) {}
+    explicit Room(unsigned id) : Room(id, id) {}
+    Room(unsigned id, unsigned home) : id_(id), home_(home) {}
 
     [[nodiscard]] unsigned id() const { return id_; }
+    [[nodiscard]] unsigned home() const { return home_; }
 
     void addModel(const Model& model, const Placement& placement = {}, unsigned slot = 0) {
         addModelAt(model, placement.matrix(), slot);
@@ -68,6 +70,7 @@ public:
 
 private:
     unsigned id_;
+    unsigned home_;
     std::array<ModelBatch, kModelSlots> models_;
     std::map<std::string, Bytes> animations_;
     Collision collision_;

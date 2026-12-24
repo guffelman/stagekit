@@ -1,14 +1,22 @@
 #pragma once
 
 #include <filesystem>
+#include <span>
 #include <string>
+#include <vector>
+
+#include "stagekit/export/character.hpp"
 
 namespace stagekit {
 
 [[nodiscard]] std::string blenderProgram();
+[[nodiscard]] std::vector<std::string> liveBlender(const std::filesystem::path& blend);
+[[nodiscard]] std::filesystem::path newestVersion(const std::filesystem::path& file);
 void exportBlend(const std::filesystem::path& blend, const std::filesystem::path& target);
+void exportCharacter(const std::filesystem::path& blend, const std::filesystem::path& target);
 void exportMotion(const std::filesystem::path& blend, const std::filesystem::path& target);
 void importMotion(const std::filesystem::path& source, const std::filesystem::path& target);
-void makeBlend(const std::filesystem::path& character, const std::filesystem::path& target);
+void makeBlend(const std::filesystem::path& target, const Character& character,
+               std::span<const Clip> clips);
 
 }  // namespace stagekit

@@ -15,11 +15,51 @@ include(cmake/modules/embed.cmake)
 file(GLOB_RECURSE _sources CONFIGURE_DEPENDS src/*.cpp)
 list(FILTER _sources EXCLUDE REGEX "/src/(cli|play)/|/process_[a-z]+\\.cpp$")
 add_library(stagekit STATIC
-    "${_embedded_source}"
     ${_sources}
     src/utility/process_$<IF:$<BOOL:${WIN32}>,windows,posix>.cpp
 )
 add_library(stagekit::stagekit ALIAS stagekit)
+embed_files(stagekit stagekit::embedded
+    kActorClasses    templates/actor_classes.luau
+    kActorList       templates/actor_list.luau
+    kActorScript     templates/courage_reborn/actor.luau
+    kActors          templates/actors.txt
+    kAppleLanguages  cmake/modules/apple_languages.cmake
+    kBlenderWorker   templates/blender/worker.py
+    kCommand         templates/command.luau
+    kConsole         templates/console.luau
+    kEdits           templates/edits.luau
+    kExportCharacter templates/blender/export_character.py
+    kExportMotion    templates/blender/export_motion.py
+    kExportScene     templates/blender/export_scene.py
+    kFreeze          templates/freeze.luau
+    kImportMotion    templates/blender/import_motion.py
+    kLinkPopup       templates/link_popup.js
+    kLinkScript      templates/link.luau
+    kLiveLink        templates/blender/live_link.py
+    kLooks           templates/looks.luau
+    kMakeBlend       templates/blender/make_blend.py
+    kManifestPatch   patches/augment_manifest.patch
+    kMemory          templates/memory.luau
+    kMenu            templates/menu.luau
+    kModScript       templates/mod.luau
+    kModules         templates/courage_reborn/modules.luau
+    kOptions         templates/options.json
+    kPhotoScript     templates/photo.luau
+    kPixelShader     templates/courage_reborn/pixel.metal
+    kPlayer          templates/player.luau
+    kPlayerSpace     templates/player_space.luau
+    kPreludeScript   templates/prelude.luau
+    kProbeScript     templates/probe.luau
+    kReport          templates/report.luau
+    kScripts         templates/courage_reborn/scripts.luau
+    kStageScript     templates/courage_reborn/stage.luau
+    kStarterProject  templates/starter_project.toml
+    kStarterRoom     templates/starter_room.gltf
+    kTravel          templates/travel.luau
+    kVertexShader    templates/courage_reborn/vertex.metal
+    kWatch           templates/watch.luau
+)
 target_include_directories(stagekit PUBLIC include PRIVATE src)
 target_compile_features(stagekit PUBLIC cxx_std_20)
 target_compile_definitions(stagekit PRIVATE STAGEKIT_DEFAULT_CACHE="${STAGEKIT_CACHE}")
@@ -28,7 +68,9 @@ target_link_libraries(stagekit PRIVATE
     $<BUILD_INTERFACE:nlohmann_json::nlohmann_json>
     $<BUILD_INTERFACE:tomlplusplus::tomlplusplus>
     $<BUILD_INTERFACE:stagekit_stb>
+    $<BUILD_INTERFACE:stagekit_miniaudio>
     siphon
+    $<$<BOOL:${WIN32}>:ws2_32>
 )
 target_compile_options(stagekit PRIVATE
     $<$<CXX_COMPILER_ID:MSVC>:/W4>
@@ -61,7 +103,7 @@ if(APPLE)
         src/play/trips.cpp
         src/play/window_macos.cpp
     )
-    target_include_directories(stagekit_play PUBLIC src)
+    target_include_directories(stagekit_play PUBLIC src PRIVATE "${PROJECT_BINARY_DIR}/embedded")
     target_link_libraries(stagekit_play
         PUBLIC stagekit::stagekit
         PRIVATE nlohmann_json::nlohmann_json "-framework ApplicationServices"

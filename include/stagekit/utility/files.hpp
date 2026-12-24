@@ -11,6 +11,10 @@ namespace stagekit {
 [[nodiscard]] std::string readText(const std::filesystem::path& path);
 void writeFile(const std::filesystem::path& path, ByteView data);
 void writeText(const std::filesystem::path& path, std::string_view text);
+void replaceFile(const std::filesystem::path& path, ByteView data);
+void replaceText(const std::filesystem::path& path, std::string_view text);
+[[nodiscard]] std::filesystem::path safePath(const std::filesystem::path& folder,
+                                             const std::filesystem::path& name);
 void replaceAll(std::string& text, std::string_view key, std::string_view value);
 
 [[nodiscard]] std::filesystem::path cacheFolder();

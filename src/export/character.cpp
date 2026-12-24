@@ -32,6 +32,23 @@ std::array<float, 3> toArray(const Vec3& v) { return {v.x, v.y, v.z}; }
 
 std::array<float, 3> toMeters(const Vec3& position) { return toArray(position * kMetersPerUnit); }
 
+std::array<float, 4> toLinear(const Color& color) {
+    std::array<float, 4> out{};
+    for (std::size_t channel = 0; channel < 3; ++channel) {
+        const float value = static_cast<float>(color[channel]) / 255;
+        out[channel] =
+            value <= 0.04045F ? value / 12.92F : std::pow((value + 0.055F) / 1.055F, 2.4F);
+    }
+    out[3] = static_cast<float>(color[3]) / 255;
+    return out;
+}
+
+// The game winds its faces the other way round from glTF.
+std::size_t cornerFor(std::size_t corner) {
+    constexpr std::array<std::size_t, 3> kTurned{0, 2, 1};
+    return corner / 3 * 3 + kTurned[corner % 3];
+}
+
 void append(std::vector<float>& out, std::span<const float> values) {
     out.insert(out.end(), values.begin(), values.end());
 }
@@ -142,7 +159,7 @@ private:
         std::vector<std::size_t> out;
         for (const Material& material : part.materials) {
             Json shading{{"metallicFactor", 0}, {"roughnessFactor", 1}};
-            if (const auto slot = material.textures[0]; slot && textures.at(*slot)) {
+            if (const auto slot = material.baseTexture(); slot && textures.at(*slot)) {
                 shading["baseColorTexture"] = {{"index", *textures[*slot]}};
             }
             out.push_back(file_.add("materials", {{"name", material.name},
@@ -158,9 +175,12 @@ private:
         std::vector<float> positions;
         std::vector<float> normals;
         std::vector<float> uvs;
+        std::vector<float> secondUvs;
+        std::vector<float> colors;
         std::vector<float> weights;
         std::vector<std::uint16_t> joints;
-        for (std::size_t index = 0; index < mesh.vertices.size(); ++index) {
+        for (std::size_t corner = 0; corner < mesh.vertices.size(); ++corner) {
+            const std::size_t index = cornerFor(corner);
             const Vertex& vertex = mesh.vertices[index];
             const std::size_t matrix =
                 index < mesh.matrixIndices.size() ? mesh.matrixIndices[index] : 0;
@@ -168,6 +188,8 @@ private:
             append(positions, toMeters(place.point(vertex.position)));
             append(normals, toArray(normalized(place.direction(vertex.normal))));
             append(uvs, std::array{vertex.uvs[0].u, vertex.uvs[0].v});
+            append(secondUvs, std::array{vertex.uvs[1].u, vertex.uvs[1].v});
+            append(colors, toLinear(vertex.colors[0]));
             std::vector<Weight> influences{{joint.value_or(0), 1}};
             if (!joint && matrix < part.skeleton.drawList.size()) {
                 influences = part.skeleton.drawList[matrix].weights;
@@ -180,6 +202,12 @@ private:
                         {"WEIGHTS_0", file_.addFloats(weights, 4, Target::Vertices)}};
         if (mesh.hasNormals) {
             attributes["NORMAL"] = file_.addFloats(normals, 3, Target::Vertices);
+        }
+        if (mesh.hasUvs[1]) {
+            attributes["TEXCOORD_1"] = file_.addFloats(secondUvs, 2, Target::Vertices);
+        }
+        if (mesh.hasColors[0]) {
+            attributes["COLOR_0"] = file_.addFloats(colors, 4, Target::Vertices);
         }
         return {{"attributes", attributes}, {"material", material}};
     }

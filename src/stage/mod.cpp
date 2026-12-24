@@ -60,14 +60,14 @@ std::string modJson(const ModInfo& mod) {
   "type": "luau",
   "entry": "main.luau",
   "version": {},
-  "hostVersion": "0.3.0",
-  "engineVersion": "1.0.0",
+  "hostVersion": "{}",
+  "engineVersion": "{}",
   "author": {},
   "desc": {}
 }}
 )",
-                       jsonText(mod.id), jsonText(mod.name), jsonText(mod.version),
-                       jsonText(mod.author), jsonText(mod.description));
+                       jsonText(mod.id), jsonText(mod.name), jsonText(mod.version), kHostVersion,
+                       kEngineVersion, jsonText(mod.author), jsonText(mod.description));
 }
 
 void writeMod(const ModInfo& mod, const Stage& stage, const std::filesystem::path& folder) {

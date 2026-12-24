@@ -8,10 +8,7 @@
 namespace stagekit {
 namespace {
 
-constexpr std::size_t kStageCount = 16;
-constexpr std::uint8_t kKonstColor0 = 0x0C;
 constexpr std::uint8_t kKonstAlpha0 = 0x1C;
-constexpr std::uint8_t kCullNone = 0;
 constexpr std::uint8_t kOpaque = 1;
 constexpr std::uint8_t kAlphaTest = 2;
 constexpr std::uint8_t kTranslucent = 4;
@@ -45,6 +42,22 @@ Bytes nbtScale() {
     return out.take();
 }
 
+void setLighting(Material& out, Lighting lighting) {
+    const bool lit = lighting == Lighting::World;
+    const std::uint8_t enabled = lit ? 1 : 0;
+    const std::uint8_t lights = lit ? 0xFE : 0;
+    out.values[field::kColorChan] = {enabled, 1, lights, 2, 1, 0, 0xFF, 0xFF};
+    out.values[field::kColorChan + 2] = {0, 1, 0, 2, 1, 0, 0xFF, 0xFF};
+    out.values[field::kColorChan + 4] = {0, 0, 0, 2, 1, 0, 0xFF, 0xFF};
+    out.values[field::kColorChan + 6] = {0, 0, 0, 2, 1, 0, 0xFF, 0xFF};
+    for (std::size_t slot = 0; slot < 4; slot += 2) {
+        out.values[field::kMatColor + slot] = {0xFF, 0xFF, 0xFF, 0xFF};
+        out.values[field::kAmbColor + slot] = {0x43, 0x43, 0x43, 0};
+    }
+}
+
+}  // namespace
+
 void setAlphaMode(Material& out, AlphaMode mode) {
     switch (mode) {
         case AlphaMode::Opaque:
@@ -71,29 +84,15 @@ void setAlphaMode(Material& out, AlphaMode mode) {
     }
 }
 
-void setLighting(Material& out, Lighting lighting) {
-    const bool lit = lighting == Lighting::World;
-    const std::uint8_t enabled = lit ? 1 : 0;
-    const std::uint8_t lights = lit ? 0xFE : 0;
-    out.values[field::kColorChan] = {enabled, 1, lights, 2, 1, 0, 0xFF, 0xFF};
-    out.values[field::kColorChan + 2] = {0, 1, 0, 2, 1, 0, 0xFF, 0xFF};
-    out.values[field::kColorChan + 4] = {0, 0, 0, 2, 1, 0, 0xFF, 0xFF};
-    out.values[field::kColorChan + 6] = {0, 0, 0, 2, 1, 0, 0xFF, 0xFF};
-    for (std::size_t slot = 0; slot < 4; slot += 2) {
-        out.values[field::kMatColor + slot] = {0xFF, 0xFF, 0xFF, 0xFF};
-        out.values[field::kAmbColor + slot] = {0x43, 0x43, 0x43, 0};
-    }
-}
-
-}  // namespace
-
 Material plainMaterial(std::string name, const MaterialStyle& style) {
     Material out;
     out.name = std::move(name);
     out.record.fill(0xFF);
-    std::fill_n(out.record.begin() + field::kTevKColorSel, kStageCount, kKonstColor0);
-    std::fill_n(out.record.begin() + field::kTevKAlphaSel, kStageCount, kKonstAlpha0);
-    out.values[field::kCullMode] = {0, 0, 0, style.doubleSided ? kCullNone : field::kCullBack};
+    std::fill_n(out.record.begin() + field::kTevKColorSel, field::kMostTevStages,
+                field::kFirstConstantColor);
+    std::fill_n(out.record.begin() + field::kTevKAlphaSel, field::kMostTevStages, kKonstAlpha0);
+    out.values[field::kCullMode] = {0, 0, 0,
+                                    style.doubleSided ? field::kCullNone : field::kCullBack};
     out.values[field::kColorChanNum] = {1};
     out.values[field::kTexGenNum] = {1};
     out.values[field::kTevStageNum] = {1};

@@ -1,9 +1,9 @@
+#include <algorithm>
+
 #include "formats/model_blocks.hpp"
 
 namespace stagekit::model {
 namespace {
-
-constexpr std::size_t kJointSize = 0x40;
 
 std::vector<Joint> readJoints(const Reader& block) {
     const std::vector<std::string> names = readNames(block, block.at<std::uint32_t>(0x14));
@@ -11,9 +11,11 @@ std::vector<Joint> readJoints(const Reader& block) {
     const std::size_t ids = block.at<std::uint32_t>(0x10);
     std::vector<Joint> out(block.at<std::uint16_t>(kCountAt));
     for (std::size_t index = 0; index < out.size(); ++index) {
-        const std::size_t at = records + block.at<std::uint16_t>(ids + index * 2) * kJointSize;
+        const std::size_t at =
+            records + block.at<std::uint16_t>(ids + index * 2) * kJointRecordSize;
         Joint& joint = out[index];
         joint.name = index < names.size() ? names[index] : std::string();
+        std::ranges::copy(block.slice(at, kJointRecordSize), joint.record.begin());
         joint.rest.scale = block.vec3(at + 0x04);
         joint.rest.position = block.vec3(at + 0x18);
         for (std::size_t axis = 0; axis < 3; ++axis) {

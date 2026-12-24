@@ -7,6 +7,7 @@ namespace stagekit::records {
 inline constexpr std::size_t kPaletteSize = 0x34;
 inline constexpr std::size_t kSkySize = 0x15;
 inline constexpr std::size_t kScheduleSize = 12;
+inline constexpr std::uint8_t kSkyShown = 8;
 
 namespace palette {
 
@@ -20,16 +21,19 @@ inline constexpr std::size_t kFogEnd = 0x28;
 inline constexpr std::size_t kSky = 0x2C;
 inline constexpr std::size_t kGroundLight = 0x2D;
 inline constexpr std::size_t kCloudShadow = 0x2E;
+inline constexpr std::size_t kShadeAlpha = 0x30;
 
 }  // namespace palette
 
 namespace sky {
 
 inline constexpr std::size_t kDome = 0x00;
+inline constexpr std::size_t kCloudTop = 0x03;
 inline constexpr std::size_t kClouds = 0x06;
 inline constexpr std::size_t kCloudShade = 0x09;
 inline constexpr std::size_t kCloudCover = 0x0C;
 inline constexpr std::size_t kHorizon = 0x0D;
+inline constexpr std::size_t kInnerHorizon = 0x11;
 
 }  // namespace sky
 

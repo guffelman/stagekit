@@ -15,22 +15,6 @@ constexpr float kGimbalLock = 0.9999F;
 
 float degrees(float radians) { return radians * 180 / std::numbers::pi_v<float>; }
 
-Matrix localMatrix(const Json& node) {
-    if (node.contains("matrix")) {
-        const auto in = node["matrix"].get<std::array<float, 16>>();
-        return Matrix({in[0], in[1], in[2]}, {in[4], in[5], in[6]}, {in[8], in[9], in[10]},
-                      {in[12], in[13], in[14]});
-    }
-    const auto origin = node.value("translation", std::array<float, 3>{0, 0, 0});
-    const auto scale = node.value("scale", std::array<float, 3>{1, 1, 1});
-    const auto [x, y, z, w] = node.value("rotation", std::array<float, 4>{0, 0, 0, 1});
-    return Matrix(
-        Vec3{1 - 2 * (y * y + z * z), 2 * (x * y + w * z), 2 * (x * z - w * y)} * scale[0],
-        Vec3{2 * (x * y - w * z), 1 - 2 * (x * x + z * z), 2 * (y * z + w * x)} * scale[1],
-        Vec3{2 * (x * z + w * y), 2 * (y * z - w * x), 1 - 2 * (x * x + y * y)} * scale[2],
-        {origin[0], origin[1], origin[2]});
-}
-
 Vec3 eulerAngles(const Matrix& matrix) {
     const Vec3 x = normalized(matrix.column(0));
     const Vec3 y = normalized(matrix.column(1));
@@ -40,14 +24,6 @@ Vec3 eulerAngles(const Matrix& matrix) {
         return {degrees(pitch), degrees(std::atan2(-x.z, x.x)), 0};
     }
     return {degrees(pitch), degrees(std::atan2(z.x, z.z)), degrees(std::atan2(x.y, y.y))};
-}
-
-std::string stripCopySuffix(std::string name) {
-    if (name.size() > 4 && name[name.size() - 4] == '.' &&
-        name.find_first_not_of("0123456789", name.size() - 3) == std::string::npos) {
-        name.resize(name.size() - 4);
-    }
-    return name;
 }
 
 template <typename T>
@@ -177,6 +153,30 @@ private:
 };
 
 }  // namespace
+
+Matrix localMatrix(const Json& node) {
+    if (node.contains("matrix")) {
+        const auto in = node["matrix"].get<std::array<float, 16>>();
+        return Matrix({in[0], in[1], in[2]}, {in[4], in[5], in[6]}, {in[8], in[9], in[10]},
+                      {in[12], in[13], in[14]});
+    }
+    const auto origin = node.value("translation", std::array<float, 3>{0, 0, 0});
+    const auto scale = node.value("scale", std::array<float, 3>{1, 1, 1});
+    const auto [x, y, z, w] = node.value("rotation", std::array<float, 4>{0, 0, 0, 1});
+    return Matrix(
+        Vec3{1 - 2 * (y * y + z * z), 2 * (x * y + w * z), 2 * (x * z - w * y)} * scale[0],
+        Vec3{2 * (x * y - w * z), 1 - 2 * (x * x + z * z), 2 * (y * z + w * x)} * scale[1],
+        Vec3{2 * (x * z + w * y), 2 * (y * z - w * x), 1 - 2 * (x * x + y * y)} * scale[2],
+        {origin[0], origin[1], origin[2]});
+}
+
+std::string stripCopySuffix(std::string name) {
+    if (name.size() > 4 && name[name.size() - 4] == '.' &&
+        name.find_first_not_of("0123456789", name.size() - 3) == std::string::npos) {
+        name.resize(name.size() - 4);
+    }
+    return name;
+}
 
 Scene readNodes(const GltfFile& file, Lighting lighting) {
     return NodeReader(file, lighting).read();

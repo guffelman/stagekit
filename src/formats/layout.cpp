@@ -6,14 +6,44 @@
 namespace stagekit {
 namespace {
 
-constexpr std::size_t kNodeSize = 12;
 constexpr std::size_t kStageNameSize = 8;
 constexpr unsigned kHourBit = 0x10;
 constexpr float kScaleStep = 0.1F;
-constexpr std::string_view kRoomTag = "RTBL";
 
-Bytes roomTable(const std::vector<RoomEntry>& rooms, std::size_t base) {
-    const std::size_t records = base + rooms.size() * 4;
+}  // namespace
+
+std::vector<LayoutNode> readNodes(ByteView layout) {
+    const Reader in(layout);
+    std::vector<LayoutNode> out;
+    for (std::size_t index = 0; index < in.at<std::uint32_t>(0); ++index) {
+        const std::size_t at = 4 + index * kLayoutNodeSize;
+        out.push_back(
+            {at, in.text(at, 4), in.at<std::uint32_t>(at + 4), in.at<std::uint32_t>(at + 8)});
+    }
+    return out;
+}
+
+std::vector<RoomEntry> readRooms(ByteView layout) {
+    const Reader in(layout);
+    std::vector<RoomEntry> out;
+    for (const LayoutNode& node : readNodes(layout)) {
+        if (node.tag != kRoomTag) {
+            continue;
+        }
+        for (std::size_t room = 0; room < node.count; ++room) {
+            const auto entry = in.at<std::uint32_t>(node.offset + room * 4);
+            const ByteView loads =
+                in.slice(in.at<std::uint32_t>(entry + 4), in.at<std::uint8_t>(entry));
+            out.push_back({{loads.begin(), loads.end()},
+                           in.at<std::uint8_t>(entry + 1),
+                           in.at<std::uint8_t>(entry + 2)});
+        }
+    }
+    return out;
+}
+
+Bytes writeRooms(const std::vector<RoomEntry>& rooms, std::size_t start) {
+    const std::size_t records = start + rooms.size() * 4;
     const std::size_t loads = records + rooms.size() * 8;
     Writer pointers, entries, lists;
     for (const RoomEntry& room : rooms) {
@@ -30,30 +60,26 @@ Bytes roomTable(const std::vector<RoomEntry>& rooms, std::size_t base) {
     return pointers.take();
 }
 
-}  // namespace
-
 Layout Layout::read(ByteView data) {
     const Reader in(data);
-    const std::size_t count = in.at<std::uint32_t>(0);
+    const std::vector<LayoutNode> nodes = readNodes(data);
     std::set<std::size_t> offsets{data.size()};
-    for (std::size_t index = 0; index < count; ++index) {
-        offsets.insert(in.at<std::uint32_t>(4 + index * kNodeSize + 8));
+    for (const LayoutNode& node : nodes) {
+        offsets.insert(node.offset);
     }
     Layout out;
-    for (std::size_t index = 0; index < count; ++index) {
-        const std::size_t node = 4 + index * kNodeSize;
-        const std::size_t offset = in.at<std::uint32_t>(node + 8);
-        const auto end = offsets.upper_bound(offset);
-        const ByteView body = end == offsets.end() ? ByteView{} : in.slice(offset, *end - offset);
-        out.chunks_.push_back(
-            {in.text(node, 4), in.at<std::uint32_t>(node + 4), {body.begin(), body.end()}});
+    for (const LayoutNode& node : nodes) {
+        const auto end = offsets.upper_bound(node.offset);
+        const ByteView body =
+            end == offsets.end() ? ByteView{} : in.slice(node.offset, *end - node.offset);
+        out.chunks_.push_back({node.tag, node.count, {body.begin(), body.end()}});
     }
     return out;
 }
 
 Bytes Layout::write() const {
     const std::size_t count = chunks_.size() + (rooms_.empty() ? 0 : 1);
-    const std::size_t start = 4 + count * kNodeSize;
+    const std::size_t start = 4 + count * kLayoutNodeSize;
     Writer header, body;
     header.put<std::uint32_t>(count);
     const auto node = [&](std::string_view tag, std::size_t entries, ByteView data) {
@@ -67,7 +93,7 @@ Bytes Layout::write() const {
         node(chunk.tag, chunk.count, chunk.data);
     }
     if (!rooms_.empty()) {
-        node(kRoomTag, rooms_.size(), roomTable(rooms_, start + body.size()));
+        node(kRoomTag, rooms_.size(), writeRooms(rooms_, start + body.size()));
     }
     header.putBytes(body.view());
     return header.take();
@@ -113,6 +139,12 @@ Vec3 readScale(ByteView actor) {
         return static_cast<float>(in.at<std::uint8_t>(at)) * kScaleStep;
     };
     return {axis(0), axis(1), axis(2)};
+}
+
+PathRecord PathRecord::read(ByteView data) {
+    const Reader in(data);
+    return {in.at<std::uint32_t>(8) / kPathPointSize, in.at<std::uint16_t>(0),
+            in.at<std::uint8_t>(5) != 0};
 }
 
 ExitRecord ExitRecord::read(ByteView data) {

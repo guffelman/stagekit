@@ -1,0 +1,32 @@
+{
+  "clothes": [46, 47, 49, 48],
+  "sword": [63, 40, 41, 73],
+  "shield": [42, 43, 44],
+  "slots": [
+    {"slot": 0, "title": "Boomerang", "items": [64]},
+    {"slot": 1, "title": "Lantern", "items": [72]},
+    {"slot": 2, "title": "Spinner", "items": [65]},
+    {"slot": 3, "title": "Boots", "items": [69]},
+    {"slot": 4, "title": "Bow", "items": [67, 83]},
+    {"slot": 5, "title": "Hawkeye", "items": [62]},
+    {"slot": 6, "title": "Ball", "items": [66]},
+    {"slot": 8, "title": "Rod", "items": [70]},
+    {"slot": 9, "title": "Clawshot", "items": [68]},
+    {"slot": 10, "title": "Clawshots", "items": [71]},
+    {"slot": 23, "title": "Slingshot", "items": [75]},
+    {"slot": 20, "title": "Fishing", "items": [74, 91, 92, 93, 94, 95, 61]},
+    {"slot": 11, "title": "Bottle 1", "items": "bottle"},
+    {"slot": 12, "title": "Bottle 2", "items": "bottle"},
+    {"slot": 13, "title": "Bottle 3", "items": "bottle"},
+    {"slot": 14, "title": "Bottle 4", "items": "bottle"},
+    {"slot": 15, "title": "Bombs 1", "items": "bombs"},
+    {"slot": 16, "title": "Bombs 2", "items": "bombs"},
+    {"slot": 17, "title": "Bombs 3", "items": "bombs"},
+    {"slot": 18, "title": "Ooccoo", "items": [37, 39, 45, 236]},
+    {"slot": 19, "title": "Sketch", "items": [144, 145]},
+    {"slot": 21, "title": "Letter", "items": [128, 129, 130, 131, 132]},
+    {"slot": 22, "title": "Sky Book", "items": [234, 233, 235]}
+  ],
+  "bottle": [96, 97, 98, 99, 100, 101, 102, 103, 106, 107, 108, 115, 116, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 159],
+  "bombs": [80, 112, 113, 114]
+}

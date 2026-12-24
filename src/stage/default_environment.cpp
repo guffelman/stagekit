@@ -1,6 +1,6 @@
 #include "stage/default_environment.hpp"
 
-#include "stage/light_records.hpp"
+#include "stagekit/stage/light_records.hpp"
 
 namespace stagekit {
 namespace {

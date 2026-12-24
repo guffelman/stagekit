@@ -7,6 +7,7 @@
 #include "import/image_file.hpp"
 #include "play/probe.hpp"
 #include "play/window.hpp"
+#include "stagekit/stage/daylight.hpp"
 #include "stagekit/utility/files.hpp"
 #include "utility/embedded.hpp"
 
@@ -49,7 +50,7 @@ std::string photoScript(const preview::PhotoPlan& plan, const std::vector<Vec3>&
     std::string viewList;
     for (const preview::View& view : views) {
         viewList += std::format("{{ clock = {}, degrees = {}, eye = {}, target = {} }}, ",
-                                view.hour * kClockPerHour, view.camera.fovY,
+                                view.hour * kDegreesPerHour, view.camera.fovY,
                                 luaPoint(view.camera.eye), luaPoint(view.camera.target));
     }
     std::string pointList;
@@ -60,7 +61,7 @@ std::string photoScript(const preview::PhotoPlan& plan, const std::vector<Vec3>&
     replaceAll(out, "@stage@", std::format("\"{}\"", plan.stage));
     replaceAll(out, "@room@", std::format("{}", plan.room));
     replaceAll(out, "@spawn@", std::format("{}", plan.spawn));
-    replaceAll(out, "@clock@", std::format("{}", kNoon * kClockPerHour));
+    replaceAll(out, "@clock@", std::format("{}", kNoon * kDegreesPerHour));
     replaceAll(out, "@route@", "{ " + pointList + "}");
     replaceAll(out, "@views@", "{ " + viewList + "}");
     return out;

@@ -20,6 +20,7 @@ struct Image {
     Image(int w, int h, const Color& fill = {0, 0, 0, 255});
 
     [[nodiscard]] static Image decode(const Texture& texture);
+    [[nodiscard]] static Image read(const std::filesystem::path& path);
     [[nodiscard]] const Color& at(int x, int y) const { return pixels[indexOf(x, y)]; }
     Color& at(int x, int y) { return pixels[indexOf(x, y)]; }
     void paste(const Image& other, int left, int top);
@@ -34,5 +35,7 @@ private:
                static_cast<std::size_t>(x);
     }
 };
+
+[[nodiscard]] Texture repainted(const Texture& texture, const Image& image);
 
 }  // namespace stagekit

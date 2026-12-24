@@ -29,6 +29,7 @@ struct DayPart {
 };
 
 inline constexpr std::size_t kDayParts = 6;
+inline constexpr float kDegreesPerHour = 15;
 
 struct Daylight {
     std::array<DayPart, kDayParts> parts{};

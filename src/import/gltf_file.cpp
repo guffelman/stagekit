@@ -12,6 +12,8 @@
 namespace stagekit::importer {
 namespace {
 
+constexpr std::size_t kMatrixComponents = 16;
+
 constexpr std::array<std::string_view, 7> kKnownExtensions{
     "KHR_materials_unlit",    "KHR_texture_transform", "KHR_mesh_quantization",
     "KHR_materials_specular", "KHR_materials_ior",     "KHR_materials_emissive_strength",
@@ -88,6 +90,9 @@ std::size_t componentSize(unsigned type) {
 }
 
 std::size_t componentCount(const std::string& type) {
+    if (type == "MAT4") {
+        return kMatrixComponents;
+    }
     constexpr std::array<std::string_view, 4> kTypes{"SCALAR", "VEC2", "VEC3", "VEC4"};
     const auto found = std::ranges::find(kTypes, type);
     if (found == kTypes.end()) {
@@ -111,6 +116,11 @@ float readComponent(ByteView data, std::size_t offset, unsigned type, bool norma
 }
 
 }  // namespace
+
+std::filesystem::path partPath(std::string_view uri) {
+    const std::string name = decodePercent(uri);
+    return std::u8string(name.begin(), name.end());
+}
 
 const Json& list(const Json& object, const char* name) {
     static const Json kEmpty = Json::array();
@@ -172,17 +182,16 @@ Bytes GltfFile::readUri(const std::string& text) const {
     if (text.starts_with("data:")) {
         return decodeBase64(std::string_view(text).substr(text.find(',') + 1));
     }
-    const std::string name = decodePercent(text);
-    const std::filesystem::path relative(std::u8string(name.begin(), name.end()));
+    const std::filesystem::path relative = partPath(text);
     if (relative.has_root_path()) {
-        fail("{} uses {} by its full path, keep it in the scene's folder", path_.string(), name);
+        fail("{} uses {} by its full path, keep it in the scene's folder", path_.string(), text);
     }
     const auto folder =
         std::filesystem::weakly_canonical(std::filesystem::absolute(path_).parent_path());
     const auto file = std::filesystem::weakly_canonical(folder / relative);
     const auto inside = file.lexically_relative(folder);
     if (inside.empty() || *inside.begin() == "..") {
-        fail("{} uses {} outside the scene's folder, move it there", path_.string(), name);
+        fail("{} uses {} outside the scene's folder, move it there", path_.string(), text);
     }
     return readFile(file);
 }
@@ -235,18 +244,40 @@ GltfFile::AccessorView GltfFile::readAccessor(std::size_t accessor) const {
     return out;
 }
 
+float GltfFile::component(const AccessorView& in, std::size_t index, std::size_t part) const {
+    const std::size_t at = index * in.stride + part * componentSize(in.componentType);
+    const float value = readComponent(in.data, at, in.componentType, in.normalized);
+    if (!std::isfinite(value)) {
+        fail("{} has a value that is not a number", path_.string());
+    }
+    return value;
+}
+
+std::vector<Matrix> GltfFile::matrices(std::size_t accessor) const {
+    const AccessorView in = readAccessor(accessor);
+    if (in.components != kMatrixComponents) {
+        fail("{} has a list of matrices of the wrong type", path_.string());
+    }
+    std::vector<Matrix> out;
+    for (std::size_t index = 0; index < in.count; ++index) {
+        const auto column = [&](std::size_t at) {
+            return Vec3{component(in, index, at * 4), component(in, index, at * 4 + 1),
+                        component(in, index, at * 4 + 2)};
+        };
+        out.emplace_back(column(0), column(1), column(2), column(3));
+    }
+    return out;
+}
+
 std::vector<Vec4> GltfFile::vectors(std::size_t accessor) const {
     const AccessorView in = readAccessor(accessor);
-    const std::size_t size = componentSize(in.componentType);
+    if (in.components > 4) {
+        fail("{} has a list of vectors of the wrong type", path_.string());
+    }
     std::vector<Vec4> out(in.count, Vec4{0, 0, 0, 1});
     for (std::size_t index = 0; index < in.count; ++index) {
         for (std::size_t part = 0; part < in.components; ++part) {
-            float& value = out[index][part];
-            value = readComponent(in.data, index * in.stride + part * size, in.componentType,
-                                  in.normalized);
-            if (!std::isfinite(value)) {
-                fail("{} has a value that is not a number", path_.string());
-            }
+            out[index][part] = component(in, index, part);
         }
     }
     return out;

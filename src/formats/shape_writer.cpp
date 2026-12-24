@@ -1,0 +1,296 @@
+#include "formats/shape_writer.hpp"
+
+#include <algorithm>
+#include <bit>
+#include <iterator>
+#include <map>
+
+#include "formats/strips.hpp"
+
+namespace stagekit::model {
+namespace {
+
+constexpr std::size_t kMaxIndex = 0xFFFF;
+constexpr std::size_t kMaxListVertices = 65532;
+constexpr unsigned kFirstUvMatrix = 30;
+
+VertexPool::Value toValue(const Vec3& v, std::uint16_t matrix) {
+    return {{std::bit_cast<std::uint32_t>(v.x), std::bit_cast<std::uint32_t>(v.y),
+             std::bit_cast<std::uint32_t>(v.z), matrix},
+            3};
+}
+
+VertexPool::Value attributeValue(const Vertex& vertex, std::uint16_t matrix, std::uint32_t id) {
+    if (id == attribute::kPosition) {
+        return toValue(vertex.position, matrix);
+    }
+    if (id == attribute::kNormal) {
+        return toValue(vertex.normal, matrix);
+    }
+    if (id < attribute::kUv0) {
+        return {{Reader(vertex.colors[id - attribute::kColor0]).at<std::uint32_t>(0)}, 1};
+    }
+    const Vec2& uv = vertex.uvs[id - attribute::kUv0];
+    return {{std::bit_cast<std::uint32_t>(uv.u), std::bit_cast<std::uint32_t>(uv.v)}, 2};
+}
+
+bool isMatrixIndex(std::uint32_t id) { return id < attribute::kPosition; }
+
+std::vector<std::uint32_t> usedAttributes(const Mesh& mesh, bool skinned) {
+    std::vector<std::uint32_t> ids;
+    if (skinned) {
+        ids.push_back(attribute::kMatrixIndex);
+        for (std::uint32_t set = 0; set < kUvSets; ++set) {
+            if (mesh.hasUvMatrices[set]) {
+                ids.push_back(attribute::kUvMatrix0 + set);
+            }
+        }
+    }
+    ids.push_back(attribute::kPosition);
+    if (mesh.hasNormals) {
+        ids.push_back(attribute::kNormal);
+    }
+    for (std::uint32_t set = 0; set < kColorSets; ++set) {
+        if (mesh.hasColors[set]) {
+            ids.push_back(attribute::kColor0 + set);
+        }
+    }
+    for (std::uint32_t set = 0; set < kUvSets; ++set) {
+        if (mesh.hasUvs[set]) {
+            ids.push_back(attribute::kUv0 + set);
+        }
+    }
+    return ids;
+}
+
+}  // namespace
+
+void writeBounds(const Bounds& bounds, Writer& out) {
+    out.put<float>(length(bounds.size()) / 2);
+    out.put(bounds.low);
+    out.put(bounds.high);
+}
+
+std::size_t VertexPool::Hash::operator()(const Words& words) const {
+    std::uint64_t hash = 0;
+    for (const std::uint32_t word : words) {
+        hash = (hash ^ word) * 0x9E3779B97F4A7C15U;
+        hash ^= hash >> 32U;
+    }
+    return static_cast<std::size_t>(hash);
+}
+
+std::size_t VertexPool::add(const Value& value) {
+    const auto [found, added] = known_.try_emplace(value.words, known_.size());
+    if (added) {
+        if (found->second > kMaxIndex) {
+            fail("the model has more than {} distinct vertices", kMaxIndex + 1);
+        }
+        for (std::size_t index = 0; index < value.count; ++index) {
+            data_.put<std::uint32_t>(value.words[index]);
+        }
+    }
+    return found->second;
+}
+
+ShapeWriter::ShapeWriter(std::span<const Matrix> matrices) {
+    std::ranges::transform(matrices, std::back_inserter(inverses_), &Matrix::inverse);
+}
+
+std::uint16_t ShapeWriter::matrixOf(const Mesh& mesh, std::size_t corner) const {
+    return inverses_.empty() ? std::uint16_t{0} : mesh.matrixIndices.at(corner);
+}
+
+std::vector<std::uint16_t> ShapeWriter::withMatrices(std::vector<std::uint16_t> known,
+                                                     const Mesh& mesh, std::size_t first) const {
+    for (std::size_t corner = first; corner < first + 3; ++corner) {
+        const std::uint16_t matrix = matrixOf(mesh, corner);
+        if (std::ranges::find(known, matrix) == known.end()) {
+            known.push_back(matrix);
+        }
+    }
+    return known;
+}
+
+std::vector<ShapeWriter::Group> ShapeWriter::groupsOf(const Mesh& mesh) const {
+    std::vector<Group> out(1);
+    for (std::size_t first = 0; first + 2 < mesh.vertices.size(); first += 3) {
+        std::vector<std::uint16_t> matrices = withMatrices(out.back().matrices, mesh, first);
+        if (matrices.size() > kMatrixSlots) {
+            out.emplace_back();
+            matrices = withMatrices({}, mesh, first);
+        }
+        out.back().matrices = std::move(matrices);
+        out.back().corners.insert(out.back().corners.end(), {first, first + 1, first + 2});
+    }
+    if (out.back().matrices.empty()) {
+        out.back().matrices.push_back(0);
+    }
+    return out;
+}
+
+Vertex ShapeWriter::placed(const Mesh& mesh, std::size_t corner) const {
+    Vertex out = mesh.vertices[corner];
+    if (!inverses_.empty()) {
+        const Matrix& inverse = inverses_.at(matrixOf(mesh, corner));
+        out.position = inverse.point(out.position);
+        out.normal = normalized(inverse.direction(out.normal));
+    }
+    return out;
+}
+
+void ShapeWriter::add(const Mesh& mesh) {
+    Bounds bounds;
+    for (const Vertex& vertex : mesh.vertices) {
+        bounds.add(vertex.position);
+    }
+    bounds_.merge(bounds);
+    const std::vector<Group> groups = groupsOf(mesh);
+    const bool skinned = groups.size() > 1 || groups.front().matrices.size() > 1;
+    const std::uint8_t single = mesh.matrixType == kSkinnedShape ? 0 : mesh.matrixType;
+    records_.put<std::uint8_t>(skinned ? kSkinnedShape : single);
+    records_.put<std::uint8_t>(0xFF);
+    records_.put<std::uint16_t>(groups.size());
+    records_.put<std::uint16_t>(descriptors_.size());
+    records_.put<std::uint16_t>(groupCount_);
+    records_.put<std::uint16_t>(groupCount_);
+    records_.put<std::uint16_t>(0xFFFF);
+    writeBounds(bounds, records_);
+    ids_.put<std::uint16_t>(shapeCount_++);
+
+    const std::vector<std::uint32_t> attributes = usedAttributes(mesh, skinned);
+    for (const std::uint32_t id : attributes) {
+        descriptors_.put<std::uint32_t>(id);
+        descriptors_.put(isMatrixIndex(id) ? IndexType::Direct : IndexType::Index16);
+    }
+    descriptors_.put<std::uint32_t>(attribute::kEnd);
+    descriptors_.put(IndexType::None);
+    for (const Group& group : groups) {
+        addGroup(mesh, group, attributes);
+    }
+}
+
+void ShapeWriter::addGroup(const Mesh& mesh, const Group& group,
+                           std::span<const std::uint32_t> attributes) {
+    ++groupCount_;
+    matrixGroups_.put<std::uint16_t>(group.matrices.front());
+    matrixGroups_.put<std::uint16_t>(group.matrices.size());
+    matrixGroups_.put<std::uint32_t>(matrices_.size() / 2);
+    for (const std::uint16_t matrix : group.matrices) {
+        matrices_.put<std::uint16_t>(matrix);
+    }
+    const std::size_t start = lists_.size();
+    if (inverses_.empty()) {
+        addTriangles(mesh, group, attributes);
+    } else {
+        addStrips(mesh, group, attributes);
+    }
+    lists_.align(kAlignment);
+    draws_.put<std::uint32_t>(lists_.size() - start);
+    draws_.put<std::uint32_t>(start);
+}
+
+Bytes ShapeWriter::listed(const Mesh& mesh, const Group& group, std::size_t corner,
+                          std::span<const std::uint32_t> attributes) {
+    const Vertex vertex = placed(mesh, corner);
+    const std::uint16_t matrix = matrixOf(mesh, corner);
+    const auto slot =
+        static_cast<unsigned>(std::ranges::find(group.matrices, matrix) - group.matrices.begin());
+    Writer out;
+    for (const std::uint32_t id : attributes) {
+        if (isMatrixIndex(id)) {
+            out.put<std::uint8_t>(slot * kMatrixRows +
+                                  (id == attribute::kMatrixIndex ? 0 : kFirstUvMatrix));
+        } else {
+            out.put<std::uint16_t>(pools_[id].add(attributeValue(vertex, matrix, id)));
+        }
+    }
+    return out.take();
+}
+
+void ShapeWriter::addTriangles(const Mesh& mesh, const Group& group,
+                               std::span<const std::uint32_t> attributes) {
+    for (std::size_t first = 0; first < group.corners.size(); first += kMaxListVertices) {
+        const std::size_t count = std::min(kMaxListVertices, group.corners.size() - first);
+        lists_.put(Primitive::Triangles);
+        lists_.put<std::uint16_t>(count);
+        for (const std::size_t corner : std::span(group.corners).subspan(first, count)) {
+            lists_.putBytes(listed(mesh, group, corner, attributes));
+        }
+    }
+}
+
+void ShapeWriter::addStrips(const Mesh& mesh, const Group& group,
+                            std::span<const std::uint32_t> attributes) {
+    std::map<Bytes, std::size_t> known;
+    std::vector<const Bytes*> vertices;
+    std::vector<std::size_t> triangles;
+    for (const std::size_t corner : group.corners) {
+        const auto [found, added] =
+            known.try_emplace(listed(mesh, group, corner, attributes), known.size());
+        if (added) {
+            vertices.push_back(&found->first);
+        }
+        triangles.push_back(found->second);
+    }
+    for (const std::vector<std::size_t>& strip : stripsOf(triangles)) {
+        lists_.put(Primitive::Strip);
+        lists_.put<std::uint16_t>(strip.size());
+        for (const std::size_t vertex : strip) {
+            lists_.putBytes(*vertices[vertex]);
+        }
+    }
+}
+
+Bytes ShapeWriter::writeShapes() const {
+    const Writer names;
+    const std::array<const Writer*, 8> tables{&records_,  &ids_,   &names,         &descriptors_,
+                                              &matrices_, &lists_, &matrixGroups_, &draws_};
+    Writer block = beginBlock("SHP1");
+    block.put<std::uint16_t>(shapeCount_);
+    block.put<std::uint16_t>(0xFFFF);
+    std::size_t slot = block.size();
+    block.fill(tables.size() * 4);
+    for (const Writer* table : tables) {
+        block.align(kAlignment);
+        if (table->size() != 0) {
+            block.patch<std::uint32_t>(slot, block.size());
+            block.putBytes(table->view());
+        }
+        slot += 4;
+    }
+    return finishBlock(std::move(block));
+}
+
+Bytes ShapeWriter::writeVertices() const {
+    Writer block = beginBlock("VTX1");
+    block.put<std::uint32_t>(0x40);
+    block.align(0x40);
+    for (std::uint32_t id = 0; id < pools_.size(); ++id) {
+        if (pools_[id].count() == 0) {
+            continue;
+        }
+        block.put<std::uint32_t>(id);
+        block.put<std::uint32_t>(id == attribute::kNormal ? 0 : 1);
+        if (id >= attribute::kColor0 && id < attribute::kUv0) {
+            block.put(ColorType::RGBA8);
+        } else {
+            block.put(NumberType::F32);
+        }
+        block.put<std::uint32_t>(0x00FFFFFF);
+    }
+    for (const std::uint32_t word : {attribute::kEnd, 1U, 0U, 0x00FFFFFFU}) {
+        block.put<std::uint32_t>(word);
+    }
+    for (std::uint32_t id = 0; id < pools_.size(); ++id) {
+        if (pools_[id].count() == 0) {
+            continue;
+        }
+        block.align(kAlignment);
+        block.patch<std::uint32_t>(arrayField(id), block.size());
+        block.putBytes(pools_[id].view());
+    }
+    return finishBlock(std::move(block));
+}
+
+}  // namespace stagekit::model

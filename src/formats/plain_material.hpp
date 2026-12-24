@@ -3,11 +3,10 @@
 #include <string>
 
 #include "stagekit/formats/lighting.hpp"
+#include "stagekit/formats/material_look.hpp"
 #include "stagekit/formats/model.hpp"
 
 namespace stagekit {
-
-enum class AlphaMode { Opaque, Mask, Blend };
 
 struct MaterialStyle {
     AlphaMode alphaMode = AlphaMode::Opaque;
@@ -15,6 +14,7 @@ struct MaterialStyle {
     bool doubleSided = false;
 };
 
+void setAlphaMode(Material& out, AlphaMode mode);
 [[nodiscard]] Material plainMaterial(std::string name, const MaterialStyle& style);
 
 }  // namespace stagekit

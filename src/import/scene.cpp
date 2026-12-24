@@ -45,6 +45,26 @@ Scene Scene::read(const std::filesystem::path& path, Lighting lighting) {
     return readGltf(path, lighting);
 }
 
+std::vector<std::filesystem::path> modelParts(const std::filesystem::path& path) {
+    std::vector<std::filesystem::path> out;
+    if (path.extension() != ".gltf") {
+        return out;
+    }
+    const auto root = nlohmann::json::parse(readText(path), nullptr, false);
+    if (root.is_discarded()) {
+        fail("{} is not a usable glTF file", path.string());
+    }
+    for (const char* name : {"buffers", "images"}) {
+        for (const auto& part : importer::list(root, name)) {
+            const std::string uri = part.value("uri", "");
+            if (!uri.empty() && !uri.starts_with("data:")) {
+                out.push_back(importer::partPath(uri));
+            }
+        }
+    }
+    return out;
+}
+
 void Scene::addTo(Room& room, const std::map<std::string, Surface>& surfaces) const {
     for (const SceneObject& object : objects) {
         if (object.drawn) {

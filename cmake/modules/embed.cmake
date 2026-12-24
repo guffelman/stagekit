@@ -1,17 +1,26 @@
-set(_embedded_files
-    starter_project templates/starter_project.toml
-    starter_room    templates/starter_room.gltf
-    mod_script      templates/mod.luau
-    prelude         templates/prelude.luau
-    probe           templates/probe.luau
-    photo           templates/photo.luau
-    manifest_patch  patches/augment_manifest.patch
-    apple_languages cmake/modules/apple_languages.cmake
-)
-while(_embedded_files)
-    list(POP_FRONT _embedded_files _name _path)
-    file(READ "${PROJECT_SOURCE_DIR}/${_path}" "_${_name}")
-    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/${_path}")
-endwhile()
-set(_embedded_source "${PROJECT_BINARY_DIR}/embedded.cpp")
-configure_file(cmake/modules/embedded.cpp.in "${_embedded_source}" @ONLY)
+function(embed_files target namespace)
+    set(_longest_literal 16000)
+    set(_header "")
+    set(_source "")
+    while(ARGN)
+        list(POP_FRONT ARGN _name _path)
+        file(READ "${CMAKE_CURRENT_SOURCE_DIR}/${_path}" _text)
+        string(LENGTH "${_text}" _length)
+        string(APPEND _header "extern const std::string_view ${_name};\n")
+        string(APPEND _source "const std::string_view ${_name} =")
+        foreach(_start RANGE 0 ${_length} ${_longest_literal})
+            string(SUBSTRING "${_text}" ${_start} ${_longest_literal} _part)
+            string(APPEND _source " R\"embed(${_part})embed\"")
+        endforeach()
+        string(APPEND _source ";\n")
+        set_property(DIRECTORY APPEND PROPERTY
+            CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/${_path}")
+    endwhile()
+    set(_folder "${CMAKE_CURRENT_BINARY_DIR}/embedded")
+    file(CONFIGURE OUTPUT "${_folder}/utility/embedded.hpp" @ONLY CONTENT
+        "#pragma once\n\n#include <string_view>\n\nnamespace @namespace@ {\n\n@_header@\n}  // namespace @namespace@\n")
+    file(CONFIGURE OUTPUT "${_folder}/embedded.cpp" @ONLY CONTENT
+        "#include \"utility/embedded.hpp\"\n\nnamespace @namespace@ {\n\n@_source@\n}  // namespace @namespace@\n")
+    target_sources(${target} PRIVATE "${_folder}/embedded.cpp")
+    target_include_directories(${target} PRIVATE "${_folder}")
+endfunction()

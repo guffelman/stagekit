@@ -3,14 +3,13 @@
 #include <algorithm>
 #include <utility>
 
-#include "stage/light_records.hpp"
+#include "stagekit/stage/light_records.hpp"
 #include "stagekit/utility/error.hpp"
 
 namespace stagekit {
 namespace {
 
 constexpr std::uint8_t kFirstGlow = 4;
-constexpr std::uint8_t kSkyShown = 8;
 
 Rgb readRgb(const Reader& in, std::size_t at) {
     return {in.at<std::uint8_t>(at), in.at<std::uint8_t>(at + 1), in.at<std::uint8_t>(at + 2)};
@@ -103,7 +102,7 @@ Environment makeEnvironment(const Daylight& light, Archive::Folders sky) {
                    {"PAL0", parts.size(), palettes.take()},
                    {"Env0", 1, std::move(patterns)}};
     out.files = std::move(sky);
-    out.roomFlags = kSkyShown;
+    out.roomFlags = records::kSkyShown;
     return out;
 }
 

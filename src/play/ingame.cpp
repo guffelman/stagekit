@@ -9,6 +9,7 @@
 #include "play/probe.hpp"
 #include "play/trips.hpp"
 #include "play/window.hpp"
+#include "stagekit/stage/daylight.hpp"
 #include "stagekit/utility/files.hpp"
 #include "utility/embedded.hpp"
 
@@ -40,7 +41,7 @@ std::string probeScript(const std::vector<Trip>& trips, int hour) {
     }
     std::string script(embedded::kProbeScript);
     replaceAll(script, "@trips@", "{ " + list + "}");
-    replaceAll(script, "@clock@", std::format("{}", hour * kClockPerHour));
+    replaceAll(script, "@clock@", std::format("{}", hour * kDegreesPerHour));
     return script;
 }
 

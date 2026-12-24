@@ -261,7 +261,7 @@ Bytes Stage::roomArchive(const Room& room) const {
         add(name, data);
     }
     add("room.kcl", room.collision().writeKcl());
-    add("room.plc", room.collision().surfaces.write(room.id()));
+    add("room.plc", room.collision().surfaces.write(room.home()));
     add("room.dzr", roomLayout(room));
     return archive.write();
 }
