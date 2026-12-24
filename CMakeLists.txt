@@ -15,11 +15,21 @@ include(cmake/modules/embed.cmake)
 file(GLOB_RECURSE _sources CONFIGURE_DEPENDS src/*.cpp)
 list(FILTER _sources EXCLUDE REGEX "/src/(cli|play)/|/process_[a-z]+\\.cpp$")
 add_library(stagekit STATIC
-    "${_embedded_source}"
     ${_sources}
     src/utility/process_$<IF:$<BOOL:${WIN32}>,windows,posix>.cpp
 )
 add_library(stagekit::stagekit ALIAS stagekit)
+embed_files(stagekit stagekit::embedded
+    kActors         templates/actors.txt
+    kAppleLanguages cmake/modules/apple_languages.cmake
+    kManifestPatch  patches/augment_manifest.patch
+    kModScript      templates/mod.luau
+    kPhotoScript    templates/photo.luau
+    kPreludeScript  templates/prelude.luau
+    kProbeScript    templates/probe.luau
+    kStarterProject templates/starter_project.toml
+    kStarterRoom    templates/starter_room.gltf
+)
 target_include_directories(stagekit PUBLIC include PRIVATE src)
 target_compile_features(stagekit PUBLIC cxx_std_20)
 target_compile_definitions(stagekit PRIVATE STAGEKIT_DEFAULT_CACHE="${STAGEKIT_CACHE}")
@@ -61,7 +71,7 @@ if(APPLE)
         src/play/trips.cpp
         src/play/window_macos.cpp
     )
-    target_include_directories(stagekit_play PUBLIC src)
+    target_include_directories(stagekit_play PUBLIC src PRIVATE "${PROJECT_BINARY_DIR}/embedded")
     target_link_libraries(stagekit_play
         PUBLIC stagekit::stagekit
         PRIVATE nlohmann_json::nlohmann_json "-framework ApplicationServices"

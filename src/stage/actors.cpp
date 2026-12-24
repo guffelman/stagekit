@@ -1,133 +1,30 @@
 #include "stagekit/stage/actors.hpp"
 
 #include <algorithm>
-#include <array>
+#include <vector>
+
+#include "utility/embedded.hpp"
 
 namespace stagekit {
 namespace {
 
-constexpr auto kActors = std::to_array<std::string_view>({
-    "AJnot",   "ALLdie",  "AND_SW",  "AND_SW2", "AllMato", "Arrow",   "Aru",     "Ash",
-    "AshB",    "AutoMt",  "BYRock",  "B_Hashi", "B_bh",    "B_bq",    "B_dr",    "B_ds",
-    "B_gg",    "B_gm",    "B_gnd",   "B_go",    "B_ling",  "B_mgn",   "B_ob",    "B_tn",
-    "B_yo",    "B_zant",  "B_zntm",  "B_znts",  "Bans",    "BbKago",  "Bd",      "Bed",
-    "Besu",    "Bg",      "Bhhashi", "BigVolc", "BkDoorL", "BkDoorR", "BkLeaf",  "Blsnow",
-    "Blue_NS", "Bombf",   "Boom",    "BoomSht", "Bou",     "BouMato", "BouS",    "Bound",
-    "CRVLH_U", "CamAreC", "CamArea", "CamChg",  "Canoe",   "CatDoor", "Cdoor",   "Cgate",
-    "ChkPntC", "ChkPntS", "Cldst00", "Cldst01", "ClearB",  "Coach",   "Cow",     "Crod",
-    "Crope",   "CrvGate", "CrvLH",   "CrvSaku", "CrvStel", "CrvWood", "CstaF",   "Cstatue",
-    "Cwall",   "DK_tag",  "DemoItm", "Digholl", "Digpl",   "Dmidna",  "Do",      "Doc",
-    "DoorBoy", "DrSol1",  "DrSol2",  "Drkmst",  "Drop",    "Dust",    "E_Arrow", "E_HM",
-    "E_MD",    "E_Make",  "E_SB",    "E_Zs",    "E_ai",    "E_ba",    "E_bee",   "E_bg",
-    "E_bi",    "E_bi_lf", "E_bm6",   "E_bs",    "E_bu",    "E_bug",   "E_cr",    "E_db",
-    "E_db_lf", "E_dd",    "E_df",    "E_dk",    "E_dn",    "E_dt",    "E_fb",    "E_fk",
-    "E_fm",    "E_fs",    "E_fz",    "E_ga",    "E_gb",    "E_ge",    "E_gi",    "E_gm",
-    "E_gob",   "E_gs",    "E_hb",    "E_hb_lf", "E_hp",    "E_hz",    "E_is",    "E_kg",
-    "E_kk",    "E_kr",    "E_mf",    "E_mk",    "E_mm",    "E_mm2",   "E_ms",    "E_nest",
-    "E_nz",    "E_oc",    "E_octbg", "E_ph",    "E_pm",    "E_po",    "E_pz",    "E_rb",
-    "E_rd",    "E_rdb",   "E_rdy",   "E_s1",    "E_sf",    "E_sg",    "E_sh",    "E_sm",
-    "E_sm2",   "E_st",    "E_sw",    "E_th",    "E_tk",    "E_tk2",   "E_tt",    "E_vt",
-    "E_wap",   "E_wb",    "E_ws",    "E_ww",    "E_yc",    "E_yd",    "E_yd_lf", "E_yg",
-    "E_yh",    "E_yk",    "E_ym",    "E_ymb",   "E_ymt",   "E_yr",    "E_zh",    "E_zm",
-    "E_zm2",   "Econt",   "EndCode", "EvtArea", "EvtMsg",  "FSeirei", "Fairy",   "Fchain",
-    "Fish",    "Fr",      "Fwall",   "GWolf",   "G_Kabe",  "Gadget",  "Gnd",     "Grass",
-    "GrvStn",  "Gstart",  "HBarrel", "HFtr",    "HGateL",  "HGateR",  "H_Saku",  "H_kage",
-    "Hanjo",   "Hata",    "Henna",   "Henna0",  "Hinit",   "Hjump",   "HoZelda", "Horse",
-    "Hoz",     "Hstop",   "Huriko1", "HwlWara", "Hzelda",  "IGateL",  "IGateR",  "I_Ari",
-    "I_Bat",   "I_Cho",   "I_Dan",   "I_Kag",   "I_Kam",   "I_Kat",   "I_Kuw",   "I_Nan",
-    "I_Ten",   "I_Tom",   "Ice_l",   "Ice_s",   "Ikada",   "InoBone", "ItaMato", "IzmGate",
-    "Jagar",   "KBacket", "KHdesk",  "KMsg",    "KY_chg",  "KY_mk",   "K_Gate",  "Kago",
-    "Kaisou",  "Kakashi", "KbotaC",  "Kbota_A", "Kbota_B", "Kdk",     "Kita",    "Kkiba",
-    "KkrSmk",  "Kkri",    "Kn",      "KnBlt",   "Knj",     "Kolin",   "Kolinb",  "Ksw00_C",
-    "Kyury",   "L1Bdoor", "L1Mdoor", "L2Bdoor", "L2Mdoor", "L3Bdoor", "L3Mdoor", "L4Bdoor",
-    "L4Gate",  "L4Mdoor", "L4Pgate", "L4SWall", "L4cddTg", "L4cdlTg", "L4eShut", "L4hmato",
-    "L5Bdoor", "L5Mdoor", "L5SwIce", "L5door",  "L6Bdoor", "L6Mdoor", "L7Bdoor", "L7BsGt",
-    "L7Mdoor", "L7Prop",  "L7door",  "L7lowDr", "L8Bdoor", "L8LiftX", "L8Mdoor", "L9Bdoor",
-    "L9Chand", "L9Pictr", "L9SwSht", "L_RopeB", "L_RopeS", "Len",     "Link",    "Lm",
-    "Lmask",   "LntnTag", "Lud",     "Lv3bota", "Lv4blk",  "Lv4blk2", "Lv6Gate", "Lv7Gate",
-    "Lv8Gate", "MAD_a",   "MAD_a2",  "MAN_a",   "MAN_a2",  "MAN_b",   "MAN_b2",  "MAN_c",
-    "MAN_c2",  "MAS_a",   "MAS_a2",  "MAT_a",   "MAT_a2",  "MBN_a",   "MBN_a2",  "MCN_a",
-    "MCN_a2",  "MON_a",   "MON_a2",  "MR_Chin", "MR_Pole", "MR_Sand", "MR_Scrw", "MR_Tble",
-    "MYNA",    "M_hasu",  "Maro",    "Mbrid15", "Mbrid9",  "Mhint",   "Mhsg12",  "Mhsg15",
-    "Mhsg3",   "Mhsg4h",  "Mhsg6",   "Mhsg9",   "Midna",   "Mie",     "Mist",    "Mk",
-    "Mmsg",    "Moi",     "MoiR",    "Mstop",   "MstopE",  "Mwait",   "NPC_TK",  "Nagaisu",
-    "Nbomb",   "Ni",      "NoneCam", "NormCam", "Nougu",   "NpcChat", "Npc_du",  "Npc_ks",
-    "Npc_lf",  "Npc_ne",  "Npc_tr",  "O_Flag",  "O_Flag2", "O_Flag3", "O_Mato",  "ObjHasi",
-    "ObjTime", "ObjTks",  "Obj_Ita", "Obj_Lrp", "Obj_Sit", "Obj_Tbi", "Obj_Tie", "Obj_Uma",
-    "Obj_ava", "Obj_bal", "Obj_bm",  "Obj_brg", "Obj_cb",  "Obj_fd",  "Obj_fm",  "Obj_fw",
-    "Obj_gb",  "Obj_gm",  "Obj_grA", "Obj_hb",  "Obj_ih",  "Obj_kb",  "Obj_key", "Obj_kg",
-    "Obj_ki",  "Obj_kn2", "Obj_knk", "Obj_kyh", "Obj_lb",  "Obj_lp",  "Obj_mak", "Obj_ms",
-    "Obj_nd",  "Obj_nmp", "Obj_rw",  "Obj_so",  "Obj_sui", "Obj_sw",  "Obj_tby", "Obj_tp",
-    "Obj_ud",  "Obj_us",  "Obj_w0",  "Obj_w1",  "OcHashi", "OilTubo", "OnKago",  "Onsen",
-    "P2a",     "P2b",     "P2c",     "PA_Besu", "PA_Maro", "PA_Taro", "PDtile",  "PDwall",
-    "PPHole",  "PPolamp", "PRElvtr", "P_Rwall", "P_Warp",  "Passer",  "Passer2", "Peru",
-    "Pikari",  "Pleaf",   "Plight",  "Post",    "Pouya",   "Pumpkin", "Push",    "Qs",
-    "R50Sand", "RCircle", "RMback0", "RMback1", "R_Gate",  "Raca",    "Rafrel",  "RetTag",
-    "RmbitSw", "Roten",   "RvRock",  "SCanCrs", "SCanTen", "SCannon", "SMTile",  "SSDRINK",
-    "SSITEM",  "STDoa",   "Saru",    "Savmem",  "Seira",   "Seira2",  "Seirei",  "Sekizo",
-    "Sekizoa", "Sekizob", "Sha",     "Shad",    "Shop0",   "ShopItm", "SkDoor",  "SmkEmt",
-    "SnwSoup", "Sparks",  "Spinner", "Sppath",  "Sq",      "StAndGl", "Stick",   "Stream",
-    "SwAreaC", "SwAreaS", "SwBall",  "SwBoom",  "SwLBall", "Swboom",  "Swpush",  "TCdlst",
-    "TGDRINK", "TGMNLIG", "TGSPCAM", "TGSPITM", "TLogo",   "T_Maki",  "Table",   "TagAsst",
-    "TagAtt",  "TagCsw",  "TagCswO", "TagEsc",  "TagEv",   "TagEvC",  "TagEvt",  "TagEvt1",
-    "TagFall", "TagGe",   "TagHowl", "TagInst", "TagLite", "TagMag",  "TagPati", "TagSch",
-    "TagSpin", "TagStat", "TagTrnd", "TagYami", "Tag_Btl", "Tag_grA", "Tag_ms",  "Tansu",
-    "Taro",    "Tcntrl",  "Teloper", "Tenbin",  "Tetd",    "TgArena", "TgGuard", "TgTGate",
-    "TgTHint", "Thashi",  "The",     "TheB",    "Tkc",     "Tkj",     "Tkj2",    "Tks",
-    "Toby",    "Tr",      "TreeSh",  "Turara",  "UHDoor",  "Uri",     "VolBall", "VolBom",
-    "VolcGnd", "Vrbox",   "Vrbox2",  "WAD_a",   "WAD_a2",  "WAN_a",   "WAN_a2",  "WAN_b",
-    "WAN_b2",  "WCN_a",   "WCN_a2",  "WC_tag",  "WGN_a",   "WGN_a2",  "WON_a",   "WON_a2",
-    "WStoneF", "WarpB2",  "WarpBrg", "WarpOB1", "WarpOB2", "Water00", "Wchain",  "WdStone",
-    "Wljump",  "Worm",    "YBag",    "Ychndlr", "Yelia",   "YkgrOFF", "YkgrON",  "Yousei",
-    "Ytaihou", "Zant",    "ZelR",    "ZelRo",   "Zelda",   "Zshake",  "altar",   "amiShut",
-    "atkItem", "awaPlar", "ball1",   "ball2",   "ball3",   "ballSw",  "bbox",    "bdoor",
-    "bigdoor", "bmWin",   "bonbori", "bsGate",  "bura7A",  "bura7B",  "bura7C",  "bura7D",
-    "bura7E",  "buraA",   "buraA2",  "buraB",   "buraB2",  "burnBox", "candlL2", "candlL3",
-    "carry00", "carry01", "carry02", "carry04", "carry05", "carry06", "carry07", "carry08",
-    "carry09", "carry12", "carry13", "chainSw", "chin",    "chtSolA", "chtSolB", "clerkA",
-    "clerkB",  "clerkT",  "crystal", "cstaSw",  "cylwind", "d_act",   "d_act0",  "d_act1",
-    "d_act10", "d_act11", "d_act12", "d_act13", "d_act14", "d_act15", "d_act16", "d_act17",
-    "d_act18", "d_act19", "d_act2",  "d_act20", "d_act21", "d_act22", "d_act23", "d_act24",
-    "d_act25", "d_act26", "d_act27", "d_act28", "d_act29", "d_act3",  "d_act30", "d_act31",
-    "d_act4",  "d_act5",  "d_act6",  "d_act7",  "d_act8",  "d_act9",  "damCps",  "ddoor",
-    "digsand", "digsnow", "dmblk",   "dmele",   "door",    "dr",      "dstop",   "fallobj",
-    "fan",     "fence",   "fireWd",  "fireWd2", "flower",  "flwr17",  "flwr7",   "fmtion",
-    "fmtionL", "fpillar", "geyser",  "glwSph",  "goGate",  "gpTaru",  "grA",     "grARock",
-    "grC",     "grD",     "grD1",    "grM",     "grMC",    "grO",     "grR",     "grS",
-    "grZ",     "grZRock", "gstone",  "guard",   "gwall",   "gwall2",  "haihai",  "hasi00",
-    "hasi01",  "hbmbkoy", "hider",   "hsMato",  "hswitch", "htCase",  "htPiece", "hvySw",
-    "iceblk",  "iceleaf", "impal",   "ins",     "ironbox", "item",    "itemKey", "izora",
-    "kab_o",   "kagoFal", "kantera", "kdoor",   "kjgjs",   "kjs",     "kkanban", "kkiTrap",
-    "klift00", "km_Hana", "km_Kyu",  "km_Mich", "kpot",    "kshtr00", "ktFire",  "kusax1",
-    "kusax21", "kusax7",  "kwhel00", "kwhel01", "ky_tag0", "ky_tag1", "ky_tag2", "ky_tag3",
-    "kytag3",  "l2bmtag", "l3wat02", "l3watB",  "l3water", "l4brg",   "l4chand", "l4floor",
-    "l5hYuka", "l5icewl", "l6ChBlk", "l6FuriT", "l6Lblk",  "l6SwGt",  "l6TogeT", "l6cstSw",
-    "l6egate", "l6eleva", "l6swtrn", "l7brg",   "l7door",  "l8warp",  "l9door",  "lballSw",
-    "lbsw",    "lv5soup", "lv6bm",   "lv7saku", "magLifR", "maglift", "marm",    "mhole",
-    "mhole2",  "midP",    "mirror",  "mmvbg",   "mstrsrd", "mvbg_a",  "mvstair", "myn2tag",
-    "myna2",   "nadoor",  "ndoor",   "noChgRm", "onsTaru", "optLift", "osiBLK0", "osnFire",
-    "passer",  "passerL", "pdoor",   "pdrobj",  "pfire",   "pflower", "pflwrx7", "poCandl",
-    "poTbox",  "pofiTg",  "pofire",  "prayer",  "propy",   "r09wtr",  "rGate",   "railDrw",
-    "rdoor",   "readRm",  "roofHl",  "rotTrap", "rstair",  "rvback",  "rwall",   "sMaro",
-    "scnChg",  "scnChg2", "sdoor",   "seiB",    "seiC",    "seiD",    "setball", "shoe",
-    "sm_door", "smblk",   "smgdoor", "smkdoor", "snwEfTg", "solA",    "spinLf",  "spiral2",
-    "spiralC", "spnGear", "spring",  "stBlock", "stnMark", "stone",   "stoneB",  "stopper",
-    "swHit",   "swHit2",  "swLight", "swStep",  "swTime",  "swhel00", "sword",   "swspin",
-    "syRock",  "szGate",  "szbridg", "taAmi",   "tadoor",  "tboxA0",  "tboxA1",  "tboxA2",
-    "tboxB0",  "tboxB00", "tboxB01", "tboxB1",  "tboxB2",  "tboxEL0", "tboxEL1", "tboxJ0",
-    "tboxP0",  "tboxW0",  "tbox_sw", "tgake",   "thdoor",  "thouse",  "tkrDai",  "tmFire",
-    "tmoon",   "togeRol", "togeTp",  "turnSw",  "twGate",  "unitC00", "unitCy0", "unitS00",
-    "vshuter", "wColumn", "wcover",  "wdstick", "wfall",   "wimage",  "window",  "witem",
-    "wshield", "wsword",  "wtGate",  "yamiD",   "yamiS",   "yamiT",   "yfire",   "yiblltr",
-    "ykM",     "ykW",     "yodoor",  "zanB",    "zdoor",   "zrA",     "zrAMark", "zrARock",
-    "zrC",     "zrD",     "zrDrock", "zrF",     "zrF2",    "zrF3",    "zrR",     "zrS",
-    "zrSP",    "zrSPA",   "zrWF",    "zrZ",
-});
+std::vector<std::string_view> readNames(std::string_view list) {
+    std::vector<std::string_view> out;
+    while (!list.empty()) {
+        const std::size_t end = list.find('\n');
+        out.push_back(list.substr(0, end));
+        list.remove_prefix(end + 1);
+    }
+    return out;
+}
 
 }  // namespace
 
-std::span<const std::string_view> actorNames() { return kActors; }
+std::span<const std::string_view> actorNames() {
+    static const std::vector<std::string_view> names = readNames(embedded::kActors);
+    return names;
+}
 
-bool isActor(std::string_view name) { return std::ranges::find(kActors, name) != kActors.end(); }
+bool isActor(std::string_view name) { return std::ranges::binary_search(actorNames(), name); }
 
 }  // namespace stagekit
