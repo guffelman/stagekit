@@ -34,6 +34,10 @@ inline constexpr std::size_t kAlphaComp = 0x146;
 inline constexpr std::size_t kBlend = 0x148;
 inline constexpr std::size_t kNbtScale = 0x14A;
 
+inline constexpr std::size_t kMostTevStages = 16;
+inline constexpr std::uint8_t kFirstConstantColor = 0x0C;
+
+inline constexpr std::uint8_t kCullNone = 0;
 inline constexpr std::uint8_t kCullBack = 2;
 
 }  // namespace stagekit::field
