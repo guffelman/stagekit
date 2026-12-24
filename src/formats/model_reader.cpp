@@ -16,8 +16,9 @@ using model::NumberType;
 using model::Primitive;
 namespace attribute = model::attribute;
 
-constexpr std::size_t kMatrixSlots = 10;
-constexpr std::uint8_t kSkinnedShape = 3;
+using model::kMatrixSlots;
+using model::kSkinnedShape;
+
 constexpr std::uint16_t kSameMatrix = 0xFFFF;
 constexpr std::size_t kShapeSize = 0x28;
 
@@ -74,6 +75,8 @@ public:
             }
             out.meshes.push_back(readShape(node.shape));
             out.meshes.back().material = node.material;
+            out.meshes.back().shape = node.shape;
+            out.meshes.back().joint = node.joint;
         }
         return out;
     }
@@ -82,6 +85,7 @@ private:
     struct Node {
         std::size_t material;
         std::size_t shape;
+        std::size_t joint;
     };
 
     [[nodiscard]] Reader block(const std::string& tag) const {
@@ -93,15 +97,8 @@ private:
     }
 
     void findBlocks() {
-        if (!file_.hasMagic("J3D2bmd3") && !file_.hasMagic("J3D2bdl4")) {
-            fail("not a J3D version 3 model");
-        }
-        std::size_t offset = model::kFileHeaderSize;
-        const auto count = file_.at<std::uint32_t>(0x0C);
-        for (std::uint32_t index = 0; index < count; ++index) {
-            const std::size_t size = file_.at<std::uint32_t>(offset + 4);
-            blocks_.emplace(file_.text(offset, 4), file_.slice(offset, size));
-            offset += size;
+        for (const model::Block& found : model::blocksOf(file_)) {
+            blocks_.emplace(found.tag, found.data);
         }
     }
 
@@ -124,6 +121,7 @@ private:
 
     void readHierarchy(Skeleton& skeleton) {
         const Reader info = block("INF1");
+        skeleton.flags = info.at<std::uint16_t>(model::kCountAt);
         std::vector<std::optional<std::size_t>> stack;
         std::optional<std::size_t> joint;
         std::size_t material = 0;
@@ -145,7 +143,9 @@ private:
                     joint = value;
                     break;
                 case HierarchyNode::Material: material = value; break;
-                case HierarchyNode::Shape: nodes_.push_back({material, value}); break;
+                case HierarchyNode::Shape:
+                    nodes_.push_back({material, value, joint.value_or(0)});
+                    break;
                 default: fail("the model hierarchy has an unknown node");
             }
         }
@@ -209,6 +209,8 @@ private:
                 mesh.hasColors[id - attribute::kColor0] = true;
             } else if (id == attribute::kNormal) {
                 mesh.hasNormals = true;
+            } else if (id >= attribute::kUvMatrix0 && id < attribute::kPosition) {
+                mesh.hasUvMatrices[id - attribute::kUvMatrix0] = true;
             }
         }
     }
@@ -229,6 +231,7 @@ private:
         const std::size_t draws =
             table(ShapeTable::Draws) + shapes_.at<std::uint16_t>(shape + 8) * 8U;
         Mesh mesh;
+        mesh.matrixType = shapes_.at<std::uint8_t>(shape);
         const std::vector<AttributeDesc> attributes = readAttributes(
             table(ShapeTable::Attributes) + shapes_.at<std::uint16_t>(shape + 4), mesh);
         Slots slots{};
@@ -291,7 +294,7 @@ private:
                 value = in.at<std::uint8_t>(at++);
             }
             if (id == attribute::kMatrixIndex) {
-                slot = value / 3;
+                slot = value / model::kMatrixRows;
             } else if (id >= attribute::kPosition) {
                 if (type < IndexType::Index8) {
                     fail("the model stores vertices directly, which is not supported");
@@ -339,7 +342,7 @@ private:
         }
     }
 
-    Reader file_;
+    ByteView file_;
     std::map<std::string, ByteView> blocks_;
     Reader vertices_{ByteView{}};
     Reader shapes_{ByteView{}};

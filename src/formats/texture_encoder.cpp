@@ -89,12 +89,14 @@ int distance(const Color& a, const Color& b) {
 
 using Tile = std::array<Color, 16>;
 
+const Color& clampedAt(const Image& image, int x, int y) {
+    return image.at(std::min(x, image.width - 1), std::min(y, image.height - 1));
+}
+
 Tile tileAt(const Image& image, int left, int top) {
     Tile tile;
     for (int index = 0; index < 16; ++index) {
-        tile[static_cast<std::size_t>(index)] =
-            image.at(std::min(left + index % 4, image.width - 1),
-                     std::min(top + index / 4, image.height - 1));
+        tile[static_cast<std::size_t>(index)] = clampedAt(image, left + index % 4, top + index / 4);
     }
     return tile;
 }
@@ -165,6 +167,22 @@ std::uint16_t packRgb5a3(const Color& c) {
                                       scaled(c[1], 15) << 4U | scaled(c[2], 15));
 }
 
+void encodeRgba8(const Image& image, Writer& out) {
+    for (int y = 0; y < image.height; y += 4) {
+        for (int x = 0; x < image.width; x += 4) {
+            const Tile tile = tileAt(image, x, y);
+            for (const Color& pixel : tile) {
+                out.put<std::uint8_t>(pixel[3]);
+                out.put<std::uint8_t>(pixel[0]);
+            }
+            for (const Color& pixel : tile) {
+                out.put<std::uint8_t>(pixel[1]);
+                out.put<std::uint8_t>(pixel[2]);
+            }
+        }
+    }
+}
+
 using PackPixel = std::uint16_t (*)(const Color&);
 
 void encodePixels(const Image& image, PackPixel pack, Writer& out) {
@@ -177,11 +195,46 @@ void encodePixels(const Image& image, PackPixel pack, Writer& out) {
     }
 }
 
+std::uint8_t brightness(const Color& c) {
+    return static_cast<std::uint8_t>((c[0] + c[1] + c[2]) / 3);
+}
+
+std::uint8_t packIa4(const Color& c) {
+    return static_cast<std::uint8_t>(scaled(c[3], 15) << 4U | scaled(brightness(c), 15));
+}
+
+void encodeBytes(const Image& image, std::uint8_t (*pack)(const Color&), Writer& out) {
+    for (int y = 0; y < image.height; y += 4) {
+        for (int x = 0; x < image.width; x += 8) {
+            for (int index = 0; index < 32; ++index) {
+                out.put<std::uint8_t>(pack(clampedAt(image, x + index % 8, y + index / 8)));
+            }
+        }
+    }
+}
+
+void encodeI4(const Image& image, Writer& out) {
+    const auto level = [&](int x, int y) { return scaled(brightness(clampedAt(image, x, y)), 15); };
+    for (int y = 0; y < image.height; y += 8) {
+        for (int x = 0; x < image.width; x += 8) {
+            for (int index = 0; index < 64; index += 2) {
+                const int row = y + index / 8;
+                const int column = x + index % 8;
+                out.put<std::uint8_t>(level(column, row) << 4U | level(column + 1, row));
+            }
+        }
+    }
+}
+
 void encode(const Image& image, TextureFormat format, Writer& out) {
     switch (format) {
+        case TextureFormat::I4: encodeI4(image, out); return;
+        case TextureFormat::I8: encodeBytes(image, brightness, out); return;
+        case TextureFormat::IA4: encodeBytes(image, packIa4, out); return;
         case TextureFormat::CMPR: encodeCmpr(image, out); return;
         case TextureFormat::RGB5A3: encodePixels(image, packRgb5a3, out); return;
         case TextureFormat::IA8: encodePixels(image, packIa8, out); return;
+        case TextureFormat::RGBA8: encodeRgba8(image, out); return;
         default: fail("textures cannot be written in format {}", static_cast<int>(format));
     }
 }
@@ -208,6 +261,22 @@ std::array<std::uint8_t, 32> makeHeader(int width, int height, int mipmaps,
     return out;
 }
 
+bool hasSoftAlpha(const Image& image) {
+    return std::ranges::any_of(image.pixels, [](const Color& c) { return c[3] > 8 && c[3] < 247; });
+}
+
+TextureFormat formatFor(TextureFormat before, const Image& image) {
+    switch (before) {
+        case TextureFormat::I4:
+        case TextureFormat::I8:
+        case TextureFormat::IA4:
+        case TextureFormat::IA8:
+        case TextureFormat::RGB5A3:
+        case TextureFormat::RGBA8: return before;
+        default: return hasSoftAlpha(image) ? TextureFormat::RGB5A3 : TextureFormat::CMPR;
+    }
+}
+
 }  // namespace
 
 Texture encodeTexture(std::string name, const Image& image, const Sampling& sampling) {
@@ -232,6 +301,12 @@ Texture encodeTexture(std::string name, const Image& image, const Sampling& samp
     out.header = makeHeader(width, height, mipmaps, sampling);
     out.image = pixels.take();
     return out;
+}
+
+Texture repainted(const Texture& texture, const Image& image) {
+    return encodeTexture(texture.name, image,
+                         {static_cast<Wrap>(texture.wrapS()), static_cast<Wrap>(texture.wrapT()),
+                          formatFor(texture.format(), image)});
 }
 
 }  // namespace stagekit

@@ -21,8 +21,11 @@ struct JointPose {
     [[nodiscard]] Matrix matrix() const;
 };
 
+inline constexpr std::size_t kJointRecordSize = 0x40;
+
 struct Joint {
     std::string name;
+    std::array<std::uint8_t, kJointRecordSize> record{};
     std::optional<std::size_t> parent;
     JointPose rest;
 };
@@ -38,6 +41,7 @@ struct DrawMatrix {
 };
 
 struct Skeleton {
+    std::uint16_t flags = 0;
     std::vector<Joint> joints;
     std::vector<std::size_t> order;
     std::vector<DrawMatrix> drawList;

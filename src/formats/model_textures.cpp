@@ -14,7 +14,7 @@ constexpr std::size_t kPaletteOffset = 0x0C;
 constexpr std::size_t kImageOffset = 0x1C;
 constexpr std::size_t kImagePadding = 24;
 
-std::size_t imageSize(const Texture& texture) {
+std::size_t imageSize(const Texture& texture, int levels) {
     const TileSize tile = tileSize(texture.format());
     int width = texture.width();
     int height = texture.height();
@@ -22,7 +22,7 @@ std::size_t imageSize(const Texture& texture) {
         fail("texture {} has no size", texture.name);
     }
     std::size_t tiles = 0;
-    for (int level = 0; level < std::max<int>(1, texture.mipmaps()); ++level) {
+    for (int level = 0; level < levels; ++level) {
         tiles += static_cast<std::size_t>((width + tile.width - 1) / tile.width) *
                  static_cast<std::size_t>((height + tile.height - 1) / tile.height);
         width = std::max(1, width / 2);
@@ -32,6 +32,10 @@ std::size_t imageSize(const Texture& texture) {
 }
 
 }  // namespace
+
+ByteView largestLevel(const Texture& texture) {
+    return ByteView(texture.image).first(imageSize(texture, 1));
+}
 
 TileSize tileSize(TextureFormat format) {
     switch (format) {
@@ -109,7 +113,8 @@ Texture Texture::read(std::string name, ByteView data) {
     out.name = std::move(name);
     std::ranges::copy(in.slice(0, model::kHeaderSize), out.header.begin());
     if (const auto offset = in.at<std::uint32_t>(model::kImageOffset); offset != 0) {
-        const ByteView image = in.slice(offset, model::imageSize(out));
+        const ByteView image =
+            in.slice(offset, model::imageSize(out, std::max<int>(1, out.mipmaps())));
         out.image.assign(image.begin(), image.end());
         const std::size_t colors = in.at<std::uint16_t>(model::kPaletteColors);
         if (out.header[model::kHasPalette] != 0 && colors != 0) {
@@ -121,6 +126,18 @@ Texture Texture::read(std::string name, ByteView data) {
     std::fill_n(out.header.begin() + model::kPaletteOffset, 4, std::uint8_t{0});
     std::fill_n(out.header.begin() + model::kImageOffset, 4, std::uint8_t{0});
     return out;
+}
+
+Bytes Texture::write() const {
+    Writer out;
+    out.putBytes(header);
+    out.patch<std::uint32_t>(model::kImageOffset, out.size());
+    out.putBytes(image);
+    if (!palette.empty()) {
+        out.patch<std::uint32_t>(model::kPaletteOffset, out.size());
+        out.putBytes(palette);
+    }
+    return out.take();
 }
 
 }  // namespace stagekit

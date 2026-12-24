@@ -49,6 +49,7 @@ struct Texture {
     Bytes palette;
 
     [[nodiscard]] static Texture read(std::string name, ByteView data);
+    [[nodiscard]] Bytes write() const;
     [[nodiscard]] bool external() const { return image.empty(); }
     [[nodiscard]] TextureFormat format() const { return static_cast<TextureFormat>(header[0]); }
     [[nodiscard]] int width() const { return header[2] << 8 | header[3]; }
@@ -74,6 +75,10 @@ struct Material {
 
 struct Mesh {
     std::size_t material = 0;
+    std::size_t shape = 0;
+    std::size_t joint = 0;
+    std::uint8_t matrixType = 0;
+    std::array<bool, kUvSets> hasUvMatrices{};
     bool hasNormals = false;
     std::array<bool, kColorSets> hasColors{};
     std::array<bool, kUvSets> hasUvs{};
@@ -92,6 +97,8 @@ struct Model {
 
     [[nodiscard]] static Model read(ByteView data);
     [[nodiscard]] Bytes write() const;
+    [[nodiscard]] Bytes writeSkinned() const;
+    [[nodiscard]] Bytes writeOver(ByteView original) const;
     [[nodiscard]] std::size_t triangleCount() const;
     [[nodiscard]] Bounds bounds() const;
 };
