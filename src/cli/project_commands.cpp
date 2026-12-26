@@ -3,6 +3,7 @@
 
 #include "cli/options.hpp"
 #include "recipe/build_mod.hpp"
+#include "stagekit/framework/framework.hpp"
 #include "stagekit/import/effect.hpp"
 #include "stagekit/preview/views.hpp"
 #include "stagekit/project/project.hpp"
@@ -43,6 +44,20 @@ int effect(const std::vector<std::string>& arguments) {
     return 0;
 }
 
+int pack(const std::vector<std::string>& arguments) {
+    const Options options(arguments, {"--output"});
+    if (options.positional().size() != 1) {
+        fail("name one mod folder");
+    }
+    const std::filesystem::path folder = options.positional()[0];
+    const auto framework = std::move(builtInFrameworks().front());
+    const std::string name = framework->readMod(folder).id + "." + framework->modFileType();
+    const std::string file = options.text("--output", name);
+    framework->packMod(folder, file);
+    std::cout << file << '\n';
+    return 0;
+}
+
 }  // namespace
 
 std::string buildProject(const std::string& source, const Options& options) {
@@ -71,7 +86,8 @@ std::vector<Command> projectCommands() {
             {"build", "FOLDER [--disc DISC] [--output DIR] [--previews DIR]",
              "build a stage folder into a mod", 1, build},
             {"check", "MOD", "validate a built mod", 1, check},
-            {"effect", "SCRIPT FOLDER", "build an effect with a Blender script", 2, effect}};
+            {"effect", "SCRIPT FOLDER", "build an effect with a Blender script", 2, effect},
+            {"pack", "MOD [--output FILE]", "put a built mod in one file to share", 1, pack}};
 }
 
 }  // namespace stagekit::cli

@@ -11,6 +11,14 @@ public:
     [[nodiscard]] ScriptTemplates templates() const override;
     [[nodiscard]] ShaderCode shaderCode(std::string_view snippet) const override;
     void writeMod(const Mod& mod, const std::filesystem::path& folder) const override;
+    [[nodiscard]] std::string modFileType() const override { return "crm"; }
+    void packMod(const std::filesystem::path& folder,
+                 const std::filesystem::path& file) const override;
+    [[nodiscard]] ModInfo readMod(const std::filesystem::path& folder) const override;
+    [[nodiscard]] std::vector<std::filesystem::path> modFiles(
+        const std::filesystem::path& folder) const override;
+    [[nodiscard]] std::vector<std::string> modClaims(
+        const std::filesystem::path& folder) const override;
 
     [[nodiscard]] std::vector<std::filesystem::path> defaultPaths() const override;
     [[nodiscard]] std::filesystem::path findProgram(
@@ -22,6 +30,12 @@ public:
     [[nodiscard]] GameOptions readOptions(const std::filesystem::path& home) const override;
     void setOption(const std::filesystem::path& home, const std::string& id,
                    const OptionValue& value) const override;
+    [[nodiscard]] GameOptions readModOptions(const std::filesystem::path& home,
+                                             const std::filesystem::path& folder) const override;
+    void setModOption(const std::filesystem::path& home, const std::filesystem::path& folder,
+                      const std::string& id, const OptionValue& value) const override;
+    void resetModOptions(const std::filesystem::path& home,
+                         const std::filesystem::path& folder) const override;
     [[nodiscard]] Command prepare(const Launch& launch) const override;
     void refresh(const Mod& mod, const std::filesystem::path& home) const override;
     void installLink(GameLink& link) const override;

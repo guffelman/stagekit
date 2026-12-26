@@ -5,6 +5,8 @@
 
 #include "framework/courage_reborn/home.hpp"
 #include "framework/courage_reborn/mod_files.hpp"
+#include "framework/courage_reborn/mod_options.hpp"
+#include "framework/courage_reborn/other_mods.hpp"
 #include "framework/courage_reborn/read_log.hpp"
 #include "framework/courage_reborn/shader_code.hpp"
 #include "framework/courage_reborn/texture_files.hpp"
@@ -82,6 +84,20 @@ void CourageReborn::writeMod(const Mod& mod, const fs::path& folder) const {
     courage::writeTextures(mod, folder);
 }
 
+ModInfo CourageReborn::readMod(const fs::path& folder) const { return courage::readMod(folder); }
+
+std::vector<fs::path> CourageReborn::modFiles(const fs::path& folder) const {
+    return courage::modFiles(folder);
+}
+
+void CourageReborn::packMod(const fs::path& folder, const fs::path& file) const {
+    courage::packMod(folder, file);
+}
+
+std::vector<std::string> CourageReborn::modClaims(const fs::path& folder) const {
+    return courage::modClaims(folder);
+}
+
 std::vector<fs::path> CourageReborn::defaultPaths() const {
 #ifdef __APPLE__
     return {"/Applications/CourageReborn.app", "/Applications/Courage Reborn.app",
@@ -128,6 +144,19 @@ void CourageReborn::setOption(const fs::path& home, const std::string& id,
     writeGameSettings(data / kSettings, settings);
 }
 
+GameOptions CourageReborn::readModOptions(const fs::path& home, const fs::path& folder) const {
+    return courage::readModOptions(courage::dataIn(home), folder);
+}
+
+void CourageReborn::setModOption(const fs::path& home, const fs::path& folder,
+                                 const std::string& id, const OptionValue& value) const {
+    courage::setModOption(courage::dataIn(home), folder, id, value);
+}
+
+void CourageReborn::resetModOptions(const fs::path& home, const fs::path& folder) const {
+    courage::resetModOptions(courage::dataIn(home), folder);
+}
+
 Command CourageReborn::prepare(const Launch& launch) const {
     const fs::path home = fs::absolute(launch.home);
     const fs::path data = courage::dataIn(home);
@@ -138,6 +167,9 @@ Command CourageReborn::prepare(const Launch& launch) const {
     fs::remove_all(mods);
     writeMod(launch.mod, mods / launch.mod.info.id);
     fs::create_directories(mods / launch.mod.info.id / "textures");
+    for (const fs::path& other : launch.otherMods) {
+        courage::copyMod(other, mods);
+    }
     if (launch.link != nullptr) {
         StartPlace start = launch.start;
         if (launch.save) {

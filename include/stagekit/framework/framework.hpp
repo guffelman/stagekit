@@ -28,6 +28,7 @@ struct SaveChoice {
 
 struct Launch {
     Mod mod;
+    std::vector<std::filesystem::path> otherMods;
     StartPlace start;
     std::filesystem::path program;
     std::filesystem::path disc;
@@ -52,6 +53,17 @@ public:
     [[nodiscard]] virtual ShaderCode shaderCode(std::string_view snippet) const = 0;
     virtual void writeMod(const Mod& mod, const std::filesystem::path& folder) const = 0;
 
+    [[nodiscard]] virtual std::string modFileType() const = 0;
+    virtual void packMod(const std::filesystem::path& folder,
+                         const std::filesystem::path& file) const = 0;
+
+    [[nodiscard]] virtual ModInfo readMod(const std::filesystem::path& folder) const = 0;
+    [[nodiscard]] virtual std::vector<std::filesystem::path> modFiles(
+        const std::filesystem::path& folder) const = 0;
+
+    [[nodiscard]] virtual std::vector<std::string> modClaims(
+        const std::filesystem::path& folder) const = 0;
+
     [[nodiscard]] virtual std::vector<std::filesystem::path> defaultPaths() const = 0;
     [[nodiscard]] virtual std::filesystem::path findProgram(
         const std::filesystem::path& chosen) const = 0;
@@ -62,6 +74,13 @@ public:
     [[nodiscard]] virtual GameOptions readOptions(const std::filesystem::path& home) const = 0;
     virtual void setOption(const std::filesystem::path& home, const std::string& id,
                            const OptionValue& value) const = 0;
+    [[nodiscard]] virtual GameOptions readModOptions(const std::filesystem::path& home,
+                                                     const std::filesystem::path& folder) const = 0;
+    virtual void setModOption(const std::filesystem::path& home,
+                              const std::filesystem::path& folder, const std::string& id,
+                              const OptionValue& value) const = 0;
+    virtual void resetModOptions(const std::filesystem::path& home,
+                                 const std::filesystem::path& folder) const = 0;
     [[nodiscard]] virtual Command prepare(const Launch& launch) const = 0;
     virtual void refresh(const Mod& mod, const std::filesystem::path& home) const = 0;
     virtual void installLink(GameLink& link) const = 0;

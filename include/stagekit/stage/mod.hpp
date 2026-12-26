@@ -8,7 +8,7 @@
 
 namespace stagekit {
 
-inline constexpr std::string_view kHostVersion = "0.3.0";
+inline constexpr std::string_view kHostVersion = "0.4.2";
 inline constexpr std::string_view kEngineVersion = "1.0.0";
 
 struct ModInfo {
