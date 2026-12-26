@@ -26,7 +26,15 @@ FetchContent_Declare(miniaudio
     SOURCE_SUBDIR header-only
     SYSTEM
 )
-FetchContent_MakeAvailable(nlohmann_json tomlplusplus stb miniaudio)
+set(LUAU_BUILD_CLI OFF CACHE BOOL "" FORCE)
+set(LUAU_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(luau
+    GIT_REPOSITORY https://github.com/luau-lang/luau.git
+    GIT_TAG 87276f76eb6c86f977d6ca3c1dc88a9ad7d0896d
+    EXCLUDE_FROM_ALL
+    SYSTEM
+)
+FetchContent_MakeAvailable(nlohmann_json tomlplusplus stb miniaudio luau)
 add_library(stagekit_stb INTERFACE)
 target_include_directories(stagekit_stb SYSTEM INTERFACE "${stb_SOURCE_DIR}")
 add_library(stagekit_miniaudio INTERFACE)

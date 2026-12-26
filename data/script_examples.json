@@ -84,5 +84,143 @@
   ],
   "inside": "Stage:enter",
   "code": "Player.set_hearts(Player.get_max_hearts())"
+ },
+ {
+  "title": "Settings for the Inspector",
+  "place": "A script of an actor",
+  "note": "Each object can have its own values. Read them with self.speed.",
+  "needs": [],
+  "inside": "",
+  "code": "Script.properties = {\n    speed = 1,\n    awake = true,\n}"
+ },
+ {
+  "title": "Link to another object",
+  "place": "A script of an actor",
+  "note": "Choose the object in the Inspector. The link is empty while the object is gone.",
+  "needs": [],
+  "inside": "",
+  "code": "Script.links = { \"door\" }\n\nfunction Script:execute(actor, view)\n    if self.door and self.door:actor() then\n        self.door:call(\"open\")\n    end\nend"
+ },
+ {
+  "title": "Tell other objects that something happened",
+  "place": "A script of an actor",
+  "note": "Choose in the Inspector who reacts, and with which function.",
+  "needs": [],
+  "inside": "",
+  "code": "Script.events = { \"opened\" }\n\nfunction Script:execute(actor, view)\n    self.time = (self.time or 0) + 1\n    if self.time == 90 then\n        self:emit(\"opened\")\n    end\nend"
+ },
+ {
+  "title": "Do something later",
+  "place": "Any script",
+  "note": "Counts in seconds, and stands still while the object does.",
+  "needs": [
+   "Petrichor.Log"
+  ],
+  "inside": "Script:create",
+  "code": "self:after(2, function()\n    Log.info(\"my script\", \"two seconds later\")\nend)"
+ },
+ {
+  "title": "Do something again and again",
+  "place": "Any script",
+  "note": "Stop it with self:stop(self.blink).",
+  "needs": [
+   "Petrichor.Log"
+  ],
+  "inside": "Script:create",
+  "code": "self.blink = self:every(0.5, function()\n    Log.info(\"my script\", \"twice each second\")\nend)"
+ },
+ {
+  "title": "One thing after the other",
+  "place": "A script of an actor",
+  "note": "Rises for one second, waits, and comes back down.",
+  "needs": [],
+  "inside": "Script:create",
+  "code": "self:start(function()\n    for _ = 1, 30 do\n        view.current.pos.y += 5\n        self:wait(0)\n    end\n    self:wait(2)\n    for _ = 1, 30 do\n        view.current.pos.y -= 5\n        self:wait(0)\n    end\nend)"
+ },
+ {
+  "title": "Pause the game here",
+  "place": "Any script",
+  "note": "Only while this editor is connected. Then use Step, or Resume.",
+  "needs": [],
+  "inside": "",
+  "code": "self:pause(\"why it stopped\")"
+ },
+ {
+  "title": "Show a line in the game",
+  "place": "A script of an actor",
+  "note": "Only while this editor is connected. Colors: yellow, red, green, blue, white.",
+  "needs": [
+   "Courage.Player"
+  ],
+  "inside": "Script:execute",
+  "code": "local x, y, z = Player.get_position()\nif x then\n    self:showLine(view.current.pos, { x = x, y = y, z = z }, \"red\")\nend"
+ },
+ {
+  "title": "Show how far something reaches",
+  "place": "A script of an actor",
+  "note": "Draws a ball in the game, only while this editor is connected.",
+  "needs": [],
+  "inside": "Script:execute",
+  "code": "self:showBall(view.current.pos, 300, \"green\")"
+ },
+ {
+  "title": "Test it in the game",
+  "place": "A script of an actor",
+  "note": "Run tests, at the top of the script, plays every function whose name starts with test.",
+  "needs": [],
+  "inside": "",
+  "code": "function Script:testStaysInPlace(actor, view)\n\tlocal before = view.current.pos.y\n\tself:wait(1)\n\tself:expect(math.abs(view.current.pos.y - before) < 1, \"to stay at its height\")\nend"
+ },
+ {
+  "title": "Do something for a menu button",
+  "place": "A script of an actor",
+  "note": "For a button that does \"Tell the scripts\" with the name hello.",
+  "needs": [
+   "Courage.Player"
+  ],
+  "inside": "",
+  "code": "function Script:pressed(name)\n    if name == \"hello\" then\n        Player.set_rupees(Player.get_rupees() + 1)\n    end\nend"
+ },
+ {
+  "title": "Follow a setting of the menu",
+  "place": "A script of an actor",
+  "note": "self:setting(\"hard\") reads it at any other time.",
+  "needs": [],
+  "inside": "",
+  "code": "function Script:settingChanged(key, value)\n    if key == \"hard\" then\n        self.speed = if value then 2 else 1\n    end\nend"
+ },
+ {
+  "title": "Do something when Link gets your item",
+  "place": "The script of a stage",
+  "note": "The name is the one under In scripts, in the Items tab. Scripts of actors hear it too.",
+  "needs": [],
+  "inside": "",
+  "code": "function Stage:itemFound(key)\n    if key == \"star_seed\" and not self:hasItem(\"moon_pearl\") then\n        print(\"One more to find\")\n    end\nend"
+ },
+ {
+  "title": "Do something when a mission moves on",
+  "place": "The script of a stage",
+  "note": "The name is the one under In scripts, in the Missions tab. Step 1 is the first, and self:missionDone tells whether it is over.",
+  "needs": [],
+  "inside": "",
+  "code": "function Stage:missionMoved(key, step)\n    if key == \"lost_cat\" and self:missionDone(key) then\n        print(\"The cat is home\")\n    end\nend"
+ },
+ {
+  "title": "Get something from Link",
+  "place": "A script of an actor",
+  "note": "Runs when Link uses an item that does \"Give it to someone\" next to this person.",
+  "needs": [
+   "Courage.Player"
+  ],
+  "inside": "",
+  "code": "function Script:given(key)\n    if key == \"star_seed\" then\n        Player.set_rupees(Player.get_rupees() + 100)\n    end\nend"
+ },
+ {
+  "title": "A new way to use an item",
+  "place": "The use of an item",
+  "note": "Start one in the Items tab. This one is eaten in two bites.",
+  "needs": [],
+  "inside": "",
+  "code": "function Use:use()\n    self:hold()\n    self:play(\"drink\", 1.5)\n    self:resize(0.5)\n    self:play(\"drink\", 1.5)\n    self:effect()\n    self:take()\nend"
  }
 ]

@@ -1,0 +1,177 @@
+[
+ {
+  "name": "emit",
+  "args": "event: string, ...",
+  "note": "Calls every object linked to this event"
+ },
+ {
+  "name": "start",
+  "args": "work: function",
+  "note": "Runs steps one after the other, wait works inside"
+ },
+ {
+  "name": "wait",
+  "args": "seconds: number",
+  "note": "Waits, only inside self:start"
+ },
+ {
+  "name": "after",
+  "args": "seconds: number, work: function",
+  "note": "Does something once, later"
+ },
+ {
+  "name": "every",
+  "args": "seconds: number, work: function",
+  "note": "Does something again and again"
+ },
+ {
+  "name": "stop",
+  "args": "task",
+  "note": "Ends what start, after or every began"
+ },
+ {
+  "name": "pause",
+  "args": "reason?: string",
+  "note": "Pauses the game while the editor is connected"
+ },
+ {
+  "name": "showLine",
+  "args": "from: point, to: point, color?: string",
+  "note": "Draws a line in the game while the editor is connected"
+ },
+ {
+  "name": "showBall",
+  "args": "center: point, radius: number, color?: string",
+  "note": "Draws a ball in the game while the editor is connected"
+ },
+ {
+  "name": "playSound",
+  "args": "sound: string | number, place?: point",
+  "note": "Plays a sound of the mod by name, or one of the game by number"
+ },
+ {
+  "name": "setting",
+  "args": "key: string",
+  "note": "What the player chose in the menu of the mod"
+ },
+ {
+  "name": "openMenu",
+  "args": "",
+  "note": "Opens the menu of the mod"
+ },
+ {
+  "name": "hasItem",
+  "args": "key: string",
+  "note": "Whether Link has one of the mod's own items"
+ },
+ {
+  "name": "giveItem",
+  "args": "key: string",
+  "note": "Gives one of the mod's own items"
+ },
+ {
+  "name": "takeItem",
+  "args": "key: string",
+  "note": "Takes one of the mod's own items away again"
+ },
+ {
+  "name": "startMission",
+  "args": "key: string",
+  "note": "Starts a mission from the Missions tab, unless it has started before"
+ },
+ {
+  "name": "finishStep",
+  "args": "key: string",
+  "note": "Finishes the current step of a mission and gives its reward"
+ },
+ {
+  "name": "missionStep",
+  "args": "key: string",
+  "note": "The step a mission is at, 0 when it has not started"
+ },
+ {
+  "name": "missionDone",
+  "args": "key: string",
+  "note": "True when a mission is over"
+ },
+ {
+  "name": "playScene",
+  "args": "number: number",
+  "note": "Plays a cutscene of this stage"
+ },
+ {
+  "name": "expect",
+  "args": "isTrue: boolean, wanted?: string",
+  "note": "Fails the test when it is false, for functions named test"
+ },
+ {
+  "name": "hold",
+  "args": "",
+  "note": "Use of an item: puts it in Link's hand"
+ },
+ {
+  "name": "play",
+  "args": "motion: string or number, speed?: number",
+  "note": "Use of an item: Link moves his arms, then the script goes on. Such as drink, show, throw, kick, nod or swing"
+ },
+ {
+  "name": "lift",
+  "args": "",
+  "note": "Use of an item: Link lifts it over his head, ready to throw. Gives its number"
+ },
+ {
+  "name": "replaceSword",
+  "args": "",
+  "note": "Use of an item: Link fights with it in place of his sword"
+ },
+ {
+  "name": "ride",
+  "args": "",
+  "note": "Use of an item: Link stands on it and glides. Gives its number"
+ },
+ {
+  "name": "resize",
+  "args": "size: number",
+  "note": "Use of an item: shows it larger or smaller, 1 is normal"
+ },
+ {
+  "name": "effect",
+  "args": "",
+  "note": "Use of an item: does what the item does when used"
+ },
+ {
+  "name": "take",
+  "args": "",
+  "note": "Use of an item: uses it up"
+ },
+ {
+  "name": "nearestFor",
+  "args": "method: string, reach: number",
+  "note": "Use of an item: the closest person, or object whose script has this function, or nil"
+ },
+ {
+  "name": "tell",
+  "args": "actor: pointer, method: string",
+  "note": "Use of an item: calls a function in the script of an actor, with the name of the item"
+ },
+ {
+  "name": "waitForButton",
+  "args": "",
+  "note": "Use of an item: waits until its button is pressed again"
+ },
+ {
+  "name": "waitForSheath",
+  "args": "",
+  "note": "Use of an item: waits until Link puts his sword away"
+ },
+ {
+  "name": "waitUntilGone",
+  "args": "number: number",
+  "note": "Use of an item: waits until what lift or ride gave is gone"
+ },
+ {
+  "name": "setFires",
+  "args": "share: number, seconds: number",
+  "note": "Dims or lights the lamps and flames of the stage, 0 is dark and 1 is full"
+ }
+]

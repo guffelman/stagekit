@@ -8,6 +8,7 @@
 #include <nlohmann/json.hpp>
 #include <utility>
 
+#include "game/option_json.hpp"
 #include "stagekit/utility/error.hpp"
 #include "utility/embedded.hpp"
 
@@ -32,16 +33,6 @@ constexpr std::array<std::string_view, 8> kLeftOut = {
 
 bool isLeftOut(std::string_view id) { return std::ranges::find(kLeftOut, id) != kLeftOut.end(); }
 
-OptionValue readValue(const json& in) {
-    if (in.is_boolean()) {
-        return in.get<bool>();
-    }
-    if (in.is_number()) {
-        return in.get<double>();
-    }
-    return in.get<std::string>();
-}
-
 std::pair<std::string, std::string> splitId(std::string_view id) {
     const std::size_t dot = id.find('.');
     if (dot == std::string_view::npos) {
@@ -49,13 +40,6 @@ std::pair<std::string, std::string> splitId(std::string_view id) {
     }
     const std::string key(id.substr(dot + 1));
     return {std::string(id.substr(0, dot)), key == "mouse_mode" ? "mousemode" : key};
-}
-
-std::string titleOf(std::string_view id) {
-    std::string out(id.substr(id.find('.') + 1));
-    std::ranges::replace(out, '_', ' ');
-    out[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(out[0])));
-    return out;
 }
 
 bool isLiveOnly(std::string_view id) { return id == kPreset || id.starts_with(kSaveOption); }
@@ -69,7 +53,7 @@ Option readOption(const json& in, const std::string& heading) {
                .unit = in.value("unit", "")};
     for (const json& choice : in.value("options", json::array())) {
         out.choices.push_back(
-            {readValue(choice.at("value")), choice.at("label").get<std::string>()});
+            {readOptionValue(choice.at("value")), choice.at("label").get<std::string>()});
     }
     if (in.contains("min")) {
         out.range = {in.at("min").get<double>(), in.at("max").get<double>(),
@@ -103,10 +87,11 @@ void addValues(GameOptions& options, const json& values) {
     OptionGroup others{.title = "Not in the game's menu"};
     for (const auto& [id, value] : values.items()) {
         if (Option* known = findOption(options, id)) {
-            known->value = readValue(value);
+            known->value = readOptionValue(value);
         } else if (!isLeftOut(id)) {
             OptionGroup& group = id.starts_with(kColors) ? colors : others;
-            group.options.push_back({.id = id, .label = titleOf(id), .value = readValue(value)});
+            group.options.push_back(
+                {.id = id, .label = optionTitle(id), .value = readOptionValue(value)});
         }
     }
     for (OptionGroup& group : {std::ref(colors), std::ref(others)}) {
@@ -151,6 +136,13 @@ GameOptions listOptions(const json& menu, const json& values) {
 }
 
 }  // namespace
+
+std::string optionTitle(std::string_view id) {
+    std::string out(id.substr(id.find('.') + 1));
+    std::ranges::replace(out, '_', ' ');
+    out[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(out[0])));
+    return out;
+}
 
 Option* findOption(GameOptions& options, std::string_view id) {
     for (OptionGroup& group : options) {

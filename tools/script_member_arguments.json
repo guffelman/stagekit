@@ -1,0 +1,10 @@
+{
+ "Augment.Hook.View": "struct: string, pointer, offset?: number",
+ "Courage.Timer.after": "seconds: number, function",
+ "Courage.Timer.after_frames": "frames: number, function",
+ "Courage.Timer.after_frames_then_every": "frames: number, interval: number, function",
+ "Courage.Timer.after_then_every": "seconds: number, interval: number, function",
+ "Courage.Timer.every": "seconds: number, function",
+ "Courage.Timer.every_frames": "frames: number, function",
+ "Courage.UI.toast": "message: table"
+}

@@ -24,6 +24,7 @@ embed_files(stagekit stagekit::embedded
     kActorList       templates/actor_list.luau
     kActorScript     templates/courage_reborn/actor.luau
     kActorSettings   data/actor_settings.json
+    kActorTypes      data/actor_types.luau
     kActors          templates/actors.txt
     kAppleLanguages  cmake/modules/apple_languages.cmake
     kBakeColors      templates/blender/bake_colors.py
@@ -66,6 +67,7 @@ embed_files(stagekit stagekit::embedded
     kMenu            templates/menu.luau
     kFire            data/fire.txt
     kItems           data/items.json
+    kItemUse         templates/item_use.luau
     kMissions        data/missions.json
     kModScript       templates/mod.luau
     kMotion          templates/motion.luau
@@ -87,6 +89,8 @@ embed_files(stagekit stagekit::embedded
     kReadyPieces     data/ready_pieces.json
     kReport          templates/report.luau
     kRunEffect       templates/blender/run_effect.py
+    kScriptMembers   data/script_members.json
+    kScriptMethods   data/script_methods.json
     kScripts         templates/courage_reborn/scripts.luau
     kStageScript     templates/courage_reborn/stage.luau
     kStarterProject  templates/starter_project.toml
@@ -106,6 +110,9 @@ target_link_libraries(stagekit PRIVATE
     $<BUILD_INTERFACE:tomlplusplus::tomlplusplus>
     $<BUILD_INTERFACE:stagekit_stb>
     $<BUILD_INTERFACE:stagekit_miniaudio>
+    $<BUILD_INTERFACE:Luau.Analysis>
+    $<BUILD_INTERFACE:Luau.Compiler>
+    $<BUILD_INTERFACE:Luau.VM>
     siphon
     $<$<BOOL:${WIN32}>:ws2_32>
 )

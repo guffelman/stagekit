@@ -10,6 +10,11 @@ from engine_source import match_bracket, strip_comments
 
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = ROOT / "data/script_api.json"
+TEMPLATES = ROOT / "templates"
+LIBRARY_LIST = ROOT / "src/game/script_libraries.cpp"
+LIBRARY = re.compile(r'"stagekit_(\w+)"')
+INTERNAL = {"creature_pose", "creature_trail"}
+ITEM_USE = "self, in the use of an item"
 OVERRIDES = Path(__file__).with_name("script_api_overrides.json")
 
 REGISTERED = re.compile(r'(?:luau_register_module\(\s*|s_module_registry\[)"([\w.]+)"(?:,|\]\s*=)\s*([\w:]+)')
@@ -17,6 +22,8 @@ PRELUDE = re.compile(r'\{\s*"(Petrichor\.\w+)",\s*(\w+)_luau,')
 EXPOSED = re.compile(r'(?:setFunction\(\s*L\s*,\s*"(\w+)"\s*,\s*([\w:]+)\s*\))|(?:lua_pushcfunction\(\s*L\s*,\s*([\w:]+)[^;]*;\s*lua_setfield\(\s*L\s*,\s*-2\s*,\s*"(\w+)"\s*\))')
 SOL = re.compile(r'(?:\["(\w+)"\]\s*=|set_function\("(\w+)",)\s*\[[^\]]*\]\s*\(')
 LUAU = re.compile(r"^function \w+[.:]([a-z]\w*)\(([^)]*)\)", re.M)
+METHOD = re.compile(r"^function (\w+)([.:])([a-z]\w*)\(([^)]*)\)", re.M)
+FIELD = re.compile(r"^\t(\w+) = function\(([^)]*)\)", re.M)
 LUAU_LOCAL = re.compile(r"^local (?:function )?(\w+)(?: = function)?\s*\(([^)]*)\)", re.M)
 LOADED = {"Petrichor.Net": "net", "Petrichor.Storage": "storage"}
 SOL_TYPES = [("string", "string"), ("char", "string"), ("bool", "boolean"), ("function", "function"), ("table", "table"),
@@ -120,6 +127,13 @@ def luau_functions(path):
     return [{"name": name, "args": re.sub(r"\s+", " ", args), "gives": ""} for name, args in found]
 
 
+def library_functions(name, owner):
+    text = (TEMPLATES / f"{name}.luau").read_text()
+    out = [{"name": method, "args": args, "gives": "", "on": owner if mark == ":" else ""}
+           for _, mark, method, args in METHOD.findall(text)]
+    return out + [{"name": field, "args": args, "gives": "", "on": ""} for field, args in FIELD.findall(text)]
+
+
 def unique(functions):
     best = {}
     for each in functions:
@@ -157,6 +171,8 @@ def main():
             raise SystemExit(f"{name} is in {OVERRIDES.name} but not in the game")
         for each in found:
             each["args"] = args
+    modules |= {f"stagekit_{name}": library_functions(name, name) for name in LIBRARY.findall(LIBRARY_LIST.read_text()) if name not in INTERNAL}
+    modules[ITEM_USE] = library_functions("item_use", "self")
     lines = [f"{json.dumps(name)}: {json.dumps(unique(functions))}"
              for name, functions in sorted(modules.items()) if functions]
     OUTPUT.write_text("{\n" + ",\n".join(lines) + "\n}\n")

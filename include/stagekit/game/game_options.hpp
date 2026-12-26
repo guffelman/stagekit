@@ -45,6 +45,7 @@ using GameOptions = std::vector<OptionGroup>;
 
 inline constexpr std::string_view kSaveOption = "save.";
 
+[[nodiscard]] std::string optionTitle(std::string_view id);
 [[nodiscard]] GameOptions knownOptions();
 [[nodiscard]] GameOptions readOptions(std::string_view menu, std::string_view values);
 void readConfig(GameOptions& options, const GameSettings& settings);
