@@ -1,0 +1,22 @@
+{
+"titles": {
+  "SY_CURSOR_OK": "Menu: chosen", "SY_CURSOR_CANCEL": "Menu: cancelled", "HEART_PIECE_GET": "Piece of heart", "CONSUMP_ITEM_GET": "Item picked up",
+  "OBJ_FIRE_BURNING": "Fire burning", "OBJ_BOMB_EXPLODE": "Bomb explosion"
+},
+"groups": {
+  "0": ["menu", "SY"], "1": ["link_voice", ""], "2": ["link", ""], "3": ["steps", ""], "4": ["hits", ""],
+  "5": ["voices", ""], "6": ["characters", ""], "7": ["enemies", ""], "8": ["objects", "OBJ"], "9": ["surroundings", "ENV"]
+},
+"repeats": ["LV", "LOOP", "LOOP1", "LOOP2", "LEVEL", "BURNING"],
+"words": {
+  "AL": "Link", "WL": "wolf Link", "WLF": "wolf Link", "V": "voice", "MDN": "Midna", "MIDNA": "Midna", "GND": "Ganondorf", "ZAN": "Zant", "ZANT": "Zant",
+  "GANON": "Ganon", "MGN": "beast Ganon", "ZELDA": "Zelda", "YELIA": "Ilia", "KOLIN": "Colin", "TARO": "Talo", "MOI": "Rusl", "BOU": "Bo", "BESU": "Beth",
+  "BANS": "Barnes", "GORON": "Goron", "GOR": "Goron", "ZRA": "Zora", "ZORA": "Zora", "SUMO": "sumo", "KOSARU": "monkey", "HS": "Epona", "HORSE": "horse",
+  "FN": "footstep", "FOOTNOTE": "footstep", "ATK": "attack", "DMG": "damage", "BRK": "breaks", "BREAK": "breaks", "OP": "opens", "CL": "closes",
+  "DR": "door", "SW": "switch", "SWD": "sword", "SWM": "swimming", "WTR": "water", "MV": "moves", "ST": "stops", "DW": "down", "JUMP": "jump",
+  "KANTERA": "lantern", "TSUBO": "pot", "SAKU": "fence", "SHTR": "shutter", "LUPY": "rupee", "PACHINKO": "slingshot", "BOOM": "boomerang", "CSTATUE": "statue",
+  "SEI": "spirit", "INSCT": "insect", "KN": "hero's shade", "S": "small", "M": "medium", "L": "large", "LV": "", "LOOP": "", "LEVEL": "",
+  "EN": "", "CM": "", "CMN": "", "BD": "on the body", "DEMO": "in a scene", "BOUND": "bounces", "FALL": "falls", "WALK": "walking", "RUN": "running",
+  "SWING": "swing", "NAKU": "cries", "CRY": "cries", "LAUGH": "laughs", "DEAD": "dies", "DIE": "dies", "DEATH": "dies", "BRG": "bridge", "SNOBO": "snowboard"
+}
+}
