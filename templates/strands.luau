@@ -4,11 +4,11 @@ local LOST, HOLD, FLUTTER = 3, 0.94, 0.11
 
 local Strands = {
 	CLOTH = { firm = 0.34, keeps = 0.86, widest = 0.62, fall = 0.9, gust = 0.012 },
-	HAIR = { firm = 0.13, keeps = 0.91, widest = 0, fall = 0.5, gust = 0.028 },
+	HAIR = { firm = 0.13, keeps = 0.91, widest = 0, fall = 0.5, gust = 0.006 },
 }
 
 function Strands.new(kind, depth, phase)
-	return { kind = kind, firm = kind.firm / (1 + depth), clock = phase }
+	return { kind = kind, firm = kind.firm / (1 + depth), gust = kind.gust / (1 + depth), clock = phase }
 end
 
 local function pushedOut(at, goal, guards)
@@ -39,7 +39,7 @@ function Strands.aim(strand, root, way, long, wind, guards)
 		tip, strand.last = goal, goal
 	end
 	strand.clock += FLUTTER
-	local moved = tip + (tip - strand.last) * kind.keeps + wind * long * kind.gust * (1 + math.sin(strand.clock))
+	local moved = tip + (tip - strand.last) * kind.keeps + wind * long * strand.gust * (1 + math.sin(strand.clock))
 	moved = pushedOut(moved + (goal - moved) * strand.firm, goal, guards)
 	local aim = limited(vector.normalize(moved - root), rest, kind.widest)
 	strand.last, strand.tip = tip, root + aim * long
