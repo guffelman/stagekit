@@ -85,6 +85,7 @@ Project Project::copyTo(const fs::path& chosen) const {
     if (std::ranges::mismatch(root_, root).in1 == root_.end()) {
         fail("a project cannot be copied into itself");
     }
+    requireNoLinks(root_);
     fs::create_directories(root);
     for (const auto& entry : fs::directory_iterator(root_)) {
         if (!isProjectFile(entry.path()) && entry.path().filename() != kModFolder &&

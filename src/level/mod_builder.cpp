@@ -30,6 +30,15 @@ std::optional<fs::path> builtFolder(const fs::path& stage) {
     return std::nullopt;
 }
 
+void requireInside(const fs::path& project, const fs::path& folder) {
+    for (fs::path part = folder; part != project; part = part.parent_path()) {
+        if (fs::is_symlink(part)) {
+            fail("{} is a link to another place, so it was not added to the mod", part.string());
+        }
+    }
+    requireNoLinks(folder);
+}
+
 std::map<std::string, Bytes> readBuilt(const fs::path& stage) {
     const auto folder = builtFolder(stage);
     if (!folder) {
@@ -40,6 +49,7 @@ std::map<std::string, Bytes> readBuilt(const fs::path& stage) {
     if (!fs::is_directory(*folder)) {
         return out;
     }
+    requireInside(stage.parent_path(), *folder);
     for (const auto& entry : fs::recursive_directory_iterator(*folder)) {
         if (entry.is_regular_file()) {
             out[entry.path().lexically_relative(*folder).generic_string()] = readFile(entry.path());
