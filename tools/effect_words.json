@@ -1,0 +1,44 @@
+{
+"titles": {
+  "ZF_J_FAIRY": "Fairy glow", "ZF_J_FIRE": "Torch fire", "ZF_J_GHEART": "Heart sparkle",
+  "ZI_J_KIRAKIRA": "Sparkles", "ZI_J_HOUSHITEST": "Floating spores", "ZI_J_KANTERA_FIRE": "Lantern flame",
+  "ZI_J_O_FIRE": "Small fire", "ZI_J_O_KAGEROU": "Heat haze", "ZI_J_HAMON": "Water ripples",
+  "ZI_J_LK_ABUKU": "Air bubbles", "ZI_S_MAKI_FIRE": "Campfire", "ZI_S_BASYA_BURNFIRE": "Wagon fire",
+  "ZI_S_BASYA_BURNSMOKE": "Wagon smoke", "ZI_S_CARAVAN_FIREA": "Caravan fire", "ZI_S_PIPEFIRE": "Pipe fire",
+  "ZI_S_HITODAMA": "Ghost flame", "ZF_S_POFIREB": "Poe flame", "ZF_S_L5KITFIRE": "Kitchen fire",
+  "ZF_S_L5CHIMSMK": "Chimney smoke", "ZI_S_LAKE_ABUKU": "Lake bubbles", "ZI_S_HSHIZUKU": "Dripping water",
+  "ZF_S_GEYSER": "Geyser", "ZF_S_GEYSERPRE": "Geyser steam", "ZF_S_WATERCLMN": "Water column",
+  "ZI_S_TSURIBORI_WFA": "Pond waterfall", "ZI_S_LK_TAKISHIBUKI": "Waterfall spray",
+  "ZI_S_ST_FALLSAND": "Falling sand", "ZI_S_DASHSNOW": "Snow puff", "ZI_S_ICEBLOCK_REIKI": "Cold air from ice",
+  "ZI_S_YKW_DIAMONDDUST": "Diamond dust", "ZI_S_YOGANHINOKO": "Lava embers", "ZF_S_VOLCBOMLOOP_SMK": "Volcano smoke",
+  "ZI_S_FFOREST_FOGHOLE": "Forest fog", "ZI_S_FAIRY_SPRIT": "Fairy sparkle", "ZM_S_KEYLIGHT": "Key light",
+  "ZI_S_PM_LEAFBLOW": "Blowing leaves", "ZI_S_PORTAL_APP": "Twilight portal", "ZI_S_POUYA_KIRA": "Spirit sparkle",
+  "ZF_S_SEIREI": "Spirit light", "ZI_S_ELECGATE": "Electric gate", "ZI_S_MGROOM_TENJYOU": "Ceiling dust",
+  "ZF_S_GLOWSPHERE": "Glowing sphere", "ZI_S_NIOITAG": "Scent", "ZF_S_F_SPELL": "Spell glow",
+  "ZI_S_O_FIRE": "Fire", "ZI_S_O_LV1D_FIRE": "Dungeon torch fire", "ZI_J_BOMBEX": "Bomb explosion",
+  "ZI_J_WTRBOMBEX": "Water bomb explosion", "ZI_J_DEADEFECT": "Enemy defeated", "ZI_J_MIZUBASHIRA": "Water splash",
+  "ZI_J_TUBOHAHEN": "Pot shards", "ZF_S_DEMO18_TRIFORCE": "Triforce light", "ZI_S_BOX_APP": "Chest appears",
+  "ZI_J_LK_BURNS": "Link burning", "ZI_J_SUNKAGEROU": "Desert heat"
+},
+"words": {
+  "ABUKU": "bubbles", "APP": "appears", "AURA": "aura", "BALL": "ball", "BIRIBIRI": "electricity", "BLUR": "blur",
+  "BOMB": "bomb", "BREAK": "breaking", "BRK": "breaking", "BURN": "burning", "DEAD": "death", "DISAPP": "vanishes",
+  "ELEC": "electricity", "FIRE": "fire", "FOG": "fog", "GLOW": "glow", "HAHEN": "shards", "HAMON": "ripples",
+  "HANE": "feathers", "HIBANA": "sparks", "HIT": "hit", "ICE": "ice", "KAGEROU": "heat haze", "KAKERA": "shards",
+  "KANTERA": "lantern", "KIRA": "sparkle", "KUSA": "grass", "LEAF": "leaves", "LIGHT": "light", "MOE": "burning",
+  "POTAPOTA": "dripping", "REIKI": "cold air", "ROCK": "rock", "SAND": "sand", "SHIBUKI": "spray",
+  "SHIZUKU": "drops", "SMK": "smoke", "SMOKE": "smoke", "SNOW": "snow", "SPARK": "sparks", "STAR": "star",
+  "SUIRYU": "current", "TAME": "charging", "WARP": "warp", "WATER": "water", "WFALL": "waterfall", "WIND": "wind"
+},
+"kinds": {
+  "fire": ["FIRE", "BURN", "HIBANA", "KANTERA", "MOE", "KAGEROU", "HINOKO", "SPARK", "HITODAMA"],
+  "water": ["ABUKU", "HAMON", "POTA", "SHIBUKI", "SHIZUKU", "SUIRYU", "WATER", "WTR", "WFALL", "GEYSER", "MIZU", "WAVE", "YODA", "SPLASH", "_WF"],
+  "smoke": ["SMK", "SMOKE", "FOG", "SAND", "DUST"],
+  "cold": ["ICE", "REIKI", "SNOW", "FREEZ", "FL_BREATH"],
+  "light": ["GLOW", "KIRA", "LIGHT", "STAR", "TRIFORCE", "AURA", "SENKO", "FAIRY", "WARP", "PORTAL", "SPELL", "SEIREI", "HEART"],
+  "nature": ["LEAF", "KUSA", "HANE", "WIND", "HOUSHI", "FLOWER", "WARA"],
+  "electric": ["ELEC", "BIRIBIRI", "THUNDER"],
+  "breaking": ["BRK", "BREAK", "HAHEN", "ROCK", "KAKERA", "BOMB", "PUMPKIN"],
+  "hits": ["HIT", "GIRI", "ATTACK", "DEAD", "DAMAGE", "BLUR"]
+}
+}

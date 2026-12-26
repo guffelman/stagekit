@@ -64,6 +64,8 @@ embed_files(stagekit stagekit::embedded
     kPlayerSpace     templates/player_space.luau
     kPreludeScript   templates/prelude.luau
     kProbeScript     templates/probe.luau
+    kEffects         data/effects.json
+    kStageEffects    data/stage_effects.json
     kReadyPieces     data/ready_pieces.json
     kReport          templates/report.luau
     kRunEffect       templates/blender/run_effect.py
