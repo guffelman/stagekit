@@ -11,6 +11,7 @@
 namespace stagekit {
 
 inline constexpr std::string_view kPluginFile = "plugin.json";
+inline constexpr std::string_view kFeatureFile = "feature.json";
 inline constexpr std::string_view kSystemScript = "system";
 
 struct PluginNeed {

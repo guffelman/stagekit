@@ -6,6 +6,7 @@
 #include <optional>
 #include <tuple>
 
+#include "stagekit/framework/features.hpp"
 #include "stagekit/utility/files.hpp"
 #include "stagekit/utility/project_paths.hpp"
 
@@ -47,6 +48,11 @@ fs::path pluginFolder(const fs::path& root, std::string_view plugin) {
     return safePath(root / kPlugins, std::string(plugin));
 }
 
+fs::path extensionFolder(const fs::path& root, std::string_view name) {
+    const fs::path installed = pluginFolder(root, name);
+    return fs::is_directory(installed) ? installed : findFeature(name).value_or(installed);
+}
+
 bool isFromPlugin(std::string_view script) { return script.find('/') != std::string_view::npos; }
 
 fs::path placedScript(const fs::path& stage, std::string_view script) {
@@ -54,7 +60,7 @@ fs::path placedScript(const fs::path& stage, std::string_view script) {
         return scriptFile(stage, script);
     }
     const std::size_t split = script.find('/');
-    return scriptFile(pluginFolder(stage.parent_path(), script.substr(0, split)),
+    return scriptFile(extensionFolder(stage.parent_path(), script.substr(0, split)),
                       script.substr(split + 1));
 }
 

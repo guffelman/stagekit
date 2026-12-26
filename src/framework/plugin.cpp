@@ -22,25 +22,28 @@ bool isPlain(std::string_view name) {
 std::vector<PluginNeed> readNeeds(const json& in, const std::filesystem::path& file) {
     std::vector<PluginNeed> out;
     for (const json& need : in.value("needs", json::array())) {
-        PluginNeed one{need.at("name").get<std::string>(), need.at("address").get<std::string>()};
-        if (!isPlain(one.name) || !one.address.starts_with("https://")) {
-            fail("{} needs a plugin without a plain name and an https address", file.string());
+        PluginNeed one{need.at("name").get<std::string>(), need.value("address", std::string())};
+        if (!isPlain(one.name) || (!one.address.empty() && !one.address.starts_with("https://"))) {
+            fail("{} needs a plugin without a plain name or an https address", file.string());
         }
         out.push_back(std::move(one));
     }
     return out;
 }
 
-std::vector<std::string> readLibraryNames(const json& in, const std::filesystem::path& file) {
+bool isLibraryName(std::string_view name) {
     static constexpr std::array<std::string_view, 4> kTaken{"main.luau", "mod.json", "scripts",
                                                             "assets"};
+    const auto dot = name.find('.');
+    return std::ranges::find(kTaken, name) == kTaken.end() && isPlain(name.substr(0, dot)) &&
+           (dot == std::string_view::npos || isPlain(name.substr(dot + 1)));
+}
+
+std::vector<std::string> readLibraryNames(const json& in, const std::filesystem::path& file) {
     auto out = in.value("libraries", std::vector<std::string>());
-    for (const std::string& name : out) {
-        const std::filesystem::path path(name);
-        if (name.empty() || name.starts_with('.') || path.filename() != path ||
-            std::ranges::find(kTaken, name) != kTaken.end()) {
-            fail("{} may not have a library named \"{}\"", file.string(), name);
-        }
+    const auto wrong = std::ranges::find_if_not(out, isLibraryName);
+    if (wrong != out.end()) {
+        fail("{} may not have a library named \"{}\"", file.string(), *wrong);
     }
     return out;
 }
@@ -48,14 +51,15 @@ std::vector<std::string> readLibraryNames(const json& in, const std::filesystem:
 }  // namespace
 
 Plugin readPlugin(const std::filesystem::path& folder) {
-    const std::filesystem::path file = folder / kPluginFile;
+    const bool isFeature = std::filesystem::is_regular_file(folder / kFeatureFile);
+    const std::filesystem::path file = folder / (isFeature ? kFeatureFile : kPluginFile);
     if (!std::filesystem::is_regular_file(file)) {
         fail("{} is not a plugin, it has no {}", folder.string(), kPluginFile);
     }
     try {
         const json in = json::parse(readText(file));
         const auto text = [&](const char* key) { return in.value(key, std::string()); };
-        Plugin out{text("name"),
+        Plugin out{isFeature ? folder.filename().string() : text("name"),
                    text("title"),
                    text("about"),
                    text("version"),
@@ -78,6 +82,9 @@ std::map<std::string, Bytes> readLibraries(const std::filesystem::path& folder,
                                            const Plugin& plugin) {
     namespace fs = std::filesystem;
     std::map<std::string, Bytes> out;
+    if (!plugin.libraries.empty()) {
+        requireNoLinks(folder);
+    }
     const auto add = [&](const fs::path& file) {
         out[file.lexically_relative(folder).generic_string()] = readFile(file);
     };

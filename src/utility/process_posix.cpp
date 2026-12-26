@@ -1,4 +1,7 @@
 #include <fcntl.h>
+#ifdef __APPLE__
+#include <mach-o/dyld.h>
+#endif
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -7,8 +10,10 @@
 #include <cerrno>
 #include <chrono>
 #include <csignal>
+#include <cstdint>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
 #include <sstream>
 #include <thread>
 
@@ -184,6 +189,18 @@ void stopChildrenOnExit() {
     for (const int signal : {SIGINT, SIGTERM, SIGHUP}) {
         std::signal(signal, forwardSignal);
     }
+}
+
+std::filesystem::path programFolder() {
+#ifdef __APPLE__
+    std::uint32_t size = 0;
+    _NSGetExecutablePath(nullptr, &size);
+    std::string path(size, '\0');
+    _NSGetExecutablePath(path.data(), &size);
+    return std::filesystem::canonical(path.c_str()).parent_path();
+#else
+    return std::filesystem::canonical("/proc/self/exe").parent_path();
+#endif
 }
 
 }  // namespace stagekit

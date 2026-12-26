@@ -23,6 +23,8 @@ void sortPlaces(std::vector<ScriptPlace>& places);
                                                std::string_view name);
 [[nodiscard]] std::filesystem::path pluginFolder(const std::filesystem::path& root,
                                                  std::string_view plugin);
+[[nodiscard]] std::filesystem::path extensionFolder(const std::filesystem::path& root,
+                                                    std::string_view name);
 [[nodiscard]] bool isFromPlugin(std::string_view script);
 [[nodiscard]] std::filesystem::path placedScript(const std::filesystem::path& stage,
                                                  std::string_view script);

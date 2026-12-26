@@ -38,4 +38,6 @@ int run(const Command& command);
 
 void stopChildrenOnExit();
 
+[[nodiscard]] std::filesystem::path programFolder();
+
 }  // namespace stagekit

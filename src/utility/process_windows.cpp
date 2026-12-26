@@ -171,4 +171,15 @@ void stopChildrenOnExit() {
     }
 }
 
+std::filesystem::path programFolder() {
+    std::wstring path(MAX_PATH, L'\0');
+    DWORD size = GetModuleFileNameW(nullptr, path.data(), static_cast<DWORD>(path.size()));
+    while (size == path.size()) {
+        path.resize(path.size() * 2);
+        size = GetModuleFileNameW(nullptr, path.data(), static_cast<DWORD>(path.size()));
+    }
+    path.resize(size);
+    return std::filesystem::path(path).parent_path();
+}
+
 }  // namespace stagekit
