@@ -95,6 +95,26 @@
   "note": "True when a mission is over"
  },
  {
+  "name": "body",
+  "args": "",
+  "note": "The fields of this object, or nil when it is gone"
+ },
+ {
+  "name": "vanish",
+  "args": "",
+  "note": "Removes this object from the place"
+ },
+ {
+  "name": "speak",
+  "args": "words: string, who?: string",
+  "note": "Shows words until Link presses A, inside self:start and most moments"
+ },
+ {
+  "name": "ask",
+  "args": "question: string, who?: string",
+  "note": "Asks Link and waits. True when he presses A for yes, false for B"
+ },
+ {
   "name": "playScene",
   "args": "number: number",
   "note": "Plays a cutscene of this stage"

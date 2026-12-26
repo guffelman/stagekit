@@ -51,7 +51,6 @@ local LONGEST_TEST = 30
 
 local running = {}
 local inside = getmetatable
-
 local Base = {}
 
 function Base:emit(event, ...)
@@ -82,6 +81,17 @@ function Base:start(work)
 	return task
 end
 
+local function play(script, method, ...)
+	if script[method] == nil then
+		return
+	end
+	local told = table.pack(...)
+	script:start(function()
+		script[method](script, table.unpack(told, 1, told.n))
+	end)
+end
+
+@moments@
 function Base:stop(task)
 	task.done = true
 end
@@ -111,6 +121,20 @@ end
 
 function Base:pause(reason)
 	Events.fire("stagekit:pause", tostring(self.name) .. ": " .. tostring(reason or "paused"))
+end
+
+function Base:body()
+	local id = inside(self).id
+	local actor = id and ActorClass.find_any(id)
+	return actor and Hooks.actorView(actor)
+end
+
+function Base:vanish()
+	local id = inside(self).id
+	local actor = id and ActorClass.find_any(id)
+	if actor then
+		ActorClass.remove_actor(actor)
+	end
 end
 
 function Base:playScene(number)
@@ -215,10 +239,13 @@ end
 
 local function attach(name, script, component, actor, view)
 	table.insert(running, { id = ActorClass.id_of(actor), name = name, script = script })
+	inside(script).id = ActorClass.id_of(actor)
 	call(script, "create", actor, view)
+	local notice = momentsOf(script, actor, view)
 	Actors.add_component(actor, component, {
 		onExecute = function()
 			advance(script, STEP)
+			notice()
 			call(script, "execute", actor, view)
 		end,
 		onDraw = function()
@@ -350,7 +377,9 @@ function M:tick(delta)
 		arrived = arrival
 		forgetGone()
 		visit = stage and stage.scripts.stage and instance(stage.scripts, "stage")
-		tellVisitors("enter")
+		for _, script in ipairs(visitors()) do
+			play(script, "enter")
+		end
 	end
 	local pace = { delta = delta }
 	Events.fire("stagekit:pace", pace)

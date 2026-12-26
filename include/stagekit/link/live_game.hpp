@@ -116,6 +116,16 @@ struct LiveTests {
     bool operator==(const LiveTests&) const = default;
 };
 
+struct LiveFlow {
+    std::string name;
+    unsigned version = 0;
+    std::map<std::size_t, unsigned> steps;
+    std::map<std::pair<std::size_t, std::size_t>, std::string> values;
+    std::optional<std::size_t> paused;
+
+    bool operator==(const LiveFlow&) const = default;
+};
+
 struct LiveCost {
     std::string name;
     double seconds = 0;
@@ -158,6 +168,7 @@ struct LiveGame {
     std::optional<LiveFields> fields;
     std::optional<LiveScripts> scripts;
     std::optional<LiveTests> tests;
+    std::optional<LiveFlow> flow;
     std::optional<LiveProfile> profile;
     unsigned profilesHeard = 0;
     bool profiling = false;
@@ -167,6 +178,7 @@ struct LiveGame {
     std::vector<LiveActor> actors;
     unsigned actorsHeard = 0;
     unsigned stateHeard = 0;
+    unsigned flowHeard = 0;
     std::map<std::uint32_t, std::shared_ptr<const LivePose>> poses;
 };
 

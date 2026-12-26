@@ -276,8 +276,8 @@ std::string lifecycle(const Mod& mod, const Extras& extras) {
         shutdown += "\tCast.stop()\n";
     }
     if (extras.creatures) {
-        init += "\tCreatures.start()\n";
-        shutdown += "\tCreatures.stop()\n";
+        init += "\tCreatures.start(MOD_ID)\n";
+        shutdown += "\tCreatures.stop(MOD_ID)\n";
     }
     if (extras.lamps) {
         init += "\tLamps.start(MOD_ID)\n";
@@ -326,6 +326,8 @@ std::string lifecycle(const Mod& mod, const Extras& extras) {
     if (extras.scripted) {
         init +=
             "\tHooks.onActorCreate(self, onCreate)\n"
+            "\twatchHits(self)\n"
+            "\tQuestions.start(MOD_ID)\n"
             "\tActorList.each(onCreate)\n"
             "\tstartSystems()\n"
             "\tEvents.on(\"stagekit:scripts\", eachScript)\n"
@@ -530,11 +532,11 @@ void writeMissions(const Mod& mod, const fs::path& folder) {
     writeModule(mod, folder, kMissionsModule, embedded::kModMissions);
 }
 
-void writeLifeBar(const Mod& mod, bool needed, const fs::path& folder) {
+void writePopup(const Mod& mod, bool needed, const fs::path& folder) {
     const fs::path page = folder / "creact/popup.bundle.js";
     fs::remove(page);
     if (needed) {
-        std::string script(embedded::kLifeBarPage);
+        std::string script(embedded::kPopupPage);
         replaceAll(script, "@mod@", jsonText(mod.info.id));
         writeText(page, script);
     }
@@ -663,8 +665,11 @@ std::string mainScript(const Mod& mod) {
         out += shaderList(mod);
     }
     if (extras.scripted) {
-        out += stageList(mod) + actorList(mod) + systemList(mod) + std::string(embedded::kScripts);
+        std::string scripts(embedded::kScripts);
+        replaceAll(scripts, "@moments@", embedded::kMoments);
+        out += stageList(mod) + actorList(mod) + systemList(mod) + scripts;
         out += embedded::kTellScripts;
+        out += embedded::kQuestionScripts;
         out += embedded::kSoundScripts;
         if (extras.lamps) {
             out += embedded::kLampScripts;
@@ -731,7 +736,7 @@ void writeMod(const Mod& mod, const fs::path& folder) {
     writeSoundEffects(mod, folder);
     writeMissions(mod, folder);
     writeMenu(mod, folder);
-    writeLifeBar(mod, !creatures.empty(), folder);
+    writePopup(mod, hasScripts(mod) || !creatures.empty(), folder);
     if (changesPlayer(mod)) {
         writePlayerSpace(folder);
     }

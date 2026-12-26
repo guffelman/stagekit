@@ -21,10 +21,11 @@ using nlohmann::json;
 
 constexpr std::string_view kCommandFolder = "stagekit_commands";
 
-std::array<std::pair<std::string_view, std::string_view>, 15> linkModules() {
+std::array<std::pair<std::string_view, std::string_view>, 16> linkModules() {
     return {{{"actor_classes", embedded::kActorClasses},
              {"console", embedded::kConsole},
              {"edits", embedded::kEdits},
+             {"flow", embedded::kFlow},
              {"freeze", embedded::kFreeze},
              {"looks", embedded::kLooks},
              {"menu", embedded::kMenu},

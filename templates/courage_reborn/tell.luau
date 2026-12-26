@@ -19,7 +19,11 @@ local function tellActor(actor, method, ...)
 	local told = table.pack(...)
 	local answer = nil
 	eachScriptOf(actor, function(script)
-		answer = call(script, method, table.unpack(told, 1, told.n)) or answer
+		if script[method] ~= nil then
+			script:start(function()
+				answer = script[method](script, table.unpack(told, 1, told.n)) or answer
+			end)
+		end
 	end)
 	return answer
 end

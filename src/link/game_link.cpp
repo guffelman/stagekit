@@ -98,10 +98,11 @@ const std::map<std::string, GameLink::Handler>& GameLink::handlers() {
         {"actors", &GameLink::readActors},   {"arrived", &GameLink::arrive},
         {"done", &GameLink::finish},         {"failed", &GameLink::finish},
         {"fields", &GameLink::readFields},   {"flags", &GameLink::readFlags},
-        {"player", &GameLink::readStatus},   {"problem", &GameLink::readProblem},
-        {"profile", &GameLink::readProfile}, {"scripts", &GameLink::readScripts},
-        {"state", &GameLink::readState},     {"tests", &GameLink::readTests},
-        {"text", &GameLink::readText},       {"suite", &GameLink::readSuite},
+        {"flow", &GameLink::readFlow},       {"player", &GameLink::readStatus},
+        {"problem", &GameLink::readProblem}, {"profile", &GameLink::readProfile},
+        {"scripts", &GameLink::readScripts}, {"state", &GameLink::readState},
+        {"tests", &GameLink::readTests},     {"text", &GameLink::readText},
+        {"suite", &GameLink::readSuite},
     };
     return all;
 }
@@ -118,6 +119,14 @@ void GameLink::readFields(const Message& message) {
 
 void GameLink::readScripts(const Message& message) {
     note(game_.scripts, link::readScripts(message.body));
+}
+
+void GameLink::readFlow(const Message& message) {
+    LiveFlow now = link::readFlow(message.body, game_.flow);
+    if (game_.flow != now) {
+        game_.flow = std::move(now);
+        ++game_.flowHeard;
+    }
 }
 
 void GameLink::readTests(const Message& message) {
@@ -392,6 +401,27 @@ void GameLink::aimCamera(const std::optional<CameraPose>& camera) {
         job["fovy"] = camera->fovY;
     }
     ask({std::move(job)});
+}
+
+void GameLink::pauseFlow(std::optional<std::size_t> at) {
+    json job{{"what", "flowPause"}};
+    if (at) {
+        job["at"] = *at;
+    }
+    ask({std::move(job)});
+}
+
+void GameLink::forceFlow(std::size_t first, std::size_t last, Answered answered) {
+    ask({{{"what", "flowForce"}, {"first", first}, {"last", last}}}, std::move(answered));
+}
+
+void GameLink::tryFlow(std::string_view script, std::string_view method,
+                       const std::vector<OptionValue>& given, Answered answered) {
+    json job{{"what", "flowTry"}, {"script", script}, {"method", method}};
+    for (const OptionValue& value : given) {
+        job["given"].push_back(optionToJson(value));
+    }
+    ask({std::move(job)}, std::move(answered));
 }
 
 void GameLink::readMemory(Answered answered) { ask({{{"what", "memory"}}}, std::move(answered)); }
