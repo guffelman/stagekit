@@ -42,6 +42,7 @@ embed_files(stagekit stagekit::embedded
     kFreeze          templates/freeze.luau
     kImportMotion    templates/blender/import_motion.py
     kLifeBar         templates/life_bar.luau
+    kLifeBarPage     templates/life_bar.js
     kLinkPopup       templates/link_popup.js
     kLinkMotions     templates/link_motions.luau
     kLinkScript      templates/link.luau
@@ -59,16 +60,49 @@ embed_files(stagekit stagekit::embedded
     kHurled          templates/hurled.luau
     kShake           templates/shake.luau
     kMeshes          templates/meshes.luau
+    kModCreatures    templates/mod_creatures.luau
     kConvertBlend    templates/blender/convert_blend.py
     kLooks           templates/looks.luau
     kMakeBlend       templates/blender/make_blend.py
     kManifestPatch   patches/augment_manifest.patch
     kMemory          templates/memory.luau
     kMenu            templates/menu.luau
+    kMenuPage        templates/menu_page.js
     kFire            data/fire.txt
+    kFlameVertex     templates/flame/vertex.hlsl
+    kFlamePixel      templates/flame/pixel.hlsl
     kItems           data/items.json
     kItemUse         templates/item_use.luau
+    kItemUses        data/item_uses.json
+    kItemScripts     templates/courage_reborn/items.luau
+    kLampScripts     templates/courage_reborn/lamps.luau
+    kMenuScripts     templates/courage_reborn/menu.luau
+    kSoundScripts    templates/courage_reborn/sounds.luau
+    kTellScripts     templates/courage_reborn/tell.luau
     kMissions        data/missions.json
+    kMissionScripts  templates/courage_reborn/missions.luau
+    kModActionNames  data/mod_actions.json
+    kModActions      templates/mod_actions.luau
+    kModCast         templates/mod_cast.luau
+    kModEffects      templates/mod_effects.luau
+    kModItems        templates/mod_items.luau
+    kModItemUses     templates/mod_item_uses.luau
+    kModSounds       templates/mod_sounds.luau
+    kModLamps        templates/mod_lamps.luau
+    kModProbes       templates/mod_probes.luau
+    kModRooms        templates/mod_rooms.luau
+    kModScreens      templates/mod_screens.luau
+    kModMusic        templates/mod_music.luau
+    kScreenShader    templates/courage_reborn/screen.hlsl
+    kScreenBright    templates/screen/bright.hlsl
+    kScreenCorners   templates/screen/corners.hlsl
+    kScreenFinish    templates/screen/finish.hlsl
+    kScreenGrade     templates/screen/grade.hlsl
+    kScreenSoften    templates/screen/soften.hlsl
+    kScreenSpread    templates/screen/spread.hlsl
+    kModMenu         templates/mod_menu.luau
+    kModMissions     templates/mod_missions.luau
+    kOwnItems        data/own_items.json
     kModScript       templates/mod.luau
     kMotion          templates/motion.luau
     kModules         templates/courage_reborn/modules.luau
@@ -96,6 +130,12 @@ embed_files(stagekit stagekit::embedded
     kStarterProject  templates/starter_project.toml
     kStarterRoom     templates/starter_room.gltf
     kTravel          templates/travel.luau
+    kUseEat          templates/uses/eat.luau
+    kUseGive         templates/uses/give.luau
+    kUseHold         templates/uses/hold.luau
+    kUseRide         templates/uses/ride.luau
+    kUseSwing        templates/uses/swing.luau
+    kUseThrow        templates/uses/throw.luau
     kVertexShader    templates/courage_reborn/vertex.metal
     kSurfaceKinds    data/surface_kinds.toml
     kTalk            data/talk.json

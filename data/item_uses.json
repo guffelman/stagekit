@@ -1,0 +1,10 @@
+{
+ "uses": [
+  {"name": "eat", "title": "Eat it", "note": "Link eats it while he walks, and it is used up"},
+  {"name": "throw", "title": "Throw it", "note": "Link lifts it over his head. It breaks where it lands and hurts what it hits"},
+  {"name": "swing", "title": "Swing it", "note": "Link fights with it in place of his sword"},
+  {"name": "ride", "title": "Ride it", "note": "Link stands on it and glides, like on the Spinner"},
+  {"name": "give", "title": "Give it to someone", "note": "Goes to the person next to Link, or any object whose script has the function given"},
+  {"name": "hold", "title": "Hold it", "note": "Link carries it in his hand until the button is pressed again"}
+ ]
+}

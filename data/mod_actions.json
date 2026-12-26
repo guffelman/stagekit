@@ -1,0 +1,14 @@
+{
+ "actions": [
+  {"name": "tell", "title": "Tell the scripts", "value": "text"},
+  {"name": "give_item", "title": "Give an item", "value": "item"},
+  {"name": "give_rupees", "title": "Give rupees", "value": "number"},
+  {"name": "heal", "title": "Give life", "value": "number"},
+  {"name": "flag_on", "title": "Turn a story flag on", "value": "story"},
+  {"name": "flag_off", "title": "Turn a story flag off", "value": "story"},
+  {"name": "start_mission", "title": "Start a mission", "value": "mission"},
+  {"name": "play_scene", "title": "Play a cutscene", "value": "scene"},
+  {"name": "play_sound", "title": "Play a sound", "value": "sound"},
+  {"name": "go", "title": "Go to a stage", "value": "stage"}
+ ]
+}

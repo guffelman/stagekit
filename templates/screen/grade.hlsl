@@ -1,0 +1,10 @@
+float grey = dot(look, float3(0.3, 0.59, 0.11));
+float fire = smoothstep(0.3, 0.75, look.r) * smoothstep(0.12, 0.4, look.r - look.b);
+look = lerp(float3(grey, grey, grey), look, lerp(@color@, 1.0, fire));
+look *= float3(1.0 + @warmth@, 1.0, 1.0 - @warmth@);
+look = saturate(look);
+look = lerp(look, look * look * (3.0 - 2.0 * look), @contrast@);
+float2 spot = pixel / size - 0.5;
+look *= 1.0 - @edges@ * (1.0 - fire) * smoothstep(0.12, 0.62, dot(spot, spot) * 1.6);
+float noise = frac(sin(dot(floor(pixel), float2(12.9898, 78.233)) + frac(now) * 43.0) * 43758.5453);
+look = saturate(look + (noise - 0.5) * @grain@ * (1.0 - grey * 0.6) * (1.0 - fire));
