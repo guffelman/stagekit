@@ -1,0 +1,17 @@
+return {
+	require("stagekit_combat.eye"),
+	require("stagekit_combat.balance"),
+	require("stagekit_combat.plays.spin"),
+	require("stagekit_combat.plays.slash"),
+	require("stagekit_combat.plays.dive"),
+	require("stagekit_combat.plays.cut"),
+	require("stagekit_combat.plays.charge"),
+	require("stagekit_combat.plays.parry"),
+	require("stagekit_combat.stance"),
+	require("stagekit_combat.settle"),
+	require("stagekit_combat.plays.storm"),
+	require("stagekit_combat.effects"),
+	require("stagekit_combat.show"),
+	require("stagekit_combat.crowd"),
+	require("stagekit_combat.facts"),
+}
