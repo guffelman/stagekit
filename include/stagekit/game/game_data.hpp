@@ -50,11 +50,13 @@ public:
     explicit GameData(const std::filesystem::path& disc) : disc_(disc) {}
 
     [[nodiscard]] Disc& disc() { return disc_; }
+    void setOwnFiles(const std::filesystem::path& folder);
     [[nodiscard]] const Archive& archive(const std::string& path);
     [[nodiscard]] const Bytes& originalFile(const std::string& path, const std::string& name);
     void replaceFile(const std::string& path, const std::string& name, Bytes data);
     void restoreFile(const std::string& path, const std::string& name);
     [[nodiscard]] bool hasStage(std::string_view stage) const;
+    [[nodiscard]] bool hasRoom(std::string_view stage, unsigned number) const;
 
     [[nodiscard]] Model model(const std::string& archive, std::string_view name,
                               std::string_view stage = {});
@@ -67,12 +69,15 @@ public:
                             std::string_view material, std::string_view stage = {});
 
 private:
+    [[nodiscard]] std::filesystem::path ownFile(const std::string& path) const;
+    [[nodiscard]] Archive readArchive(const std::string& path);
     [[nodiscard]] Archive& openArchive(const std::string& path);
     [[nodiscard]] const SharedTextures& sharedTextures();
     void findSiblingTextures(Model& model, const std::string& path, std::string_view stage);
     void resolveTextures(Model& model, std::string_view stage);
 
     Disc disc_;
+    std::filesystem::path ownFiles_;
     std::map<std::string, Archive> archives_;
     std::map<std::pair<std::string, std::string>, Bytes> originals_;
     std::optional<SharedTextures> sharedTextures_;

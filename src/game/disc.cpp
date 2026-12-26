@@ -13,16 +13,23 @@ Disc::Disc(const std::filesystem::path& path)
 
 Disc::~Disc() = default;
 
-Bytes Disc::read(std::string_view path) {
+const std::string* Disc::find(std::string_view path) const {
     auto found = files_.find(path);
     if (found == files_.end()) {
         found =
             std::ranges::find(files_, lower(path), [](const auto& file) { return lower(file); });
     }
-    if (found == files_.end()) {
+    return found == files_.end() ? nullptr : &*found;
+}
+
+bool Disc::has(std::string_view path) const { return find(path) != nullptr; }
+
+Bytes Disc::read(std::string_view path) {
+    const std::string* file = find(path);
+    if (file == nullptr) {
         fail("{} is not on the disc", path);
     }
-    return source_->read(*found);
+    return source_->read(*file);
 }
 
 Archive Disc::archive(std::string_view path) { return Archive::read(read(path)); }

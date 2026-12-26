@@ -1,6 +1,7 @@
 {
   "d_a_alink": [
-    ["How Link arrives", "number", "params", 12, 5]
+    ["How Link arrives", "number", "params", 12, 5],
+    ["Cutscene", "event", "params", 24, 8]
   ],
   "d_a_andsw2": [
     ["Switches to watch", "number", "params", 0, 8],
@@ -194,12 +195,18 @@
     ["Switch", "switch", "angleX", 0, 8],
     ["Second switch", "switch", "angleX", 8, 8]
   ],
+  "d_a_obj_swpush": [
+    ["Event", "event", "params", 0, 8],
+    ["Turns on switch", "switch", "params", 8, 8],
+    ["Look", "number", "params", 16, 4],
+    ["Type", "number", "params", 24, 3]
+  ],
   "d_a_obj_item": [
     ["Item", "item", "params", 0, 8],
     ["Collected flag", "taken", "params", 8, 8],
-    ["Switch", "switch", "params", 16, 8],
-    ["Kind", "number", "params", 24, 4],
-    ["Under water", "number", "params", 28, 4]
+    ["Appears with switch", "switch", "params", 16, 8],
+    ["Lies there", "choice", "params", 24, 4, [[0, "Drops, then disappears"], [1, "Floats in place"], [3, "Drops, then stays"], [6, "Falls, then disappears"], [7, "Link gets it at once"]]],
+    ["Under water", "flag", "params", 28, 4]
   ],
   "d_a_obj_pumpkin": [
     ["Drops from table", "number", "params", 0, 8],
@@ -245,6 +252,11 @@
     ["Switch", "switch", "angleX", 8, 8],
     ["Ten times larger", "flag", "params", 30, 1]
   ],
+  "d_a_tag_smk_emt": [
+    ["Effect", "effect", "params", 0, 16],
+    ["Plays while on", "switch", "params", 16, 8],
+    ["Size", "size", "params", 24, 8]
+  ],
   "d_a_tag_stream": [
     ["Strength", "number", "params", 0, 8],
     ["Priority", "number", "params", 8, 8],
@@ -273,12 +285,15 @@
     ["Needs this story flag", "story", "params", 0, 10],
     ["Stops after this story flag", "story", "params", 10, 10]
   ],
+  "d_a_obj_kanban2": [
+    ["Says", "talk", "angleX", 0, 16]
+  ],
   "d_a_tag_msg": [
     ["Needs this story flag", "story", "params", 0, 12],
     ["Stops after this story flag", "story", "params", 12, 12],
     ["Needs this switch", "switch", "angleX", 0, 8],
     ["Stops after this switch", "switch", "angleX", 8, 8],
-    ["Message", "number", "angleZ", 0, 16]
+    ["Says", "talk", "angleZ", 0, 16]
   ],
   "d_a_tag_hjump": [
     ["Needs this story flag", "story", "params", 8, 12],
@@ -288,7 +303,9 @@
   "d_a_tag_event": [
     ["Needs this story flag", "story", "angleZ", 0, 16],
     ["Stops after this story flag", "story", "angleX", 0, 15],
-    ["Event", "event", "params", 24, 8]
+    ["Event", "event", "params", 24, 8],
+    ["Needs this switch", "switch", "params", 16, 8],
+    ["Turns on switch", "switch", "params", 8, 8]
   ],
   "d_a_tag_evtarea": [
     ["Needs this story flag", "story", "params", 0, 12],

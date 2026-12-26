@@ -65,6 +65,7 @@ embed_files(stagekit stagekit::embedded
     kPreludeScript   templates/prelude.luau
     kProbeScript     templates/probe.luau
     kEffects         data/effects.json
+    kSceneryActors   data/scenery_actors.json
     kStageEffects    data/stage_effects.json
     kReadyPieces     data/ready_pieces.json
     kReport          templates/report.luau

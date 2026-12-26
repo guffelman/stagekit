@@ -16,11 +16,16 @@ ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = ROOT / "data/actor_settings.json"
 OVERRIDES = Path(__file__).with_name("setting_overrides.json")
 
+LIVE_WORDS = {"d_a_tbox": {"angleZ": "field_0x982"}}
+
 NUMBER = r"(0x[0-9a-fA-F]+|\d+)"
 SELF = r"(?:\(void\s*\*\)\s*)?(?:this|i_this|a_this|actor|i_actor)"
 START = r"(\w+)\s*\([^(){}]*\)\s*(?:const)?\s*\{\s*return\s+(?:\(\w+\)\s*)?"
 BITS = re.compile(START + rf"fopAcM_GetParamBit\s*\(\s*{SELF}\s*,\s*{NUMBER}\s*,\s*{NUMBER}\s*\)\s*;")
 MASK = re.compile(START + rf"\(?\s*fopAcM_GetParam\s*\(\s*{SELF}\s*\)\s*(?:>>\s*{NUMBER})?\s*\)?\s*&\s*{NUMBER}\s*;")
+SHIFTED = re.compile(START + rf"\(\s*fopAcM_GetParam\s*\(\s*{SELF}\s*\)\s*&\s*{NUMBER}\s*\)\s*>>\s*{NUMBER}\s*;")
+TALK = re.compile(r"getFlowNodeNo\s*\([^)]*\)\s*\{.{0,200}?home\.angle\.x", re.S)
+SAYS = ["Says", "talk", "angleX", 0, 16]
 
 LABELS = [
     (r"(?:is|get|check)?_?(?:sw|switch|swbit|bitsw|switchbit)(?:no|bitno|bit)?_?(\d?)(?:no)?", "Switch", "switch"),
@@ -49,6 +54,16 @@ WORDS = {
 }
 
 
+OPENED = {
+    "d_a_obj_kshutter", "d_a_obj_kgate", "d_a_obj_bmshutter", "d_a_obj_rope_bridge", "d_a_tag_Lv6Gate",
+    "d_a_obj_lv4RailWall", "d_a_obj_thdoor", "d_a_obj_lv7bridge", "d_a_obj_warp_kbrg", "d_a_obj_warp_obrg",
+    "d_a_obj_rgate", "d_a_obj_pdoor", "d_a_obj_lv6SwGate", "d_a_tag_TWgate", "d_a_scene_exit",
+}
+TRIGGER_LABELS = ["Turns on switch", "Stays gone once switch is on"]
+WAIT_LABELS = ["Plays while on", "Needs switch", "Needs this switch", "Appears with switch", "Wakes with switch", "Starts when this is on"]
+PLAIN_LABELS = ["Switch", "Switch 0", "Switch 1"]
+
+
 def in_words(name):
     name = re.sub(r"^(?:get|check|is|chk)_?|_?private$", "", name)
     words = re.sub(r"(?<=[a-z0-9])(?=[A-Z])|_", " ", name).lower().split()
@@ -71,6 +86,8 @@ def read_settings(text):
         found[name] = (int(shift, 0), int(bits, 0))
     for name, shift, mask in MASK.findall(text):
         found[name] = (int(shift or "0", 0), int(mask, 0).bit_length())
+    for name, mask, shift in SHIFTED.findall(text):
+        found[name] = (int(shift, 0), int(mask, 0).bit_length() - int(shift, 0))
     out, used = [], 0
     for name, (shift, bits) in found.items():
         mask = (1 << bits) - 1 << shift
@@ -81,7 +98,8 @@ def read_settings(text):
         if any(label == other[0] for other in out):
             label = f"{label} {sum(other[0].startswith(label) for other in out) + 1}"
         out.append([label, kind, "params", shift, bits])
-    return sorted(out, key=lambda setting: setting[3])
+    out.sort(key=lambda setting: setting[3])
+    return [SAYS, *out] if TALK.search(text) else out
 
 
 def read_source(engine, path):
@@ -96,14 +114,37 @@ def actor_sources(engine):
             if process.lower() in paths}
 
 
+def uses_switch(text, action):
+    return re.search(rf"{action}Switch\s*\(", text, re.I) is not None
+
+
+def first_label(rows, labels):
+    found = {row[0]: index for index, row in enumerate(rows) if row[1] == "switch"}
+    return next((found[label] for label in labels if label in found), None)
+
+
+def switch_roles(engine, paths, settings):
+    triggers, waits = {}, {}
+    for stem, rows in settings.items():
+        turns_on = stem not in OPENED and uses_switch(read_source(engine, paths[stem]), "on")
+        trigger = first_label(rows, TRIGGER_LABELS + PLAIN_LABELS) if turns_on else None
+        wait = first_label(rows, WAIT_LABELS + ([] if turns_on else PLAIN_LABELS))
+        if trigger is not None:
+            triggers[stem] = trigger
+        if wait is not None:
+            waits[stem] = wait
+    return {"triggers": triggers, "waits": waits}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("engine", type=Path)
     parser.add_argument("output", type=Path, nargs="?", default=OUTPUT)
     options = parser.parse_args()
     overrides = json.loads(OVERRIDES.read_text())
-    settings, actors = {}, {}
+    settings, actors, paths = {}, {}, {}
     for name, path in sorted(actor_sources(options.engine).items()):
+        paths[path.stem] = path
         if path.stem not in settings:
             settings[path.stem] = overrides.get(path.stem) or read_settings(read_source(options.engine, path))
         if settings[path.stem]:
@@ -112,7 +153,7 @@ def main():
     if unknown:
         parser.error("no actor is made by " + ", ".join(sorted(unknown)))
     lines = [f"{json.dumps(key)}: {json.dumps(value)}" for key, value in settings.items() if value]
-    options.output.write_text('{\n"actors": ' + json.dumps(actors) + ',\n"settings": {\n' + ",\n".join(lines) + "\n}\n}\n")
+    options.output.write_text('{\n"actors": ' + json.dumps(actors) + ',\n"live": ' + json.dumps(LIVE_WORDS) + ',\n"switches": ' + json.dumps(switch_roles(options.engine, paths, settings)) + ',\n"settings": {\n' + ",\n".join(lines) + "\n}\n}\n")
 
 
 if __name__ == "__main__":

@@ -19,10 +19,13 @@ public:
     ~Disc();
 
     [[nodiscard]] const std::set<std::string, std::less<>>& files() const { return files_; }
+    [[nodiscard]] bool has(std::string_view path) const;
     [[nodiscard]] Bytes read(std::string_view path);
     [[nodiscard]] Archive archive(std::string_view path);
 
 private:
+    [[nodiscard]] const std::string* find(std::string_view path) const;
+
     std::unique_ptr<DiscSource> source_;
     std::set<std::string, std::less<>> files_;
 };

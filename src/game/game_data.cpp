@@ -5,6 +5,7 @@
 #include <cmath>
 
 #include "formats/stage_files.hpp"
+#include "stagekit/utility/files.hpp"
 #include "utility/text.hpp"
 
 namespace stagekit {
@@ -137,11 +138,28 @@ std::string roomArchive(std::string_view stage, unsigned room) {
     return std::format("/res/Stage/{}/{}", stage, roomFile(room));
 }
 
+void GameData::setOwnFiles(const std::filesystem::path& folder) {
+    ownFiles_ = folder;
+    std::erase_if(archives_, [this](const auto& item) { return !disc_.has(item.first); });
+}
+
+std::filesystem::path GameData::ownFile(const std::string& path) const {
+    return ownFiles_ / std::filesystem::path(path).relative_path();
+}
+
+Archive GameData::readArchive(const std::string& path) {
+    const std::filesystem::path own = ownFile(path);
+    if (!disc_.has(path) && std::filesystem::exists(own)) {
+        return Archive::read(readFile(own));
+    }
+    return disc_.archive(path);
+}
+
 Archive& GameData::openArchive(const std::string& path) {
     if (const auto found = archives_.find(path); found != archives_.end()) {
         return found->second;
     }
-    return archives_.emplace(path, disc_.archive(path)).first->second;
+    return archives_.emplace(path, readArchive(path)).first->second;
 }
 
 const Archive& GameData::archive(const std::string& path) { return openArchive(path); }
@@ -168,6 +186,11 @@ bool GameData::hasStage(std::string_view stage) const {
     const std::string folder = lower(std::format("/res/Stage/{}/", stage));
     return std::ranges::any_of(
         disc_.files(), [&](const std::string& path) { return lower(path).starts_with(folder); });
+}
+
+bool GameData::hasRoom(std::string_view stage, unsigned number) const {
+    const std::string path = roomArchive(stage, number);
+    return disc_.has(path) || std::filesystem::exists(ownFile(path));
 }
 
 const SharedTextures& GameData::sharedTextures() {
@@ -271,7 +294,9 @@ RoomAssets GameData::room(const std::string& stage, unsigned number) {
             out.animations.emplace(name, data);
         }
     }
-    out.collision = Collision::readKcl(source.get("room.kcl"), source.get("room.plc"));
+    if (const Bytes* ground = source.find("room.kcl")) {
+        out.collision = Collision::readKcl(*ground, source.get("room.plc"));
+    }
     return out;
 }
 

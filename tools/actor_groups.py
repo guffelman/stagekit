@@ -25,7 +25,7 @@ BY_FILE = [
     ("people", r"npc_"),
     ("bosses", r"b_"),
     ("enemies", r"e_"),
-    ("weather", r"kytag|obj_wind|vrbox"),
+    ("weather", r"kytag|smk_emt|obj_wind|vrbox"),
     ("areas", r"tag_|swc|andsw|swhit|scene_exit|.*_tag$|demo|level_se|path_line|set_bgobj|suspend"),
     ("doors", r"door|bg_obj_door|obj_.*(door|shutter|gate)"),
     ("chests", r"tbox|obj_.*tbox"),
