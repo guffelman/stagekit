@@ -5,7 +5,7 @@
 stagekit is a command line tool and C++ library for making [Courage Rebirthed](https://github.com/Linifadomra/Courage-Rebirthed)
 mods. Model a room in Blender, describe the stage in a small TOML file, and it builds a mod you can drop into the game.
 
-It also does the work behind [stageforge](https://git.gert.me/guffelman/stageforge). If you want an editor with a
+It also does the work behind [stageforge](../../../../../../guffelman/stageforge). If you want an editor with a
 window, use that instead.
 
 - Reads and writes the game's models, textures, collision, animations, particles and sound
