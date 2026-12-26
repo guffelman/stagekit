@@ -113,6 +113,26 @@ const Json& list(const Json& object, const char* name) {
     return found == object.end() ? kEmpty : *found;
 }
 
+std::vector<std::filesystem::path> modelParts(const std::filesystem::path& path) {
+    std::vector<std::filesystem::path> out;
+    if (path.extension() != ".gltf") {
+        return out;
+    }
+    const auto root = Json::parse(readText(path), nullptr, false);
+    if (root.is_discarded()) {
+        fail("{} is not a usable glTF file", path.string());
+    }
+    for (const char* name : {"buffers", "images"}) {
+        for (const auto& part : list(root, name)) {
+            const std::string uri = part.value("uri", "");
+            if (!uri.empty() && !uri.starts_with("data:")) {
+                out.push_back(partPath(uri));
+            }
+        }
+    }
+    return out;
+}
+
 GltfFile::GltfFile(const std::filesystem::path& path) : path_(path) {
     const Bytes data = readFile(path);
     if (data.size() >= 12 && readLittle<std::uint32_t>(data, 0) == gltf::kMagic) {

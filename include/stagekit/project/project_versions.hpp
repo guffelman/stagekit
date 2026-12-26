@@ -7,7 +7,7 @@
 #include <string_view>
 #include <vector>
 
-namespace stagekit::level {
+namespace stagekit {
 
 inline constexpr std::string_view kVersionsFolder = ".versions";
 
@@ -50,4 +50,4 @@ private:
     std::filesystem::path root_;
 };
 
-}  // namespace stagekit::level
+}  // namespace stagekit

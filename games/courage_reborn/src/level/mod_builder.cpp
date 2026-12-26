@@ -9,6 +9,7 @@
 #include "courage/level/project.hpp"
 #include "courage/level/stage_edits.hpp"
 #include "courage/level/stage_file.hpp"
+#include "stagekit/project/scripts.hpp"
 #include "stagekit/utility/error.hpp"
 #include "stagekit/utility/files.hpp"
 
@@ -58,7 +59,7 @@ std::map<std::string, Bytes> readBuilt(const fs::path& stage) {
     return out;
 }
 
-std::map<std::string, std::string> readScripts(const fs::path& stage,
+std::map<std::string, std::string> usedScripts(const fs::path& stage, const Extensions& extensions,
                                                const std::vector<ScriptPlace>& placed) {
     std::set<std::string> names;
     std::ranges::transform(placed, std::inserter(names, names.end()), &ScriptPlace::script);
@@ -67,7 +68,7 @@ std::map<std::string, std::string> readScripts(const fs::path& stage,
     }
     std::map<std::string, std::string> out;
     for (const std::string& name : names) {
-        const fs::path file = placedScript(stage, name);
+        const fs::path file = extensions.script(stage, name);
         if (!fs::is_regular_file(file)) {
             fail("the script {} is missing", file.string());
         }
@@ -86,7 +87,7 @@ void useLight(StageMod& out, const fs::path& folder) {
     }
 }
 
-StageMod readStage(const fs::path& folder) {
+StageMod readStage(const fs::path& folder, const Extensions& extensions) {
     StageMod out;
     out.stage = folder.filename().string();
     out.isNew = isCustomStage(folder);
@@ -96,7 +97,7 @@ StageMod readStage(const fs::path& folder) {
         useLight(out, folder);
     }
     out.creatures = placedCreatures(readCreatures(folder));
-    placeScripts(out, folder, readScriptPlaces(folder / kStageEditsFile));
+    placeScripts(out, folder, extensions, readScriptPlaces(folder / kStageEditsFile));
     return out;
 }
 
@@ -144,12 +145,13 @@ void writeBuilt(const fs::path& stage, const std::map<std::string, Bytes>& files
     fs::rename(draft, stage / kBuilt);
 }
 
-void placeScripts(StageMod& stage, const fs::path& folder, std::vector<ScriptPlace> placed) {
-    stage.scripts = readScripts(folder, placed);
+void placeScripts(StageMod& stage, const fs::path& folder, const Extensions& extensions,
+                  std::vector<ScriptPlace> placed) {
+    stage.scripts = usedScripts(folder, extensions, placed);
     stage.placed = std::move(placed);
 }
 
-Mod readMod(const Project& project) {
+Mod readMod(const Project& project, const Extensions& extensions) {
     Mod out;
     out.info = project.info().mod;
     out.info.description = "Made in stageforge";
@@ -157,7 +159,7 @@ Mod readMod(const Project& project) {
         if (!fs::is_directory(project.folder(stage))) {
             fail("the folder of {} is gone, open the stage and leave it out of the mod", stage);
         }
-        out.stages.push_back(readStage(project.folder(stage)));
+        out.stages.push_back(readStage(project.folder(stage), extensions));
     }
     out.actorScripts = readScripts(project.root());
     out.itemUses = readScripts(project.root() / kItemUses);

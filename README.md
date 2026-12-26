@@ -205,7 +205,7 @@ target_link_libraries(my_stages PRIVATE stagekit::courage)
 
 | Folder | |
 | --- | --- |
-| `include`, `src` | file formats, importing, preview and the live link. Works for any GameCube port and knows no game |
+| `include`, `src` | file formats, importing, projects, scripts, preview and the live link. Works for any GameCube port and knows no game |
 | `templates`, `tools` | Blender scripts and small helpers that go with it |
 | `games/courage_reborn` | everything about Courage Rebirthed: stages, mods, features, scripts, data and the `stagekit` command |
 | `games/src/built_in.cpp` | the list of games. A new port gets its own folder and one line here |

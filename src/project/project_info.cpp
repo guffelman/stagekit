@@ -1,4 +1,4 @@
-#include "courage/level/project_info.hpp"
+#include "stagekit/project/project_info.hpp"
 
 #include <algorithm>
 #include <nlohmann/json.hpp>
@@ -6,7 +6,7 @@
 #include "stagekit/utility/error.hpp"
 #include "stagekit/utility/files.hpp"
 
-namespace stagekit::level {
+namespace stagekit {
 namespace {
 
 using nlohmann::json;
@@ -88,4 +88,4 @@ void writeProjectInfo(const std::filesystem::path& file, const ProjectInfo& info
     replaceText(file, out.dump(2) + "\n");
 }
 
-}  // namespace stagekit::level
+}  // namespace stagekit

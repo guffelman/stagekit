@@ -4,6 +4,8 @@
 #include <format>
 
 #include "courage/embedded.hpp"
+#include "courage/mod/features.hpp"
+#include "courage/mod/script_guide.hpp"
 #include "link/link_setup.hpp"
 #include "mod/mod_contents.hpp"
 #include "mod/mod_files.hpp"
@@ -79,8 +81,15 @@ ShaderCode CourageReborn::shaderCode(std::string_view snippet) const {
 }
 
 ScriptTemplates CourageReborn::templates() const {
-    return {courage::embedded::kActorScript, courage::embedded::kStageScript};
+    return {courage::embedded::kActorScript, courage::embedded::kStageScript,
+            courage::embedded::kFirstTest};
 }
+
+std::unique_ptr<IScriptGuide> CourageReborn::scriptGuide() const {
+    return std::make_unique<ScriptGuide>();
+}
+
+fs::path CourageReborn::featuresFolder() const { return courage::featuresFolder(); }
 
 void CourageReborn::writeMod(const Mod& mod, const fs::path& folder) const {
     courage::writeMod(mod, folder);

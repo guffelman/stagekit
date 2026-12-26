@@ -1,4 +1,4 @@
-#include "courage/level/project_versions.hpp"
+#include "stagekit/project/project_versions.hpp"
 
 #include <algorithm>
 #include <charconv>
@@ -9,12 +9,12 @@
 #include <set>
 #include <utility>
 
-#include "courage/level/project.hpp"
+#include "stagekit/project/project_info.hpp"
 #include "stagekit/utility/error.hpp"
 #include "stagekit/utility/files.hpp"
 #include "stagekit/utility/xxhash64.hpp"
 
-namespace stagekit::level {
+namespace stagekit {
 namespace {
 
 using nlohmann::json;
@@ -203,4 +203,4 @@ void ProjectVersions::forget(int id) const {
     }
 }
 
-}  // namespace stagekit::level
+}  // namespace stagekit

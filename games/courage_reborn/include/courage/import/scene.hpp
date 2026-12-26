@@ -22,6 +22,4 @@ struct Scene {
     void addTo(Room& room, const std::map<std::string, Surface>& surfaces = {}) const;
 };
 
-[[nodiscard]] std::vector<std::filesystem::path> modelParts(const std::filesystem::path& path);
-
 }  // namespace stagekit

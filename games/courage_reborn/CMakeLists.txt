@@ -22,6 +22,7 @@ embed_files(stagekit_courage stagekit::courage::embedded courage/embedded.hpp
     kEdits           templates/edits.luau
     kEffects         data/effects.json
     kFire            templates/flame/fire.txt
+    kFirstTest       templates/parts/first_test.luau
     kFlamePixel      templates/flame/pixel.hlsl
     kFlameVertex     templates/flame/vertex.hlsl
     kFlow            templates/flow.luau

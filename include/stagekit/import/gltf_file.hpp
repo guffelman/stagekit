@@ -21,6 +21,7 @@ inline Vec3 toVec3(const Vec4& v) { return {v[0], v[1], v[2]}; }
 [[nodiscard]] const Json& list(const Json& object, const char* name);
 [[nodiscard]] bool isEnabled(const Json& extras, const char* key);
 [[nodiscard]] std::filesystem::path partPath(std::string_view uri);
+[[nodiscard]] std::vector<std::filesystem::path> modelParts(const std::filesystem::path& path);
 
 class GltfFile {
 public:

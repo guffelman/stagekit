@@ -7,6 +7,7 @@
 #include "courage/level/exits.hpp"
 #include "courage/level/layout_patch.hpp"
 #include "courage/level/saved_object.hpp"
+#include "stagekit/project/scripts.hpp"
 #include "stagekit/utility/error.hpp"
 #include "stagekit/utility/files.hpp"
 #include "stagekit/utility/json_numbers.hpp"

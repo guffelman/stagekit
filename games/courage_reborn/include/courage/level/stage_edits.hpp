@@ -3,8 +3,8 @@
 #include <filesystem>
 
 #include "courage/level/scene.hpp"
-#include "courage/level/scripts.hpp"
 #include "courage/level/swaps.hpp"
+#include "stagekit/framework/mod.hpp"
 
 namespace stagekit::level {
 

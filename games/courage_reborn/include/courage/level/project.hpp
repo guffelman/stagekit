@@ -6,13 +6,10 @@
 #include <string_view>
 #include <vector>
 
-#include "courage/level/project_info.hpp"
 #include "courage/level/stage_light.hpp"
+#include "stagekit/project/project_info.hpp"
 
 namespace stagekit::level {
-
-inline constexpr std::string_view kModFolder = "mod";
-inline constexpr std::string_view kPlayFolder = "play";
 
 class Project {
 public:

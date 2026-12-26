@@ -9,6 +9,8 @@ public:
     [[nodiscard]] std::string id() const override { return "courage-reborn"; }
     [[nodiscard]] std::string title() const override { return "Courage Reborn"; }
     [[nodiscard]] ScriptTemplates templates() const override;
+    [[nodiscard]] std::unique_ptr<IScriptGuide> scriptGuide() const override;
+    [[nodiscard]] std::filesystem::path featuresFolder() const override;
     [[nodiscard]] ShaderCode shaderCode(std::string_view snippet) const override;
     void writeMod(const Mod& mod, const std::filesystem::path& folder) const override;
     [[nodiscard]] std::string modFileType() const override { return "crm"; }

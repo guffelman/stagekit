@@ -1,16 +1,14 @@
-#include "courage/level/scripts.hpp"
+#include "stagekit/project/scripts.hpp"
 
 #include <algorithm>
 #include <format>
 #include <functional>
-#include <optional>
 #include <tuple>
 
-#include "courage/mod/features.hpp"
 #include "stagekit/utility/files.hpp"
 #include "stagekit/utility/project_paths.hpp"
 
-namespace stagekit::level {
+namespace stagekit {
 namespace {
 
 namespace fs = std::filesystem;
@@ -42,36 +40,6 @@ void sortPlaces(std::vector<ScriptPlace>& places) {
 
 fs::path scriptFile(const fs::path& folder, std::string_view name) {
     return safePath(folder / "scripts", std::string(name) + ".luau");
-}
-
-fs::path pluginFolder(const fs::path& root, std::string_view plugin) {
-    return safePath(root / kPlugins, std::string(plugin));
-}
-
-fs::path extensionFolder(const fs::path& root, std::string_view name) {
-    const fs::path installed = pluginFolder(root, name);
-    return fs::is_directory(installed) ? installed : findFeature(name).value_or(installed);
-}
-
-bool isFromPlugin(std::string_view script) { return script.find('/') != std::string_view::npos; }
-
-fs::path placedScript(const fs::path& stage, std::string_view script) {
-    if (!isFromPlugin(script)) {
-        return scriptFile(stage, script);
-    }
-    const std::size_t split = script.find('/');
-    return scriptFile(extensionFolder(stage.parent_path(), script.substr(0, split)),
-                      script.substr(split + 1));
-}
-
-ReadModule moduleReader(const fs::path& root) {
-    return [root](const std::string& name) -> std::optional<std::string> {
-        const fs::path file = placedScript(root / kPlugins, name);
-        if (!fs::is_regular_file(file)) {
-            return std::nullopt;
-        }
-        return readText(file);
-    };
 }
 
 std::vector<std::string> scriptsIn(const fs::path& folder) {
@@ -120,4 +88,4 @@ void createNamedScript(const fs::path& folder, const std::string& name, std::str
     createOnce(scriptFile(folder, name), text);
 }
 
-}  // namespace stagekit::level
+}  // namespace stagekit

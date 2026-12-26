@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "stagekit/framework/mod.hpp"
+#include "stagekit/project/extensions.hpp"
 
 namespace stagekit::level {
 
@@ -15,7 +16,7 @@ class Project;
 [[nodiscard]] bool isBuilt(const std::filesystem::path& stage);
 void writeBuilt(const std::filesystem::path& stage, const std::map<std::string, Bytes>& files);
 void placeScripts(StageMod& stage, const std::filesystem::path& folder,
-                  std::vector<ScriptPlace> placed);
-[[nodiscard]] Mod readMod(const Project& project);
+                  const Extensions& extensions, std::vector<ScriptPlace> placed);
+[[nodiscard]] Mod readMod(const Project& project, const Extensions& extensions);
 
 }  // namespace stagekit::level
