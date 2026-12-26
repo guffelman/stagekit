@@ -4,6 +4,7 @@
 #include "cli/options.hpp"
 #include "recipe/build_mod.hpp"
 #include "stagekit/framework/framework.hpp"
+#include "stagekit/import/convert.hpp"
 #include "stagekit/import/effect.hpp"
 #include "stagekit/preview/views.hpp"
 #include "stagekit/project/project.hpp"
@@ -41,6 +42,20 @@ int check(const std::vector<std::string>& arguments) {
 int effect(const std::vector<std::string>& arguments) {
     buildEffect(arguments[0], arguments[1]);
     std::cout << "built " << arguments[1] << '\n';
+    return 0;
+}
+
+int convert(const std::vector<std::string>& arguments) {
+    const Options options(arguments, {"--size", "--pixels", "--format"});
+    if (options.positional().size() != 2) {
+        fail("name the file to convert and the file to make");
+    }
+    const std::string& target = options.positional()[1];
+    convertFile(options.positional()[0], target,
+                {.size = static_cast<float>(options.number("--size", 0)),
+                 .pixels = options.number("--pixels", 0),
+                 .format = options.text("--format")});
+    std::cout << "made " << target << '\n';
     return 0;
 }
 
@@ -87,6 +102,8 @@ std::vector<Command> projectCommands() {
              "build a stage folder into a mod", 1, build},
             {"check", "MOD", "validate a built mod", 1, check},
             {"effect", "SCRIPT FOLDER", "build an effect with a Blender script", 2, effect},
+            {"convert", "FILE OUT [--size UNITS] [--pixels N] [--format FORMAT]",
+             "turn a model or picture into one the game reads, or back", 2, convert},
             {"pack", "MOD [--output FILE]", "put a built mod in one file to share", 1, pack}};
 }
 

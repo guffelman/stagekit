@@ -9,7 +9,7 @@ It also does the work behind [stageforge](https://git.gert.me/guffelman/stagefor
 window, use that instead.
 
 - Reads and writes the game's models, textures, collision, animations, particles and sound
-- Imports `.blend`, `.glb` and `.gltf`, including lights and rigged characters
+- Imports `.blend`, `.glb` and `.gltf`, including lights and rigged characters. Plain models can also be `.fbx`, `.obj`, `.ply`, `.stl` or USD
 - Walks through every spawn and exit in the real game to check that a stage works
 - Runs Luau tests in the game and compares screenshots
 - Can talk to the game while it's running
@@ -66,6 +66,7 @@ stagekit pack build/MyCave
 | `new FOLDER --name NAME` | start a stage with one room |
 | `build FOLDER` | build it into `build/<mod id>` |
 | `check MOD` | validate a built mod |
+| `convert FILE OUT` | turn a model or picture into one the game reads, or back |
 | `pack MOD` | put a mod into a single `.crm` file |
 | `play FOLDER` | build it and start the game |
 | `test FOLDER` | stand on every spawn and walk out of every exit |
@@ -78,6 +79,23 @@ stagekit pack build/MyCave
 | `actors DISC STAGE ROOM` | list the actors in one of the game's rooms |
 
 Run `stagekit` on its own for every option.
+
+## Converting
+
+```sh
+stagekit convert lantern.fbx lantern.bmd
+stagekit convert icon.png icon.bti
+stagekit convert model.arc model.blend
+```
+
+| From | To |
+| --- | --- |
+| `.blend`, `.glb`, `.gltf`, `.fbx`, `.obj`, `.ply`, `.stl`, USD, `.bmd`, `.arc` | `.bmd`, `.arc`, `.glb`, `.blend`, or a picture of it as `.png` or `.bti` |
+| `.png`, `.jpg`, `.tga`, `.bmp`, `.psd`, `.bti` | `.bti`, `.png` |
+
+`--size` scales a model so its longest side is that many units, `--pixels` sets the size of the picture of a model, and
+`--format` picks the texture format: `CMPR`, `RGB5A3`, `RGBA8`, `IA8` or `I8`. Everything but `.glb`, `.gltf`, `.bmd` and
+`.arc` needs Blender.
 
 ## Making rooms
 

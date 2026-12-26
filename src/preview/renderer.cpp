@@ -11,7 +11,6 @@ namespace {
 
 constexpr float kNearPlane = 5;
 constexpr float kBrightness = 1.7F;
-constexpr Color kSky{118, 150, 178, 255};
 constexpr Color kUntextured{200, 200, 200, 255};
 const Vec3 kSun = normalized({0.4F, 0.8F, 0.45F});
 constexpr float kShadowLight = 0.6F;
@@ -92,8 +91,8 @@ Camera Camera::behind(const Spawn& spawn) {
     return camera;
 }
 
-Renderer::Renderer(int width, int height, const Camera& camera)
-    : image_(width, height, kSky),
+Renderer::Renderer(int width, int height, const Camera& camera, const Color& behind)
+    : image_(width, height, behind),
       depth_(image_.pixels.size(), std::numeric_limits<float>::infinity()),
       eye_(camera.eye),
       forward_(normalized(camera.target - camera.eye)),
@@ -263,6 +262,12 @@ void Renderer::shade(int x, int y, float depth, const ViewVertex& point, const P
                     scaleChannel(texel[2], point.light.z), 255};
     image_.at(x, y) = blended(image_.at(x, y), lit,
                               point.alpha * static_cast<float>(texel[3]) / 255, paint.blend);
+}
+
+Image renderCutout(const Model& model, int width, int height) {
+    Renderer renderer(width, height, Camera::framing(model.bounds()), {0, 0, 0, 0});
+    renderer.draw(model);
+    return renderer.image();
 }
 
 Image render(const Model& model, int width, int height) {
