@@ -1,6 +1,8 @@
 #include <algorithm>
 #include <cmath>
 
+#include "stagekit/stage/baked_light.hpp"
+#include "stagekit/stage/flames.hpp"
 #include "stagekit/stage/shapes.hpp"
 #include "stagekit/stage/stage.hpp"
 
@@ -19,6 +21,11 @@ void checkReach(unsigned room, const Vec3& point) {
                  point.z, kMaxDistance);
         }
     }
+}
+
+std::string clockFile(std::size_t slot) {
+    const std::string model = modelFile(static_cast<unsigned>(slot % kModelSlots));
+    return model.substr(0, model.find('.')) + ".btk";
 }
 
 std::vector<Triangle> padOver(const Collision& ground, const Vec3& center, float halfX,
@@ -65,7 +72,72 @@ void Room::addModelAt(const Model& model, const Matrix& matrix, unsigned slot) {
             checkReach(id_, matrix.point(vertex.position));
         }
     }
-    models_[slot].add(model, matrix);
+    if (longestEdge_ == 0) {
+        models_[slotFor(model, slot)].add(model, matrix);
+        return;
+    }
+    const Model fine = divided(model, matrix, longestEdge_);
+    models_[slotFor(fine, slot)].add(fine, matrix);
+}
+
+std::size_t Room::slotFor(const Model& model, unsigned wanted) {
+    if (models_[wanted].fits(model)) {
+        return wanted;
+    }
+    for (std::size_t slot = models_.size() - 1; slot > 0; --slot) {
+        if (models_[slot].fits(model)) {
+            return slot;
+        }
+    }
+    models_.emplace_back();
+    if (!models_.back().fits(model)) {
+        fail("a model in room {} has more corners than the game can draw at once", id_);
+    }
+    return models_.size() - 1;
+}
+
+bool Room::canBurn(std::size_t slot, const Model& flames) const {
+    if (slot % kModelSlots == 0) {
+        return false;
+    }
+    if (slot < kModelSlots && animations_.contains(clockFile(slot))) {
+        return false;
+    }
+    return slot >= models_.size() || models_[slot].fits(flames);
+}
+
+Room Room::withFlames() const {
+    Room out = *this;
+    const Model flames = flameModel(lamps_);
+    if (flames.meshes.empty()) {
+        return out;
+    }
+    std::size_t slot = 1;
+    while (!canBurn(slot, flames)) {
+        ++slot;
+    }
+    out.models_.resize(std::max(models_.size(), slot + 1));
+    out.models_[slot].add(flames, {});
+    out.flameSlot_ = slot;
+    if (slot < kModelSlots) {
+        out.addAnimation(clockFile(slot), flameAnimation());
+    }
+    return out;
+}
+
+std::vector<Room> Room::twins(unsigned firstId) const {
+    std::vector<Room> out;
+    for (std::size_t at = kModelSlots; at < models_.size(); ++at) {
+        const std::size_t slot = at % kModelSlots;
+        if (slot == 0) {
+            out.push_back(Room(firstId + static_cast<unsigned>(out.size()), id_));
+        }
+        out.back().models_[slot] = models_[at];
+        if (at == flameSlot_) {
+            out.back().addAnimation(clockFile(slot), flameAnimation());
+        }
+    }
+    return out;
 }
 
 void Room::addCollisionAt(const Collision& collision, const Matrix& matrix) {

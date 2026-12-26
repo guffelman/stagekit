@@ -1,12 +1,17 @@
 #include <algorithm>
+#include <array>
+#include <ranges>
+#include <set>
 #include <utility>
 
 #include "stagekit/stage/stage.hpp"
+#include "utility/lists.hpp"
 
 namespace stagekit {
 namespace {
 
 constexpr std::size_t kMaxMeshVertices = 60000;
+constexpr std::size_t kMostPoints = 65536;
 
 void append(const std::vector<Vertex>& source, const Matrix& matrix, std::vector<Vertex>& out) {
     const std::size_t first = out.size();
@@ -22,13 +27,14 @@ void append(const std::vector<Vertex>& source, const Matrix& matrix, std::vector
     }
 }
 
-template <typename T>
-std::size_t findOrAdd(std::vector<T>& list, const T& item) {
-    const auto index = static_cast<std::size_t>(std::ranges::find(list, item) - list.begin());
-    if (index == list.size()) {
-        list.push_back(item);
+std::size_t countPoints(const Model& model) {
+    std::set<std::array<float, 3>> points;
+    for (const Mesh& mesh : model.meshes) {
+        for (const auto& [x, y, z] : mesh.vertices | std::views::transform(&Vertex::position)) {
+            points.insert({x, y, z});
+        }
     }
-    return index;
+    return points.size();
 }
 
 }  // namespace
@@ -48,7 +54,12 @@ Mesh& ModelBatch::meshFor(const Mesh& like, std::size_t material) {
     return model_.meshes.back();
 }
 
+bool ModelBatch::fits(const Model& model) const {
+    return points_ + countPoints(model) <= kMostPoints;
+}
+
 void ModelBatch::add(const Model& source, const Matrix& matrix) {
+    points_ += countPoints(source);
     std::map<std::size_t, std::size_t> textures;
     for (const Mesh& mesh : source.meshes) {
         if (mesh.vertices.empty()) {

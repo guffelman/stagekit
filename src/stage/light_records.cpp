@@ -5,7 +5,6 @@
 namespace stagekit::records {
 namespace {
 
-constexpr std::size_t kScheduleParts = 8;
 constexpr std::size_t kGroundShades = 4;
 constexpr std::size_t kLamps = 4;
 constexpr float kChangeRate = 1;

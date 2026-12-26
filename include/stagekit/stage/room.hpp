@@ -1,12 +1,13 @@
 #pragma once
 
-#include <array>
 #include <map>
 #include <optional>
 #include <string>
 #include <vector>
 
 #include "stagekit/game/game_data.hpp"
+#include "stagekit/stage/lamp.hpp"
+#include "stagekit/stage/light_probes.hpp"
 
 namespace stagekit {
 
@@ -26,12 +27,15 @@ struct Actor {
 class ModelBatch {
 public:
     void add(const Model& model, const Matrix& matrix);
+    [[nodiscard]] bool fits(const Model& model) const;
     [[nodiscard]] const Model& model() const { return model_; }
+    [[nodiscard]] Model& model() { return model_; }
 
 private:
     Mesh& meshFor(const Mesh& like, std::size_t material);
 
     Model model_;
+    std::size_t points_ = 0;
 };
 
 class Room {
@@ -58,24 +62,39 @@ public:
     void addExitPad(const Vec3& center, float halfX, float halfZ, unsigned exit);
     void addSpawn(const Spawn& spawn) { spawns_.push_back(spawn); }
     void addActor(const Actor& actor) { actors_.push_back(actor); }
+    void addLamp(const Lamp& lamp) { lamps_.push_back(lamp); }
+    [[nodiscard]] Room withFlames() const;
+    [[nodiscard]] std::vector<Room> twins(unsigned firstId) const;
+    void setProbes(ProbeGrid probes) { probes_ = std::move(probes); }
+    void setLongestEdge(float length) { longestEdge_ = length; }
     void setLoadedRooms(std::vector<unsigned> rooms) { loadedRooms_ = std::move(rooms); }
 
     [[nodiscard]] std::optional<float> groundHeight(float x, float z, float from = 100000) const;
-    [[nodiscard]] const std::array<ModelBatch, kModelSlots>& models() const { return models_; }
+    [[nodiscard]] const std::vector<ModelBatch>& models() const { return models_; }
+    [[nodiscard]] std::vector<ModelBatch>& models() { return models_; }
     [[nodiscard]] const std::map<std::string, Bytes>& animations() const { return animations_; }
     [[nodiscard]] const Collision& collision() const { return collision_; }
     [[nodiscard]] const std::vector<Spawn>& spawns() const { return spawns_; }
     [[nodiscard]] const std::vector<Actor>& actors() const { return actors_; }
+    [[nodiscard]] const std::vector<Lamp>& lamps() const { return lamps_; }
+    [[nodiscard]] const ProbeGrid& probes() const { return probes_; }
     [[nodiscard]] const std::vector<unsigned>& loadedRooms() const { return loadedRooms_; }
 
 private:
+    [[nodiscard]] std::size_t slotFor(const Model& model, unsigned wanted);
+    [[nodiscard]] bool canBurn(std::size_t slot, const Model& flames) const;
+
     unsigned id_;
     unsigned home_;
-    std::array<ModelBatch, kModelSlots> models_;
+    float longestEdge_ = 0;
+    std::vector<ModelBatch> models_ = std::vector<ModelBatch>(kModelSlots);
     std::map<std::string, Bytes> animations_;
+    std::size_t flameSlot_ = 0;
     Collision collision_;
     std::vector<Spawn> spawns_;
     std::vector<Actor> actors_;
+    std::vector<Lamp> lamps_;
+    ProbeGrid probes_;
     std::vector<unsigned> loadedRooms_;
 };
 

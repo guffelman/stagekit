@@ -3,11 +3,10 @@
 #include <algorithm>
 #include <cmath>
 #include <map>
-#include <numbers>
 #include <tuple>
 #include <vector>
 
-#include "stage/bvh.hpp"
+#include "stage/sky_rays.hpp"
 #include "utility/parallel.hpp"
 
 namespace stagekit {
@@ -16,33 +15,7 @@ namespace {
 constexpr int kRays = 64;
 constexpr float kReach = 1800;
 constexpr float kDarkest = 0.4F;
-constexpr float kRayOffset = 6;
 constexpr float kShadeCurve = 0.8F;
-
-std::vector<Vec3> skyRays() {
-    std::vector<Vec3> out;
-    for (int index = 0; index < kRays; ++index) {
-        const float height = (static_cast<float>(index) + 0.5F) / kRays;
-        const float angle =
-            static_cast<float>(index) * std::numbers::pi_v<float> * (3 - std::sqrt(5.0F));
-        const float radius = std::sqrt(height);
-        out.push_back({radius * std::cos(angle), std::sqrt(1 - height), radius * std::sin(angle)});
-    }
-    return out;
-}
-
-float skyVisibility(const Bvh& tree, const Vec3& point, const Vec3& normal,
-                    const std::vector<Vec3>& rays) {
-    const Vec3 aside =
-        normalized(std::abs(normal.y) < 0.9F ? cross(normal, {0, 1, 0}) : cross(normal, {1, 0, 0}));
-    const Vec3 ahead = cross(aside, normal);
-    const Vec3 from = point + normal * kRayOffset;
-    float total = 0;
-    for (const Vec3& ray : rays) {
-        total += tree.visibility(from, aside * ray.x + normal * ray.y + ahead * ray.z, kReach);
-    }
-    return total / static_cast<float>(rays.size());
-}
 
 struct Sample {
     Vec3 point;
@@ -53,10 +26,10 @@ struct Sample {
 using SampleKey = std::tuple<float, float, float, float, float, float>;
 
 void castRays(const Bvh& tree, std::vector<Sample>& samples) {
-    const std::vector<Vec3> rays = skyRays();
+    const SkyRays rays(kRays, kReach);
     forEachInParallel(samples.size(), [&](std::size_t index) {
         Sample& sample = samples[index];
-        sample.light = skyVisibility(tree, sample.point, sample.normal, rays);
+        sample.light = rays.openness(tree, sample.point, sample.normal);
     });
 }
 

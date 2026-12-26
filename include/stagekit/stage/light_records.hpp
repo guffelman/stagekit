@@ -7,6 +7,7 @@ namespace stagekit::records {
 inline constexpr std::size_t kPaletteSize = 0x34;
 inline constexpr std::size_t kSkySize = 0x15;
 inline constexpr std::size_t kScheduleSize = 12;
+inline constexpr std::size_t kScheduleParts = 8;
 inline constexpr std::uint8_t kSkyShown = 8;
 
 namespace palette {

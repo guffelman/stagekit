@@ -4,7 +4,11 @@
 #include <cmath>
 
 #include "formats/stage_files.hpp"
+#include "stage/angle.hpp"
 #include "stage/default_environment.hpp"
+#include "stage/lamp_records.hpp"
+#include "stagekit/stage/talk.hpp"
+#include "stagekit/stage/twin_room.hpp"
 
 namespace stagekit {
 namespace {
@@ -14,7 +18,6 @@ constexpr std::uint32_t kRoomFlags = 0x1FE00008;
 constexpr std::uint32_t kLayers = 15;
 constexpr std::uint8_t kRoomListed = 0xC0;
 constexpr std::uint8_t kDefaultCamera = 0;
-constexpr std::uint8_t kNoSwitch = 0xFF;
 constexpr std::uint16_t kRoomMessage = 7001;
 
 constexpr unsigned kMiniMap = 3;
@@ -26,13 +29,8 @@ constexpr std::uint16_t kCullDistance = 6000;
 constexpr std::int16_t kGapLevel = 700;
 constexpr std::int16_t kRangeUp = 600;
 constexpr std::int16_t kRangeDown = 200;
-constexpr std::uint8_t kMessageGroup = 1;
 constexpr std::uint32_t kStageFlags = 0x0FF00000;
 constexpr std::array<std::uint32_t, 2> kCameraParams{0x0032FFFF, 0x3FFFFFFF};
-
-std::int16_t toAngle(float degrees) {
-    return static_cast<std::int16_t>(std::lround(degrees * 65536 / 360));
-}
 
 std::string folderFor(std::string_view file) {
     const std::string_view kind = file.substr(file.rfind('.') + 1);
@@ -46,17 +44,6 @@ void addCamera(Layout& layout) {
         camera.put<std::uint32_t>(params);
     }
     layout.add("RCAM", 1, camera.take());
-}
-
-void addEnvironment(Layout& layout, const Environment& environment, unsigned rooms) {
-    for (const Layout::Chunk& record : environment.records) {
-        const bool perRoom = record.tag == "Env0";
-        Writer data;
-        for (unsigned copy = 0; copy < (perRoom ? rooms : 1); ++copy) {
-            data.putBytes(record.data);
-        }
-        layout.add(record.tag, perRoom ? rooms : record.count, data.take());
-    }
 }
 
 Bytes packSettings(const StageSettings& settings) {
@@ -76,7 +63,7 @@ Bytes packSettings(const StageSettings& settings) {
     out.put<std::int16_t>(kRangeUp);
     out.put<std::int16_t>(kRangeDown);
     out.fill(8);
-    out.put<std::uint8_t>(kMessageGroup);
+    out.put<std::uint8_t>(kOwnTalkGroup);
     out.put<std::uint8_t>(0xFF);
     out.put<std::uint16_t>(0);
     out.fill(16, 0xFF);
@@ -201,7 +188,9 @@ Bytes Stage::stageLayout() const {
         entries.push_back(roomEntry(id));
     }
     layout.setRooms(std::move(entries));
-    addEnvironment(layout, environment_, last + 1);
+    for (Layout::Chunk& record : lampColors(environment_, rooms_, last + 1)) {
+        layout.add(record.tag, record.count, std::move(record.data));
+    }
     return layout.write();
 }
 
@@ -243,6 +232,7 @@ Bytes Stage::roomLayout(const Room& room) const {
     add("PLYR", room.spawns().size(), packSpawns(room));
     add("ACTR", room.actors().size(), packActors(room));
     add("SCLS", exits_.size(), packExits(exits_));
+    addLamps(layout, environment_, room.lamps());
     return layout.write();
 }
 
@@ -260,8 +250,14 @@ Bytes Stage::roomArchive(const Room& room) const {
     for (const auto& [name, data] : room.animations()) {
         add(name, data);
     }
-    add("room.kcl", room.collision().writeKcl());
-    add("room.plc", room.collision().surfaces.write(room.home()));
+    const bool isTwin = room.id() != room.home();
+    if (!isTwin || !room.collision().triangles.empty()) {
+        add("room.kcl", room.collision().writeKcl());
+        add("room.plc", room.collision().surfaces.write(room.home()));
+    }
+    if (!room.probes().probes.empty()) {
+        archive.add("dat", std::string(kProbesFile), room.probes().write());
+    }
     add("room.dzr", roomLayout(room));
     return archive.write();
 }
@@ -271,11 +267,22 @@ std::map<std::string, Bytes> Stage::build() const {
         fail("stage {} has no rooms", name_);
     }
     std::map<std::string, Bytes> out;
+    std::vector<TwinRoom> twins;
+    unsigned next = std::ranges::max(rooms_, {}, &Room::id).id() + 1;
     for (const Room& room : rooms_) {
-        out.emplace(roomFile(room.id()), roomArchive(room));
+        const Room burning = room.withFlames();
+        out.emplace(roomFile(room.id()), roomArchive(burning));
+        for (const Room& twin : burning.twins(next)) {
+            out.emplace(roomFile(twin.id()), roomArchive(twin));
+            twins.push_back({twin.id(), twin.home()});
+            ++next;
+        }
+    }
+    if (next > kMaxRooms) {
+        fail("stage {} has more to draw than {} rooms can hold", name_, kMaxRooms);
     }
     Archive stage("stg_00");
-    stage.add("dzs", "stage.dzs", stageLayout());
+    stage.add("dzs", "stage.dzs", addTwinRooms(stageLayout(), twins));
     stage.add("dat", "pol_sound.dat", footsteps_);
     for (const auto& [folder, files] : environment_.files) {
         for (const auto& [name, data] : files) {

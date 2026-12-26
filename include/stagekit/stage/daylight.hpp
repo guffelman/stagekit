@@ -5,10 +5,9 @@
 #include <cstdint>
 
 #include "stagekit/game/game_data.hpp"
+#include "stagekit/stage/lamp.hpp"
 
 namespace stagekit {
-
-using Rgb = std::array<std::uint8_t, 3>;
 
 struct DayPart {
     Rgb sunlight{};

@@ -21,8 +21,6 @@ namespace {
 
 using nature::smoothstep;
 
-constexpr std::uint8_t kFirstMatrix = 0x1E;
-
 constexpr int kSides = 24;
 constexpr int kCloudWidth = 256;
 constexpr int kCloudHeight = 64;
@@ -48,21 +46,6 @@ Material skyMaterial(std::string name, AlphaMode mode, std::span<const tev::Stag
         tev::setStage(out, index, stages[index]);
     }
     return out;
-}
-
-Bytes scrolling() {
-    Writer out;
-    out.put<std::uint32_t>(0x0100FFFF);
-    out.put(Vec3{0.5F, 0.5F, 0.5F});
-    out.put<float>(1);
-    out.put<float>(1);
-    out.put<std::uint32_t>(0x0000FFFF);
-    out.put<float>(0);
-    out.put<float>(0);
-    for (int cell = 0; cell < 16; ++cell) {
-        out.put<float>(cell % 5 == 0 ? 1 : 0);
-    }
-    return out.take();
 }
 
 struct Level {
@@ -215,9 +198,7 @@ Model cloudModel() {
         Material out = skyMaterial(name, AlphaMode::Blend, kStages);
         out.values[field::kTexGenNum] = {2};
         for (std::uint8_t slot = 0; slot < 2; ++slot) {
-            const auto matrix = static_cast<std::uint8_t>(kFirstMatrix + slot * 3);
-            out.values[field::kTexCoord + slot * 2U] = {1, 4, matrix, 0xFF};
-            out.values[field::kTexMtx + slot * 2U] = scrolling();
+            addScrolling(out, slot);
             out.textures[slot] = slot;
         }
         return out;

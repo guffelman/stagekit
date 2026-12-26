@@ -46,11 +46,13 @@ embed_files(stagekit stagekit::embedded
     kManifestPatch   patches/augment_manifest.patch
     kMemory          templates/memory.luau
     kMenu            templates/menu.luau
+    kFire            data/fire.txt
     kItems           data/items.json
     kMissions        data/missions.json
     kModScript       templates/mod.luau
     kModules         templates/courage_reborn/modules.luau
     kOptions         templates/options.json
+    kParticles       templates/particles.luau
     kPhotoScript     templates/photo.luau
     kPixelShader     templates/courage_reborn/pixel.metal
     kPlayer          templates/player.luau

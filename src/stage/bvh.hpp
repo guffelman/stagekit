@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include <optional>
 #include <vector>
 
 #include "stagekit/utility/math.hpp"
@@ -27,11 +28,20 @@ struct RayHit {
     const RayTriangle* triangle;
 };
 
+struct SurfaceHit {
+    float distance;
+    float u;
+    float v;
+    const RayTriangle* triangle;
+};
+
 class Bvh {
 public:
     void add(const RayTriangle& triangle);
     void build();
     [[nodiscard]] float visibility(const Vec3& from, const Vec3& ray, float reach) const;
+    [[nodiscard]] std::optional<SurfaceHit> nearest(const Vec3& from, const Vec3& ray,
+                                                    float reach) const;
     [[nodiscard]] std::vector<RayHit> along(const Vec3& from, const Vec3& ray, float reach) const;
 
 private:
@@ -42,6 +52,7 @@ private:
         std::size_t right = 0;
     };
 
+    std::size_t partition(std::size_t first, std::size_t count, const Bounds& centers);
     std::size_t split(std::size_t first, std::size_t count);
     template <typename Visit>
     void visit(const Vec3& from, const Vec3& ray, float reach, const Visit& onHit) const;
