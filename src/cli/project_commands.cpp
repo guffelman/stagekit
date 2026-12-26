@@ -4,6 +4,7 @@
 #include "cli/options.hpp"
 #include "recipe/build_mod.hpp"
 #include "stagekit/framework/framework.hpp"
+#include "stagekit/framework/itemkit.hpp"
 #include "stagekit/import/convert.hpp"
 #include "stagekit/import/effect.hpp"
 #include "stagekit/preview/views.hpp"
@@ -42,6 +43,23 @@ int check(const std::vector<std::string>& arguments) {
 int effect(const std::vector<std::string>& arguments) {
     buildEffect(arguments[0], arguments[1]);
     std::cout << "built " << arguments[1] << '\n';
+    return 0;
+}
+
+int items(const std::vector<std::string>& arguments) {
+    const Options options(arguments, {"--name"});
+    if (options.positional().size() != 1) {
+        fail("name one mod folder");
+    }
+    const std::filesystem::path folder = options.positional()[0];
+    if (const std::string name = options.text("--name"); !name.empty()) {
+        createItemMod(folder, name);
+    }
+    const BuiltItems built = buildItems(folder);
+    for (const BuiltItem& item : built.items) {
+        std::cout << std::format("{:>3}  {}\n", item.number, item.name);
+    }
+    std::cout << "the items are in " << built.source.string() << '\n';
     return 0;
 }
 
@@ -102,6 +120,8 @@ std::vector<Command> projectCommands() {
              "build a stage folder into a mod", 1, build},
             {"check", "MOD", "validate a built mod", 1, check},
             {"effect", "SCRIPT FOLDER", "build an effect with a Blender script", 2, effect},
+            {"items", "MOD [--name NAME]", "build the items of a mod, --name starts a new mod", 1,
+             items},
             {"convert", "FILE OUT [--size UNITS] [--pixels N] [--format FORMAT]",
              "turn a model or picture into one the game reads, or back", 2, convert},
             {"pack", "MOD [--output FILE]", "put a built mod in one file to share", 1, pack}};

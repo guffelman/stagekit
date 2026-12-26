@@ -73,6 +73,13 @@ embed_files(stagekit stagekit::embedded
     kFlameVertex     templates/flame/vertex.hlsl
     kFlamePixel      templates/flame/pixel.hlsl
     kItems           data/items.json
+    kItemDefine      features/itemkit/define.luau
+    kItemKit         features/itemkit/itemkit.luau
+    kItemMain        features/itemkit/main.luau
+    kItemNumbers     templates/item_numbers.luau
+    kItemRead        features/itemkit/read.luau
+    kItemRun         features/itemkit/run.luau
+    kItemStarter     features/itemkit/starter.luau
     kItemUse         templates/item_use.luau
     kItemUses        data/item_uses.json
     kItemScripts     templates/courage_reborn/items.luau
