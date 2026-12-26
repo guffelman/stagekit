@@ -14,7 +14,10 @@ struct MaterialStyle {
     bool doubleSided = false;
 };
 
+[[nodiscard]] bool isTranslucent(const Material& material);
 void setAlphaMode(Material& out, AlphaMode mode);
 [[nodiscard]] Material plainMaterial(std::string name, const MaterialStyle& style);
+
+void addScrolling(Material& material, std::uint8_t slot);
 
 }  // namespace stagekit

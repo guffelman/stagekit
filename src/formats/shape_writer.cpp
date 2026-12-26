@@ -4,6 +4,7 @@
 #include <bit>
 #include <iterator>
 #include <map>
+#include <ranges>
 
 #include "formats/strips.hpp"
 
@@ -65,6 +66,27 @@ std::vector<std::uint32_t> usedAttributes(const Mesh& mesh, bool skinned) {
 
 }  // namespace
 
+std::size_t MatrixGroup::missing(const MatrixSet& wanted) const {
+    return static_cast<std::size_t>(std::ranges::count_if(wanted, [this](std::uint16_t matrix) {
+        return std::ranges::find(matrices, matrix) == matrices.end();
+    }));
+}
+
+bool MatrixGroup::hasRoomFor(const MatrixSet& wanted) const {
+    return matrices.size() + missing(wanted) <= kMatrixSlots;
+}
+
+void MatrixGroup::add(const MatrixSet& wanted, std::span<const std::size_t> triangles) {
+    for (const std::uint16_t matrix : wanted) {
+        if (std::ranges::find(matrices, matrix) == matrices.end()) {
+            matrices.push_back(matrix);
+        }
+    }
+    for (const std::size_t first : triangles) {
+        corners.insert(corners.end(), {first, first + 1, first + 2});
+    }
+}
+
 void writeBounds(const Bounds& bounds, Writer& out) {
     out.put<float>(length(bounds.size()) / 2);
     out.put(bounds.low);
@@ -101,30 +123,50 @@ std::uint16_t ShapeWriter::matrixOf(const Mesh& mesh, std::size_t corner) const 
     return inverses_.empty() ? std::uint16_t{0} : mesh.matrixIndices.at(corner);
 }
 
-std::vector<std::uint16_t> ShapeWriter::withMatrices(std::vector<std::uint16_t> known,
-                                                     const Mesh& mesh, std::size_t first) const {
-    for (std::size_t corner = first; corner < first + 3; ++corner) {
-        const std::uint16_t matrix = matrixOf(mesh, corner);
-        if (std::ranges::find(known, matrix) == known.end()) {
-            known.push_back(matrix);
-        }
-    }
-    return known;
+MatrixSet ShapeWriter::matricesOf(const Mesh& mesh, std::size_t first) const {
+    return {matrixOf(mesh, first), matrixOf(mesh, first + 1), matrixOf(mesh, first + 2)};
 }
 
-std::vector<ShapeWriter::Group> ShapeWriter::groupsOf(const Mesh& mesh) const {
-    std::vector<Group> out(1);
+std::vector<MatrixGroup> ShapeWriter::inOrder(const Mesh& mesh) const {
+    std::vector<MatrixGroup> out(1);
     for (std::size_t first = 0; first + 2 < mesh.vertices.size(); first += 3) {
-        std::vector<std::uint16_t> matrices = withMatrices(out.back().matrices, mesh, first);
-        if (matrices.size() > kMatrixSlots) {
+        const MatrixSet matrices = matricesOf(mesh, first);
+        if (!out.back().hasRoomFor(matrices)) {
             out.emplace_back();
-            matrices = withMatrices({}, mesh, first);
         }
-        out.back().matrices = std::move(matrices);
-        out.back().corners.insert(out.back().corners.end(), {first, first + 1, first + 2});
+        out.back().add(matrices, std::array{first});
     }
-    if (out.back().matrices.empty()) {
-        out.back().matrices.push_back(0);
+    return out;
+}
+
+std::vector<MatrixGroup> ShapeWriter::bySharedMatrices(const Mesh& mesh) const {
+    std::map<MatrixSet, std::vector<std::size_t>> left;
+    for (std::size_t first = 0; first + 2 < mesh.vertices.size(); first += 3) {
+        left[matricesOf(mesh, first)].push_back(first);
+    }
+    std::map<std::uint16_t, std::size_t> uses;
+    for (const std::uint16_t matrix : std::views::keys(left) | std::views::join) {
+        ++uses[matrix];
+    }
+    std::vector<MatrixGroup> out(1);
+    while (!left.empty()) {
+        const auto cost = [&](const auto& entry) {
+            std::size_t rarest = left.size();
+            for (const std::uint16_t matrix : entry.first) {
+                rarest = std::min(rarest, uses[matrix]);
+            }
+            return std::pair(out.back().missing(entry.first), rarest);
+        };
+        const auto best = std::ranges::min_element(left, {}, cost);
+        if (!out.back().hasRoomFor(best->first)) {
+            out.emplace_back();
+            continue;
+        }
+        out.back().add(best->first, best->second);
+        for (const std::uint16_t matrix : best->first) {
+            --uses[matrix];
+        }
+        left.erase(best);
     }
     return out;
 }
@@ -139,13 +181,17 @@ Vertex ShapeWriter::placed(const Mesh& mesh, std::size_t corner) const {
     return out;
 }
 
-void ShapeWriter::add(const Mesh& mesh) {
+void ShapeWriter::add(const Mesh& mesh, TriangleOrder order) {
     Bounds bounds;
     for (const Vertex& vertex : mesh.vertices) {
         bounds.add(vertex.position);
     }
     bounds_.merge(bounds);
-    const std::vector<Group> groups = groupsOf(mesh);
+    std::vector<MatrixGroup> groups =
+        order == TriangleOrder::Kept ? inOrder(mesh) : bySharedMatrices(mesh);
+    if (groups.front().matrices.empty()) {
+        groups.front().matrices.push_back(0);
+    }
     const bool skinned = groups.size() > 1 || groups.front().matrices.size() > 1;
     const std::uint8_t single = mesh.matrixType == kSkinnedShape ? 0 : mesh.matrixType;
     records_.put<std::uint8_t>(skinned ? kSkinnedShape : single);
@@ -165,13 +211,13 @@ void ShapeWriter::add(const Mesh& mesh) {
     }
     descriptors_.put<std::uint32_t>(attribute::kEnd);
     descriptors_.put(IndexType::None);
-    for (const Group& group : groups) {
-        addGroup(mesh, group, attributes);
+    for (const MatrixGroup& group : groups) {
+        addGroup(mesh, group, attributes, order);
     }
 }
 
-void ShapeWriter::addGroup(const Mesh& mesh, const Group& group,
-                           std::span<const std::uint32_t> attributes) {
+void ShapeWriter::addGroup(const Mesh& mesh, const MatrixGroup& group,
+                           std::span<const std::uint32_t> attributes, TriangleOrder order) {
     ++groupCount_;
     matrixGroups_.put<std::uint16_t>(group.matrices.front());
     matrixGroups_.put<std::uint16_t>(group.matrices.size());
@@ -180,7 +226,7 @@ void ShapeWriter::addGroup(const Mesh& mesh, const Group& group,
         matrices_.put<std::uint16_t>(matrix);
     }
     const std::size_t start = lists_.size();
-    if (inverses_.empty()) {
+    if (inverses_.empty() && order == TriangleOrder::Kept) {
         addTriangles(mesh, group, attributes);
     } else {
         addStrips(mesh, group, attributes);
@@ -190,7 +236,7 @@ void ShapeWriter::addGroup(const Mesh& mesh, const Group& group,
     draws_.put<std::uint32_t>(start);
 }
 
-Bytes ShapeWriter::listed(const Mesh& mesh, const Group& group, std::size_t corner,
+Bytes ShapeWriter::listed(const Mesh& mesh, const MatrixGroup& group, std::size_t corner,
                           std::span<const std::uint32_t> attributes) {
     const Vertex vertex = placed(mesh, corner);
     const std::uint16_t matrix = matrixOf(mesh, corner);
@@ -208,7 +254,7 @@ Bytes ShapeWriter::listed(const Mesh& mesh, const Group& group, std::size_t corn
     return out.take();
 }
 
-void ShapeWriter::addTriangles(const Mesh& mesh, const Group& group,
+void ShapeWriter::addTriangles(const Mesh& mesh, const MatrixGroup& group,
                                std::span<const std::uint32_t> attributes) {
     for (std::size_t first = 0; first < group.corners.size(); first += kMaxListVertices) {
         const std::size_t count = std::min(kMaxListVertices, group.corners.size() - first);
@@ -220,7 +266,7 @@ void ShapeWriter::addTriangles(const Mesh& mesh, const Group& group,
     }
 }
 
-void ShapeWriter::addStrips(const Mesh& mesh, const Group& group,
+void ShapeWriter::addStrips(const Mesh& mesh, const MatrixGroup& group,
                             std::span<const std::uint32_t> attributes) {
     std::map<Bytes, std::size_t> known;
     std::vector<const Bytes*> vertices;

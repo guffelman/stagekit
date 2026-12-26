@@ -8,6 +8,8 @@
 namespace stagekit {
 namespace {
 
+constexpr std::uint8_t kFirstMatrix = 0x1E;
+
 constexpr std::uint8_t kKonstAlpha0 = 0x1C;
 constexpr std::uint8_t kOpaque = 1;
 constexpr std::uint8_t kAlphaTest = 2;
@@ -56,7 +58,24 @@ void setLighting(Material& out, Lighting lighting) {
     }
 }
 
+Bytes scrolling() {
+    Writer out;
+    out.put<std::uint32_t>(0x0100FFFF);
+    out.put(Vec3{0.5F, 0.5F, 0.5F});
+    out.put<float>(1);
+    out.put<float>(1);
+    out.put<std::uint32_t>(0x0000FFFF);
+    out.put<float>(0);
+    out.put<float>(0);
+    for (int cell = 0; cell < 16; ++cell) {
+        out.put<float>(cell % 5 == 0 ? 1 : 0);
+    }
+    return out.take();
+}
+
 }  // namespace
+
+bool isTranslucent(const Material& material) { return material.record[0] == kTranslucent; }
 
 void setAlphaMode(Material& out, AlphaMode mode) {
     switch (mode) {
@@ -115,6 +134,12 @@ Material plainMaterial(std::string name, const MaterialStyle& style) {
     setAlphaMode(out, style.alphaMode);
     setLighting(out, style.lighting);
     return out;
+}
+
+void addScrolling(Material& material, std::uint8_t slot) {
+    const auto matrix = static_cast<std::uint8_t>(kFirstMatrix + slot * 3);
+    material.values[field::kTexCoord + slot * 2U] = {1, 4, matrix, 0xFF};
+    material.values[field::kTexMtx + slot * 2U] = scrolling();
 }
 
 }  // namespace stagekit

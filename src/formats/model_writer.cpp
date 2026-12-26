@@ -3,6 +3,7 @@
 #include <set>
 
 #include "formats/model_blocks.hpp"
+#include "formats/plain_material.hpp"
 #include "formats/shape_writer.hpp"
 
 namespace stagekit {
@@ -112,6 +113,10 @@ private:
     Writer block_ = model::beginBlock("INF1");
 };
 
+model::TriangleOrder orderOf(const Material& material) {
+    return isTranslucent(material) ? model::TriangleOrder::Kept : model::TriangleOrder::Free;
+}
+
 Bytes writeModel(const Skeleton& skeleton, const model::ShapeWriter& shapes,
                  std::span<const DrawItem> items, const std::vector<Material>& materials,
                  const std::vector<Texture>& textures) {
@@ -136,7 +141,7 @@ Bytes Model::write() const {
         if (!used.insert(mesh.material).second) {
             own.back().name += std::format("_{}", own.size() - 1);
         }
-        shapes.add(mesh);
+        shapes.add(mesh, orderOf(materials[mesh.material]));
     }
     return writeModel(model::singleJoint(shapes.bounds()), shapes, items, own, textures);
 }
@@ -155,7 +160,7 @@ Bytes Model::writeSkinned() const {
     std::vector<DrawItem> items(meshes.size());
     for (std::size_t shape = 0; shape < order.size(); ++shape) {
         const Mesh& mesh = meshes[order[shape]];
-        shapes.add(mesh);
+        shapes.add(mesh, orderOf(materials[mesh.material]));
         items[order[shape]] = {mesh.joint, mesh.material, shape};
     }
     return writeModel(skeleton, shapes, items, materials, textures);

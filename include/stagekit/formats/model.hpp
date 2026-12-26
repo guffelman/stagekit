@@ -78,6 +78,7 @@ struct Mesh {
     std::size_t shape = 0;
     std::size_t joint = 0;
     std::uint8_t matrixType = 0;
+    std::uint8_t farLevel = 0;
     std::array<bool, kUvSets> hasUvMatrices{};
     bool hasNormals = false;
     std::array<bool, kColorSets> hasColors{};

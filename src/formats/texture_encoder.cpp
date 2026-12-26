@@ -4,6 +4,7 @@
 #include <bit>
 
 #include "formats/blend.hpp"
+#include "utility/parallel.hpp"
 
 namespace stagekit {
 namespace {
@@ -104,12 +105,15 @@ Tile tileAt(const Image& image, int left, int top) {
 std::pair<Color, Color> endpoints(const Tile& tile) {
     std::pair<Color, Color> best{};
     int widest = -1;
-    for (const Color& a : tile) {
-        for (const Color& b : tile) {
-            const int apart = distance(a, b);
-            if (a[3] >= kMinOpaque && b[3] >= kMinOpaque && apart > widest) {
+    for (auto a = tile.begin(); a != tile.end(); ++a) {
+        if ((*a)[3] < kMinOpaque) {
+            continue;
+        }
+        for (auto b = a; b != tile.end(); ++b) {
+            const int apart = distance(*a, *b);
+            if ((*b)[3] >= kMinOpaque && apart > widest) {
                 widest = apart;
-                best = {a, b};
+                best = {*a, *b};
             }
         }
     }
@@ -146,26 +150,23 @@ void encodeCmprTile(const Tile& tile, Writer& out) {
 }
 
 void encodeCmpr(const Image& image, Writer& out) {
-    for (int y = 0; y < image.height; y += 8) {
+    std::vector<Bytes> rows(static_cast<std::size_t>((image.height + 7) / 8));
+    forEachInParallel(rows.size(), [&](std::size_t row) {
+        const int y = static_cast<int>(row) * 8;
+        Writer line;
         for (int x = 0; x < image.width; x += 8) {
             for (int tile = 0; tile < 4; ++tile) {
-                encodeCmprTile(tileAt(image, x + tile % 2 * 4, y + tile / 2 * 4), out);
+                encodeCmprTile(tileAt(image, x + tile % 2 * 4, y + tile / 2 * 4), line);
             }
         }
+        rows[row] = line.take();
+    });
+    for (const Bytes& row : rows) {
+        out.putBytes(row);
     }
 }
 
 std::uint16_t packIa8(const Color& c) { return static_cast<std::uint16_t>(c[3] << 8U | c[0]); }
-
-std::uint16_t packRgb5a3(const Color& c) {
-    const unsigned alpha = scaled(c[3], 7);
-    if (alpha == 7) {
-        return static_cast<std::uint16_t>(0x8000U | scaled(c[0], 31) << 10U |
-                                          scaled(c[1], 31) << 5U | scaled(c[2], 31));
-    }
-    return static_cast<std::uint16_t>(alpha << 12U | scaled(c[0], 15) << 8U |
-                                      scaled(c[1], 15) << 4U | scaled(c[2], 15));
-}
 
 void encodeRgba8(const Image& image, Writer& out) {
     for (int y = 0; y < image.height; y += 4) {
@@ -239,6 +240,34 @@ void encode(const Image& image, TextureFormat format, Writer& out) {
     }
 }
 
+bool hasSoftAlpha(const Image& image) {
+    return std::ranges::any_of(image.pixels, [](const Color& c) { return c[3] > 8 && c[3] < 247; });
+}
+
+TextureFormat formatFor(TextureFormat before, const Image& image) {
+    switch (before) {
+        case TextureFormat::I4:
+        case TextureFormat::I8:
+        case TextureFormat::IA4:
+        case TextureFormat::IA8:
+        case TextureFormat::RGB5A3:
+        case TextureFormat::RGBA8: return before;
+        default: return hasSoftAlpha(image) ? TextureFormat::RGB5A3 : TextureFormat::CMPR;
+    }
+}
+
+}  // namespace
+
+std::uint16_t packRgb5a3(const Color& c) {
+    const unsigned alpha = scaled(c[3], 7);
+    if (alpha == 7) {
+        return static_cast<std::uint16_t>(0x8000U | scaled(c[0], 31) << 10U |
+                                          scaled(c[1], 31) << 5U | scaled(c[2], 31));
+    }
+    return static_cast<std::uint16_t>(alpha << 12U | scaled(c[0], 15) << 8U |
+                                      scaled(c[1], 15) << 4U | scaled(c[2], 15));
+}
+
 std::array<std::uint8_t, 32> makeHeader(int width, int height, int mipmaps,
                                         const Sampling& sampling) {
     Writer header;
@@ -260,24 +289,6 @@ std::array<std::uint8_t, 32> makeHeader(int width, int height, int mipmaps,
     std::ranges::copy(header.view(), out.begin());
     return out;
 }
-
-bool hasSoftAlpha(const Image& image) {
-    return std::ranges::any_of(image.pixels, [](const Color& c) { return c[3] > 8 && c[3] < 247; });
-}
-
-TextureFormat formatFor(TextureFormat before, const Image& image) {
-    switch (before) {
-        case TextureFormat::I4:
-        case TextureFormat::I8:
-        case TextureFormat::IA4:
-        case TextureFormat::IA8:
-        case TextureFormat::RGB5A3:
-        case TextureFormat::RGBA8: return before;
-        default: return hasSoftAlpha(image) ? TextureFormat::RGB5A3 : TextureFormat::CMPR;
-    }
-}
-
-}  // namespace
 
 Texture encodeTexture(std::string name, const Image& image, const Sampling& sampling) {
     if (image.width < 1 || image.height < 1) {

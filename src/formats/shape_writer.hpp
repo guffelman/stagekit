@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <set>
 #include <span>
 #include <unordered_map>
 #include <vector>
@@ -33,12 +34,25 @@ private:
     Writer data_;
 };
 
+using MatrixSet = std::set<std::uint16_t>;
+
+struct MatrixGroup {
+    std::vector<std::uint16_t> matrices;
+    std::vector<std::size_t> corners;
+
+    [[nodiscard]] std::size_t missing(const MatrixSet& wanted) const;
+    [[nodiscard]] bool hasRoomFor(const MatrixSet& wanted) const;
+    void add(const MatrixSet& wanted, std::span<const std::size_t> triangles);
+};
+
+enum class TriangleOrder { Kept, Free };
+
 class ShapeWriter {
 public:
     // Skinned shapes keep each vertex in the space of the matrix that moves it.
     explicit ShapeWriter(std::span<const Matrix> matrices);
 
-    void add(const Mesh& mesh);
+    void add(const Mesh& mesh, TriangleOrder order);
     [[nodiscard]] Bytes writeShapes() const;
     [[nodiscard]] Bytes writeVertices() const;
     [[nodiscard]] std::size_t positionCount() const { return pools_[attribute::kPosition].count(); }
@@ -46,22 +60,18 @@ public:
     [[nodiscard]] const Bounds& bounds() const { return bounds_; }
 
 private:
-    struct Group {
-        std::vector<std::uint16_t> matrices;
-        std::vector<std::size_t> corners;
-    };
-
     [[nodiscard]] std::uint16_t matrixOf(const Mesh& mesh, std::size_t corner) const;
-    [[nodiscard]] std::vector<std::uint16_t> withMatrices(std::vector<std::uint16_t> known,
-                                                          const Mesh& mesh,
-                                                          std::size_t first) const;
-    [[nodiscard]] std::vector<Group> groupsOf(const Mesh& mesh) const;
+    [[nodiscard]] MatrixSet matricesOf(const Mesh& mesh, std::size_t first) const;
+    [[nodiscard]] std::vector<MatrixGroup> inOrder(const Mesh& mesh) const;
+    [[nodiscard]] std::vector<MatrixGroup> bySharedMatrices(const Mesh& mesh) const;
     [[nodiscard]] Vertex placed(const Mesh& mesh, std::size_t corner) const;
-    void addGroup(const Mesh& mesh, const Group& group, std::span<const std::uint32_t> attributes);
-    void addStrips(const Mesh& mesh, const Group& group, std::span<const std::uint32_t> attributes);
-    void addTriangles(const Mesh& mesh, const Group& group,
+    void addGroup(const Mesh& mesh, const MatrixGroup& group,
+                  std::span<const std::uint32_t> attributes, TriangleOrder order);
+    void addStrips(const Mesh& mesh, const MatrixGroup& group,
+                   std::span<const std::uint32_t> attributes);
+    void addTriangles(const Mesh& mesh, const MatrixGroup& group,
                       std::span<const std::uint32_t> attributes);
-    [[nodiscard]] Bytes listed(const Mesh& mesh, const Group& group, std::size_t corner,
+    [[nodiscard]] Bytes listed(const Mesh& mesh, const MatrixGroup& group, std::size_t corner,
                                std::span<const std::uint32_t> attributes);
 
     std::vector<Matrix> inverses_;
