@@ -93,6 +93,11 @@ elseif(MINGW)
     target_sources(stagekit_cli PRIVATE cmake/packaging/utf8.rc)
 endif()
 
+foreach(_tool read_steps fit_moves open_in_blender)
+    add_executable(stagekit_${_tool} EXCLUDE_FROM_ALL tools/link_moves/${_tool}.cpp)
+    target_link_libraries(stagekit_${_tool} PRIVATE stagekit::stagekit)
+endforeach()
+
 if(APPLE)
     add_library(stagekit_play STATIC
         src/play/engine.cpp

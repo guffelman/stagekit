@@ -1,0 +1,103 @@
+{
+  "swings": {
+    "cutl": {"clips": ["Sword_Regular_A", "Sword_Regular_A_Rec"], "marks": [[0, 0], [5, 5], [9, 9], [15, 13], [24, 17], [46, 42]]},
+    "cutr": {"clips": ["Sword_Regular_B", "Sword_Regular_B_Rec"], "marks": [[0, 0], [6, 5.5], [11, 10], [17, 15], [28, 20], [50, 47]]},
+    "cuta": {"clips": ["Sword_Regular_C"], "marks": [[0, 1], [14, 17], [19, 22], [27, 27], [38, 32], [62, 60]]},
+    "cutfr": {"clips": ["sword-attack-rm"], "poses": [[0, 0], [6, 4], [9, 17], [22, 17.5], [28, 31], [42, 46]]},
+    "cutfl": {"clips": ["Sword_Dash_RM"], "marks": [[0, 10], [4, 14], [14, 22]], "goes_on": true},
+    "cutea": {"clips": ["Sword_Attack"], "marks": [[0, 20], [6, 17], [9, 15], [11, 13], [13, 10.5], [15, 8.5], [24, 7], [40, 0]]},
+    "cuteb": {"clips": ["Sword_Attack"], "marks": [[0, 0], [10, 8], [14, 10], [18, 14], [26, 18], [40, 25], [66, 46]]},
+    "cuteg": {"clips": ["Sword_Dash_RM"], "marks": [[0, 3], [4, 6], [6, 8], [9, 11], [20, 22], [44, 47]]},
+    "cutec": {"clips": ["Sword_Dash_RM"], "marks": [[0, 0], [8, 6], [11, 8.5], [14, 11], [31, 36]]},
+    "rollf": {"clips": ["Roll"], "marks": [[0, 0], [29, 36]]},
+    "atgpush": {"clips": ["Shield_OneShot"], "marks": [[0, 0], [5, 3], [17, 20]]},
+    "atdefng": {"clips": ["Idle_Shield_Break"], "marks": [[0, 0], [35, 32]]},
+    "cutjst": {"clips": ["Sword_Attack"], "marks": [[0, 0], [17, 10]], "goes_on": true,
+               "wheel": {"clip": "sword-attack-air-vertical", "turns": 2, "frames": 8, "tilt": 32, "height": 0.95},
+               "after": {"clip": "jump-attack", "marks": [[0, 21], [5, 27], [9, 32], [21, 33]], "height": 1.0}},
+    "cutjed": {"clips": ["Sword_Attack"], "marks": [[0, 11], [3, 14], [10, 18], [29, 42]]},
+    "cuttjed": {"clips": ["jump-attack"], "marks": [[0, 34], [3, 38], [16, 44], [30, 53], [46, 70]]},
+    "cutdl": {"clips": ["sword-attack-rm"], "marks": [[0, 8], [2, 12.5], [4, 15], [6, 18], [10, 22], [20, 38]], "on_the_run": true},
+    "cutdr": {"clips": ["Sword_Dash_RM"], "marks": [[0, 4], [2, 7], [4, 8.7], [6, 10.5], [10, 14], [20, 38]], "on_the_run": true},
+    "cutdtp": {"clips": ["Sword_Attack"], "marks": [[0, 0], [13, 8]], "goes_on": true, "on_the_run": true},
+    "cutdt": {"clips": ["Sword_Attack"], "marks": [[0, 8], [3, 10], [8, 15], [14, 22]], "goes_on": true, "on_the_run": true},
+    "cutt": {"clips": ["Sword_Dash_RM"], "marks": [[0, 20], [12, 16], [14, 12], [16, 9.5], [18, 7.5], [20, 6], [27, 4.5], [42, 0]], "sprint": [11, 15]},
+    "cuttb": {"clips": ["Sword_Dash_RM"], "marks": [[0, 20], [12, 16], [14, 12], [16, 9.5], [18, 7.5], [20, 6], [27, 4.5], [42, 0]], "sprint": [11, 15]},
+    "jumpst": {"clips": ["NinjaJump_Start"], "marks": [[0, 8], [6, 20]], "goes_on": true},
+    "jumps": {"clips": ["NinjaJump_Idle_Loop"], "marks": [[0, 0], [1, 1]], "goes_on": true},
+    "jumpsed": {"clips": ["NinjaJump_Land"], "marks": [[0, 0], [7, 12]], "goes_on": true}
+  },
+  "stances": {
+    "waits": {"clip": "Idle_Loop", "frames": 75},
+    "waitb": {"frames": 50},
+    "at": {"frames": 50},
+    "atl": {"frames": 50},
+    "atr": {"frames": 50},
+    "atls": {"frames": 50},
+    "atrs": {"frames": 50}
+  },
+  "strides": {
+    "walks": {"legs": "Walk_Loop", "armed": 0},
+    "dashs": {"legs": "Sprint_Loop", "armed": 0},
+    "dasha": {"legs": "Sprint_Loop", "armed": 0, "as": "dashs"},
+    "dashb": {"legs": "Sprint_Loop", "armed": 0.45},
+    "atrfws": {"capture": "ShieldedRight_FW", "way": "forward"},
+    "atrfw": {"capture": "ShieldedRight_FW", "way": "forward", "as": "atrfws"},
+    "atrfds": {"capture": "ShieldedRight_FR", "way": "forward"},
+    "atrfd": {"capture": "ShieldedRight_FR", "way": "forward", "as": "atrfds"},
+    "atrbws": {"capture": "ShieldedRight_BW", "way": "back"},
+    "atrbw": {"capture": "ShieldedRight_BW", "way": "back", "as": "atrbws"},
+    "atrbds": {"capture": "ShieldedRight_BR", "way": "back"},
+    "atrbd": {"capture": "ShieldedRight_BR", "way": "back", "as": "atrbds"},
+    "atbw": {"capture": "ShieldedRight_BW", "way": "back"},
+    "atbd": {"capture": "ShieldedRight_BR", "way": "back"},
+    "atswls": {"capture": "ShieldedRight_SW", "way": "left"},
+    "atswl": {"capture": "ShieldedRight_SW", "way": "left", "as": "atswls"},
+    "atrswls": {"capture": "ShieldedRight_SW", "way": "left"},
+    "atrswl": {"capture": "ShieldedRight_SW", "way": "left", "as": "atrswls"},
+    "atswrs": {"capture": "ShieldedRight_SW", "way": "right"},
+    "atswr": {"capture": "ShieldedRight_SW", "way": "right", "as": "atswrs"},
+    "atrswrs": {"capture": "ShieldedRight_SW", "way": "right"},
+    "atrswr": {"capture": "ShieldedRight_SW", "way": "right", "as": "atrswrs"},
+    "atsdls": {"capture": "ShieldedRight_SR", "way": "left"},
+    "atsdl": {"capture": "ShieldedRight_SR", "way": "left", "as": "atsdls"},
+    "atrsdls": {"capture": "ShieldedRight_SR", "way": "left"},
+    "atrsdl": {"capture": "ShieldedRight_SR", "way": "left", "as": "atrsdls"},
+    "atsdrs": {"capture": "ShieldedRight_SR", "way": "right"},
+    "atsdr": {"capture": "ShieldedRight_SR", "way": "right", "as": "atsdrs"},
+    "atrsdrs": {"capture": "ShieldedRight_SR", "way": "right"},
+    "atrsdr": {"capture": "ShieldedRight_SR", "way": "right", "as": "atrsdrs"}
+  },
+  "stalks": {
+    "cuttp": {"capture": "ShieldedRight_FW", "way": "forward", "frames": 9, "from": 44, "still": true},
+    "cuttpwfb": {"capture": "ShieldedRight_FW", "way": "forward", "frames": 10},
+    "cuttpwlr": {"capture": "ShieldedRight_SW", "way": "left", "frames": 10}
+  },
+  "hops": {
+    "atsjlst": {"capture": "ShieldedRight_SR", "way": "left", "part": [0, 0.36], "frames": 5, "lands": 0.8, "rise": 0.1, "crouch": 0.08},
+    "atsjled": {"capture": "ShieldedRight_SR", "way": "left", "part": [0.36, 1], "frames": 9, "lands": 0.8, "rise": 0.1, "crouch": 0.08},
+    "atsjrst": {"capture": "ShieldedRight_SR", "way": "right", "part": [0, 0.36], "frames": 5, "lands": 0.8, "rise": 0.1, "crouch": 0.08},
+    "atsjred": {"capture": "ShieldedRight_SR", "way": "right", "part": [0.36, 1], "frames": 9, "lands": 0.8, "rise": 0.1, "crouch": 0.08},
+    "atsjbst": {"capture": "ShieldedRight_BR", "way": "back", "part": [0, 0.4], "frames": 6, "lands": 0.8, "rise": 0.1, "crouch": 0.08},
+    "atsjbed": {"capture": "ShieldedRight_BR", "way": "back", "part": [0.4, 1], "frames": 9, "lands": 0.8, "rise": 0.1, "crouch": 0.08},
+    "rollbst": {"capture": "ShieldedRight_BR", "way": "back", "part": [0, 0.4], "frames": 9, "lands": 0.8, "rise": 0.18, "crouch": 0.08},
+    "rollbed": {"capture": "ShieldedRight_BR", "way": "back", "part": [0.4, 1], "frames": 17, "lands": 0.8, "rise": 0.18, "crouch": 0.08}
+  },
+  "recoils": {
+    "atdefl": {"frames": 11, "from": 30, "force": 1.4, "shove": 0.09},
+    "atdefr": {"frames": 11, "from": -30, "force": 1.4, "shove": 0.09},
+    "atdefs": {"frames": 7, "from": 0, "force": 0.8, "shove": 0.04},
+    "crouchdefs": {"frames": 11, "from": 0, "force": 0.8, "shove": 0.05, "low": true},
+    "damf": {"frames": 22, "from": 0, "force": 1.4, "shove": 0.12},
+    "damb": {"frames": 19, "from": 180, "force": 1.4, "shove": 0.12},
+    "daml": {"frames": 19, "from": 90, "force": 1.4, "shove": 0.12},
+    "damr": {"frames": 19, "from": -90, "force": 1.4, "shove": 0.12}
+  },
+  "crouches": {
+    "crouch": 19,
+    "crouchs": 30
+  },
+  "lowers": {
+    "waitbtoa": 45
+  }
+}
