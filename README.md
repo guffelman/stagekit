@@ -9,7 +9,8 @@ It also does the work behind [stageforge](../../../../../../guffelman/stageforge
 window, use that instead.
 
 - Reads and writes the game's models, textures, collision, animations, particles and sound
-- Imports `.blend`, `.glb` and `.gltf`, including lights and rigged characters
+- Imports `.blend`, `.glb` and `.gltf`, including lights and rigged characters. Plain models can also be `.fbx`, `.obj`, `.ply`, `.stl` or USD
+- Makes new items from a name, a text and a model, with [itemkit](#items)
 - Walks through every spawn and exit in the real game to check that a stage works
 - Runs Luau tests in the game and compares screenshots
 - Can talk to the game while it's running
@@ -66,6 +67,8 @@ stagekit pack build/MyCave
 | `new FOLDER --name NAME` | start a stage with one room |
 | `build FOLDER` | build it into `build/<mod id>` |
 | `check MOD` | validate a built mod |
+| `items MOD` | build the items of a mod, `--name NAME` starts a new one |
+| `convert FILE OUT` | turn a model or picture into one the game reads, or back |
 | `pack MOD` | put a mod into a single `.crm` file |
 | `play FOLDER` | build it and start the game |
 | `test FOLDER` | stand on every spawn and walk out of every exit |
@@ -78,6 +81,62 @@ stagekit pack build/MyCave
 | `actors DISC STAGE ROOM` | list the actors in one of the game's rooms |
 
 Run `stagekit` on its own for every option.
+
+## Items
+
+itemkit makes items of your own that Link can find, carry and use. Start a mod, or point it at one you already have:
+
+```sh
+stagekit items my_mod --name "My Mod"
+```
+
+That gives you a `my_mod_items.luau` to write them in:
+
+```lua
+Items.add({
+	name = "Ember Lantern",
+	text = "It never goes out.",
+	model = "lantern.blend",
+	use = "hold",
+})
+```
+
+Run `stagekit items my_mod` again after a change. It converts the model, draws the icon from it, and gives the item a
+number that stays the same, so saves keep working. If something is wrong it names the line.
+
+| Field | |
+| --- | --- |
+| `name` | the only one you always need, next to `model` |
+| `text` | what the item says about itself |
+| `found` | the first line when Link finds it, `You got the ...!` if you leave it out |
+| `model` | a model in the mod, or the name of an item from the game, such as `"Lantern"` |
+| `picture` | an icon of your own, instead of one drawn from the model |
+| `use` | `eat`, `throw`, `swing`, `ride`, `give`, `hold`, or a function of your own |
+| `onFound`, `onUsed`, `onGiven` | functions that run when it happens |
+| `number`, `key` | picked for you |
+
+`Items.add` returns the item. `present()` lets Link find it right away, `place(x, y, z)` leaves it in the world, and
+`give()`, `take()` and `has()` do what they say. Each also works by key: `Items.give("ember_lantern")`.
+
+A mod that already has a `main.luau` needs two lines: `local Items = require("my_mod_items")` at the top, and
+`Items.start(self)` in `init`.
+
+## Converting
+
+```sh
+stagekit convert lantern.fbx lantern.bmd
+stagekit convert icon.png icon.bti
+stagekit convert model.arc model.blend
+```
+
+| From | To |
+| --- | --- |
+| `.blend`, `.glb`, `.gltf`, `.fbx`, `.obj`, `.ply`, `.stl`, USD, `.bmd`, `.arc` | `.bmd`, `.arc`, `.glb`, `.blend`, or a picture of it as `.png` or `.bti` |
+| `.png`, `.jpg`, `.tga`, `.bmp`, `.psd`, `.bti` | `.bti`, `.png` |
+
+`--size` scales a model so its longest side is that many units, `--pixels` sets the size of the picture of a model, and
+`--format` picks the texture format: `CMPR`, `RGB5A3`, `RGBA8`, `IA8` or `I8`. Everything but `.glb`, `.gltf`, `.bmd` and
+`.arc` needs Blender.
 
 ## Making rooms
 

@@ -79,6 +79,9 @@ void checkItems(std::string_view items) {
                 fail("{} looks like an item the game does not have", name);
             }
         }
+        if (item.at("picture") == "" && !item.at("model").is_string()) {
+            fail("{} needs a picture, it has no model to draw one from", name);
+        }
         if (item.at("action") != "") {
             checkAction(item, name);
         }

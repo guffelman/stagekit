@@ -2,9 +2,11 @@
 
 #include "import/gltf_nodes.hpp"
 #include "stagekit/import/blender.hpp"
+#include "stagekit/import/file_kinds.hpp"
 #include "stagekit/stage/shapes.hpp"
 #include "stagekit/stage/surface_kinds.hpp"
 #include "stagekit/utility/files.hpp"
+#include "stagekit/utility/project_paths.hpp"
 
 namespace stagekit {
 namespace {
@@ -41,14 +43,20 @@ Surface findSurface(const std::map<std::string, Surface>& surfaces, const Surfac
 }  // namespace
 
 Scene Scene::read(const std::filesystem::path& path, Lighting lighting) {
-    if (path.extension() == ".blend") {
+    const std::string kind = lowerExtension(path);
+    if (kind != ".glb" && kind != ".gltf") {
+        if (!isModelFile(path)) {
+            fail("{} is not a model stagekit can read. It reads {}", path.string(), modelKinds());
+        }
         const TemporaryFolder work;
+        if (kind != ".blend") {
+            const std::filesystem::path opened = work.path() / "scene.blend";
+            convertToBlend(path, opened);
+            return read(opened, lighting);
+        }
         const std::filesystem::path exported = work.path() / "scene.glb";
         exportBlend(path, exported);
         return readGltf(exported, lighting);
-    }
-    if (path.extension() != ".glb" && path.extension() != ".gltf") {
-        fail("{} must be a .blend, .glb or .gltf file", path.string());
     }
     return readGltf(path, lighting);
 }

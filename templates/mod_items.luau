@@ -3,8 +3,11 @@ local ActorClass = require("Courage.ActorClass")
 local Hook = require("Augment.Hook")
 local J2D = require("Courage.J2D")
 local Json = require("Petrichor.Json")
+local Log = require("Petrichor.Log")
 local Memory = require("stagekit_memory")
 local Mixin = require("Augment.Mixin")
+local Numbers = require("stagekit_item_numbers")
+local Player = require("Courage.Player")
 local Save = require("Courage.Save")
 local Storage = require("Petrichor.Storage")
 
@@ -17,6 +20,8 @@ local REACH, HEIGHT = 30, 60
 local OWN_MODEL, NO_PART = 3, -1
 local PLAIN_PICTURE = 61
 local SHORTS, OFFSETS = { 0x02, 0x04, 0x0A }, { 0x0C, 0x1C }
+local BIG_FIND = 72
+local PLAY_JINGLE = "_ZN9daAlink_c12setGetSubBgmEi"
 local STARTED = bit32.bor(bit32.lshift(1, 4), bit32.lshift(1, 5))
 
 local offsetIn = Memory.offsetIn
@@ -24,6 +29,7 @@ local M = { list = Json.decode(Storage.asset("items.json")) }
 local byNumber, byKey, looks, pictures = {}, {}, {}, {}
 local loading, picture = nil, nil
 
+local JINGLE_STARTED, FOUND_NUMBER = offsetIn("daAlink_c", "mProcVar0"), offsetIn("daAlink_c", "mProcVar2")
 local FOUND_BITS = offsetIn("dSv_info_c", "mSavedata")
 	+ offsetIn("dSv_save_c", "mPlayer")
 	+ offsetIn("dSv_player_c", "mGetItem")
@@ -77,6 +83,27 @@ end
 
 local function useFile(argument, look)
 	Mixin.set_arg(argument, "ptr", Mixin.cstr(look.arc))
+end
+
+local function claim(item, owner)
+	local other = Numbers[item.number]
+	if other and other ~= owner then
+		Log.err("item", `{owner} and {other} both use item number {item.number}. Give {item.name} another number.`)
+	end
+	Numbers[item.number] = owner
+end
+
+local function playJingle(mod)
+	local wasStarted = 0
+	mod:before("daAlink_c_procCoGetItem", function()
+		wasStarted = Mixin.read(Player.actor(), JINGLE_STARTED, "i16")
+	end)
+	mod:after("daAlink_c_procCoGetItem", function()
+		local isStarted = Mixin.read(Player.actor(), JINGLE_STARTED, "i16")
+		if wasStarted == 0 and isStarted == 1 and byNumber[Mixin.read(Player.actor(), FOUND_NUMBER, "i16")] then
+			Mixin.call(PLAY_JINGLE, { "ptr", "i32" }, { Player.actor(), BIG_FIND })
+		end
+	end)
 end
 
 local function dress(mod)
@@ -136,6 +163,7 @@ end
 
 function M.start(mod, act, tellScripts)
 	for _, item in ipairs(M.list) do
+		claim(item, mod.__name)
 		byNumber[item.number], byKey[item.key] = item, item
 		looks[item.number] = lookOf(item.model)
 		if type(item.picture) == "string" then
@@ -146,6 +174,7 @@ function M.start(mod, act, tellScripts)
 		J2D.set(WHEEL_TEXT + item.number, letters(item.text))
 	end
 	dress(mod)
+	playJingle(mod)
 	mod:after("execItemGet", function()
 		local item = byNumber[Mixin.arg(0, "u8")]
 		if item then

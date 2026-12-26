@@ -55,8 +55,8 @@ void GameHome::install(const std::filesystem::path& mod) const {
     const std::filesystem::path target = mods() / modId(source);
     std::filesystem::create_directories(mods());
     std::filesystem::remove_all(target);
-    for (const auto& stage : std::filesystem::directory_iterator(source / kModStages)) {
-        removeStage(mods(), stage.path().filename());
+    for (const std::filesystem::path& stage : modStages(source)) {
+        removeStage(mods(), stage.filename());
     }
     std::filesystem::copy(source, target, std::filesystem::copy_options::recursive);
 }

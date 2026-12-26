@@ -122,7 +122,7 @@ void load(lua_State* lua, const std::string& name, const std::string& source) {
     std::size_t size = 0;
     const std::unique_ptr<char, decltype(&std::free)> code(
         luau_compile(source.data(), source.size(), nullptr, &size), &std::free);
-    if (luau_load(lua, name.c_str(), code.get(), size, 0) != 0) {
+    if (luau_load(lua, ("=" + name).c_str(), code.get(), size, 0) != 0) {
         fail("{}", lua_tostring(lua, -1));
     }
 }

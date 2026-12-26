@@ -257,12 +257,12 @@ TripPlan planTrips(const std::vector<std::filesystem::path>& mods,
     std::vector<std::filesystem::path> edits;
     TripPlan out;
     for (const std::filesystem::path& mod : mods) {
-        for (const auto& stage : std::filesystem::directory_iterator(mod / kModStages)) {
-            if (std::filesystem::is_regular_file(stage.path() / kStageFile)) {
+        for (const std::filesystem::path& stage : modStages(mod)) {
+            if (std::filesystem::is_regular_file(stage / kStageFile)) {
                 own.insert(checkMod(mod).stage.filename().string());
-                addOwnStage(stage.path(), out);
+                addOwnStage(stage, out);
             } else {
-                edits.push_back(stage.path());
+                edits.push_back(stage);
             }
         }
     }

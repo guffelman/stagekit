@@ -8,7 +8,7 @@
 namespace stagekit {
 
 std::span<const ScriptLibrary> scriptLibraries() {
-    static const std::array<ScriptLibrary, 19> libraries{{
+    static const std::array<ScriptLibrary, 20> libraries{{
         {kActorListModule, embedded::kActorList},
         {"stagekit_creature", embedded::kCreature},
         {"stagekit_creature_aim", embedded::kCreatureAim},
@@ -19,6 +19,7 @@ std::span<const ScriptLibrary> scriptLibraries() {
         {"stagekit_creature_trail", embedded::kCreatureTrail},
         {"stagekit_grip", embedded::kGrip},
         {"stagekit_hurled", embedded::kHurled},
+        {"stagekit_item_numbers", embedded::kItemNumbers},
         {"stagekit_life_bar", embedded::kLifeBar},
         {"stagekit_memory", embedded::kMemory},
         {"stagekit_meshes", embedded::kMeshes},

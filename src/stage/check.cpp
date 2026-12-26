@@ -17,15 +17,10 @@ constexpr std::size_t kPlaceSize = 12;
 constexpr std::size_t kPlacedRoom = 10;
 
 std::filesystem::path stageFolder(const std::filesystem::path& mod) {
-    const std::filesystem::path stages = mod / kModStages;
-    std::vector<std::filesystem::path> found;
-    if (std::filesystem::is_directory(stages)) {
-        for (const auto& entry : std::filesystem::directory_iterator(stages)) {
-            if (std::filesystem::is_regular_file(entry.path() / kStageFile)) {
-                found.push_back(entry.path());
-            }
-        }
-    }
+    std::vector<std::filesystem::path> found = modStages(mod);
+    std::erase_if(found, [](const std::filesystem::path& stage) {
+        return !std::filesystem::is_regular_file(stage / kStageFile);
+    });
     if (found.size() != 1) {
         fail("{} must hold exactly one stage, found {}", mod.string(), found.size());
     }

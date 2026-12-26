@@ -8,6 +8,8 @@
 
 namespace stagekit::preview {
 
+inline constexpr Color kSky{118, 150, 178, 255};
+
 struct Camera {
     Vec3 eye;
     Vec3 target;
@@ -20,7 +22,7 @@ struct Camera {
 
 class Renderer {
 public:
-    Renderer(int width, int height, const Camera& camera);
+    Renderer(int width, int height, const Camera& camera, const Color& behind = kSky);
 
     void draw(const Model& model);
     [[nodiscard]] const Image& image() const { return image_; }
@@ -58,6 +60,7 @@ private:
 };
 
 [[nodiscard]] Image render(const Model& model, int width, int height);
+[[nodiscard]] Image renderCutout(const Model& model, int width, int height);
 [[nodiscard]] Image render(const Room& room, int width, int height, const Camera& camera);
 
 }  // namespace stagekit::preview
