@@ -265,6 +265,12 @@ local function startSystems()
 	end
 end
 
+local function stopSystems()
+	for _, script in ipairs(everywhere) do
+		call(script, "finish")
+	end
+end
+
 local function visitors()
 	local all = table.clone(everywhere)
 	table.insert(all, visit)

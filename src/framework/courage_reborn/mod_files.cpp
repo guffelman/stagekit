@@ -332,6 +332,7 @@ std::string lifecycle(const Mod& mod, const Extras& extras) {
             "\tEvents.on(\"stagekit:test\", onTest)\n"
             "\tEvents.on(\"stagekit:measure\", onMeasure)\n";
         shutdown +=
+            "\tstopSystems()\n"
             "\tEvents.off(\"stagekit:scripts\", eachScript)\n"
             "\tEvents.off(\"stagekit:test\", onTest)\n"
             "\tEvents.off(\"stagekit:measure\", onMeasure)\n";
@@ -378,6 +379,27 @@ void writeModule(const Mod& mod, const fs::path& folder, std::string_view name,
     std::string script(text);
     replaceAll(script, "@modules@", "scripts." + version);
     writeText(folder / "scripts" / version / std::format("{}.luau", name), script);
+}
+
+void writeLibraries(const Mod& mod, const fs::path& folder) {
+    const fs::path list = folder / "assets/libraries.json";
+    if (fs::exists(list)) {
+        for (const auto& name : json::parse(readText(list)).get<std::vector<std::string>>()) {
+            const fs::path file = safePath(folder, name);
+            fs::remove(file);
+            for (fs::path parent = file.parent_path();
+                 parent != folder && fs::is_directory(parent) && fs::is_empty(parent);
+                 parent = parent.parent_path()) {
+                fs::remove(parent);
+            }
+        }
+        fs::remove(list);
+    }
+    if (!mod.libraries.empty()) {
+        writeFiles(mod.libraries, folder);
+        const auto names = std::views::keys(mod.libraries);
+        writeText(list, json(std::vector<std::string>(names.begin(), names.end())).dump());
+    }
 }
 
 void writeItems(const Mod& mod, const fs::path& folder) {
@@ -676,6 +698,7 @@ void writeMod(const Mod& mod, const fs::path& folder) {
     fs::remove_all(folder / "scripts");
     writeFiles(mod.overrides, overrides);
     writeFiles(mod.sounds, sounds);
+    writeLibraries(mod, folder);
     writeScripts(mod, mod.modules, folder, kModules);
     writeScripts(mod, mod.actorScripts, folder, kActorScripts);
     writeScripts(mod, systemScripts(mod), folder, kSystems);

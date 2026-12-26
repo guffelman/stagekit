@@ -69,6 +69,7 @@ struct Mod {
     std::map<std::string, Bytes> ownSounds;
     std::map<std::string, std::string> actorScripts;
     std::map<std::string, std::string> modules;
+    std::map<std::string, Bytes> libraries;
     std::map<std::string, ModSystem> systems;
     std::map<std::string, std::string> shaders;
     std::string menu;
