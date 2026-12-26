@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")"
-game="${COURAGE:-../../../Courage-Rebirthed-perf}"
+game="${COURAGE:?set COURAGE to your Courage Rebirthed folder}"
 luau="$game/pc/external/petrichor/vendor/luau"
 wasm_clang="${WASM_CLANG:-/opt/homebrew/opt/llvm/bin/clang++}"
 translator="${WASM2LUAU:-.cache/wasm2luau}"

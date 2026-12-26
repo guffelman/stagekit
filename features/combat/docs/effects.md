@@ -47,7 +47,7 @@ A face is a list of corners. Each corner is a place, a spot on the picture from 
 - The game shows at most 1024 pixels a side. For an animation, use more pictures and one joint for each frame, and shrink all but one.
 - Materials are drawn in alphabetical order, so `a_ground` is under `b_rune`.
 - `glowing(path, rig, tags)` marks materials for a shader. The number arrives as the blue of the material color.
-- For one texture that must fit into an archive of the game, `tools/drop_mipmaps.py` leaves out the smaller copies.
+- For one texture that must fit into an archive of the game, stagekit's `tools/drop_mipmaps.py` leaves out the smaller copies.
 
 ## Playing it
 

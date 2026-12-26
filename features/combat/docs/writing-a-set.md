@@ -1,6 +1,6 @@
 # Writing a move set
 
-Copy `sets/sword.luau` or `sets/greatsword.luau`, rename it and change the numbers. Leave out what you do not want to change: every kind has working defaults, listed in `stagekit_combat/kinds.luau` and `stagekit_movement/kinds.luau`.
+Copy `stagekit_combat/sets/sword.luau` or `stagekit_combat/sets/greatsword.luau`, rename it and change the numbers. Leave out what you do not want to change: every kind has working defaults, listed in `stagekit_combat/kinds.luau` and `stagekit_movement/kinds.luau`.
 
 ```lua
 local Moves = require("stagekit_combat")

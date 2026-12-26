@@ -1,0 +1,13 @@
+{
+  "title": "Combat",
+  "about": "Build your own combat: combos, launches, air attacks, parries, stamina and enemies that react.",
+  "needs": [
+    {
+      "name": "movement"
+    }
+  ],
+  "libraries": [
+    "stagekit_combat.luau",
+    "stagekit_combat"
+  ]
+}
