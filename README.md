@@ -13,6 +13,7 @@ window, use that instead.
 - Walks through every spawn and exit in the real game to check that a stage works
 - Runs Luau tests in the game and compares screenshots
 - Can talk to the game while it's running
+- Comes with movement, combat, creatures, weather, lighting, moving props and triggers in `features/`
 
 ## Building
 
