@@ -25,6 +25,9 @@ struct LiveActor {
     std::array<std::int16_t, 3> angle{};
     Vec3 home;
     Vec3 scale{1, 1, 1};
+    bool wordsSet = false;
+
+    [[nodiscard]] bool startsAt(const Vec3& place) const;
 };
 
 struct CameraPose {
@@ -60,6 +63,11 @@ struct LiveFlags {
     std::vector<std::uint16_t> switches;
     int room = -1;
 
+    [[nodiscard]] bool isSwitchOn(unsigned number) const {
+        constexpr unsigned kWord = 16;
+        return number / kWord < switches.size() &&
+               (switches[number / kWord] >> (number % kWord) & 1U) != 0;
+    }
     bool operator==(const LiveFlags&) const = default;
 };
 
@@ -71,8 +79,62 @@ struct LiveFields {
     bool operator==(const LiveFields&) const = default;
 };
 
+struct LiveScriptValue {
+    std::string name;
+    OptionValue value;
+    bool fixed = false;
+
+    bool operator==(const LiveScriptValue&) const = default;
+};
+
+struct LiveScript {
+    std::string name;
+    std::vector<LiveScriptValue> values;
+
+    bool operator==(const LiveScript&) const = default;
+};
+
+struct LiveScripts {
+    std::uint32_t id = 0;
+    std::vector<LiveScript> list;
+
+    bool operator==(const LiveScripts&) const = default;
+};
+
+struct LiveTest {
+    std::string name;
+    std::string problem;
+
+    bool operator==(const LiveTest&) const = default;
+};
+
+struct LiveTests {
+    std::string script;
+    std::vector<LiveTest> list;
+    bool done = false;
+
+    bool operator==(const LiveTests&) const = default;
+};
+
+struct LiveCost {
+    std::string name;
+    double seconds = 0;
+    double slowest = 0;
+    unsigned calls = 0;
+};
+
+struct LiveProfile {
+    unsigned frames = 0;
+    double seconds = 0;
+    double slowest = 0;
+    std::vector<LiveCost> parts;
+    std::vector<LiveCost> actors;
+    std::vector<LiveCost> scripts;
+};
+
 struct LiveModel {
     std::string archive;
+    Vec3 origin;
     std::size_t entry = 0;
     std::uint64_t visibleShapes = 0;
     std::vector<Matrix> bones;
@@ -89,10 +151,17 @@ struct LiveGame {
     int layer = -1;
     float hour = 12;
     bool frozen = false;
+    std::string pauseReason;
     std::optional<LivePlayer> player;
     std::optional<LiveStatus> status;
     std::optional<LiveFlags> flags;
     std::optional<LiveFields> fields;
+    std::optional<LiveScripts> scripts;
+    std::optional<LiveTests> tests;
+    std::optional<LiveProfile> profile;
+    unsigned profilesHeard = 0;
+    bool profiling = false;
+    bool recording = false;
     std::optional<GameOptions> options;
     std::optional<CameraPose> camera;
     std::vector<LiveActor> actors;
@@ -106,6 +175,12 @@ struct StartSave {
     Bytes data;
 };
 
+struct StageBit {
+    std::string kind;
+    unsigned number = 0;
+    bool on = false;
+};
+
 struct StartPlace {
     std::string stage;
     unsigned room = 0;
@@ -115,6 +190,8 @@ struct StartPlace {
     CameraPose camera;
     float hour = 12;
     std::optional<StartSave> save;
+    std::string memory;
+    std::vector<StageBit> bits;
 };
 
 }  // namespace stagekit

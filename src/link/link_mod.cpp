@@ -2,6 +2,7 @@
 
 #include <array>
 #include <format>
+#include <nlohmann/json.hpp>
 #include <utility>
 
 #include "link/messages.hpp"
@@ -16,9 +17,11 @@
 namespace stagekit::link {
 namespace {
 
+using nlohmann::json;
+
 constexpr std::string_view kCommandFolder = "stagekit_commands";
 
-std::array<std::pair<std::string_view, std::string_view>, 10> linkModules() {
+std::array<std::pair<std::string_view, std::string_view>, 15> linkModules() {
     return {{{"actor_classes", embedded::kActorClasses},
              {"console", embedded::kConsole},
              {"edits", embedded::kEdits},
@@ -26,9 +29,25 @@ std::array<std::pair<std::string_view, std::string_view>, 10> linkModules() {
              {"looks", embedded::kLooks},
              {"menu", embedded::kMenu},
              {"player", embedded::kPlayer},
+             {"profile", embedded::kProfile},
+             {"record", embedded::kRecord},
              {"report", embedded::kReport},
+             {"shapes", embedded::kShapes},
+             {"suite", embedded::kSuite},
+             {"tests", embedded::kTests},
              {"travel", embedded::kTravel},
              {"watch", embedded::kWatch}}};
+}
+
+json liveSettings() {
+    const json settings = json::parse(embedded::kActorSettings);
+    json actors = json::object();
+    for (const auto& [name, source] : settings.at("actors").items()) {
+        if (settings.at("live").contains(source)) {
+            actors[name] = source;
+        }
+    }
+    return {{"actors", actors}, {"live", settings.at("live")}};
 }
 
 }  // namespace
@@ -55,8 +74,39 @@ void LinkMod::write(std::uint16_t port, std::string_view key,
     for (const auto& [name, text] : linkModules()) {
         writeText(folder_ / std::format("stagekit_{}.luau", name), text);
     }
+    std::string liveWords(embedded::kLiveWords);
+    replaceAll(liveWords, "@settings@", jsonText(liveSettings().dump()));
+    writeText(folder_ / "stagekit_live_words.luau", liveWords);
     writeActorList(folder_);
     writePlayerSpace(folder_);
+}
+
+bool LinkMod::isBeside(std::string_view mod) const {
+    return std::filesystem::is_directory(folder_.parent_path() / mod);
+}
+
+std::string LinkMod::writeTests(const std::vector<TestScript>& scripts, const ReadModule& read) {
+    const std::string name = std::format("suite{}", ++lastSuite_);
+    const std::string suite = std::format("{}.{}", kCommandFolder, name);
+    const std::string shared = suite + ".shared";
+    const std::filesystem::path folder = folder_ / kCommandFolder / name;
+    std::string list = "return {\n";
+    std::vector<std::string> codes;
+    for (const TestScript& script : scripts) {
+        codes.push_back(script.code);
+        const std::string module =
+            std::format("test{}_{}", codes.size(), script.file.substr(script.file.rfind('/') + 1));
+        writeText(folder / (module + ".luau"), withModulesFrom(script.code, shared));
+        for (const std::string& test : script.tests) {
+            list += std::format("\t{{ module = {}, name = {} }},\n",
+                                jsonText(std::format("{}.{}", suite, module)), jsonText(test));
+        }
+    }
+    for (const auto& [module, code] : gatherModules(std::move(codes), read)) {
+        writeText(folder / "shared" / (module + ".luau"), withModulesFrom(code, shared));
+    }
+    writeText(folder / "list.luau", list + "}\n");
+    return suite + ".list";
 }
 
 std::string LinkMod::writeCommand(std::string_view code) {

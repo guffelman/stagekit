@@ -7,6 +7,7 @@
 #include <random>
 #include <utility>
 
+#include "game/option_json.hpp"
 #include "link/link_mod.hpp"
 #include "link/messages.hpp"
 #include "stagekit/stage/daylight.hpp"
@@ -52,6 +53,8 @@ void GameLink::install(const std::filesystem::path& mods, const std::optional<St
     mod_->write(port(), key_, start);
 }
 
+bool GameLink::hasMod(std::string_view id) const { return mod_->isBeside(id); }
+
 void GameLink::update(Clock::time_point now) {
     while (const std::optional<Packet> packet = socket_->receive()) {
         read(packet->text, packet->from, now);
@@ -92,11 +95,13 @@ void GameLink::read(std::string_view text, std::uint16_t from, Clock::time_point
 
 const std::map<std::string, GameLink::Handler>& GameLink::handlers() {
     static const std::map<std::string, Handler> all{
-        {"actors", &GameLink::readActors}, {"arrived", &GameLink::arrive},
-        {"done", &GameLink::finish},       {"failed", &GameLink::finish},
-        {"fields", &GameLink::readFields}, {"flags", &GameLink::readFlags},
-        {"player", &GameLink::readStatus}, {"problem", &GameLink::readProblem},
-        {"state", &GameLink::readState},   {"text", &GameLink::readText},
+        {"actors", &GameLink::readActors},   {"arrived", &GameLink::arrive},
+        {"done", &GameLink::finish},         {"failed", &GameLink::finish},
+        {"fields", &GameLink::readFields},   {"flags", &GameLink::readFlags},
+        {"player", &GameLink::readStatus},   {"problem", &GameLink::readProblem},
+        {"profile", &GameLink::readProfile}, {"scripts", &GameLink::readScripts},
+        {"state", &GameLink::readState},     {"tests", &GameLink::readTests},
+        {"text", &GameLink::readText},       {"suite", &GameLink::readSuite},
     };
     return all;
 }
@@ -109,6 +114,21 @@ void GameLink::readFlags(const Message& message) {
 
 void GameLink::readFields(const Message& message) {
     note(game_.fields, link::readFields(message.body, game_.fields));
+}
+
+void GameLink::readScripts(const Message& message) {
+    note(game_.scripts, link::readScripts(message.body));
+}
+
+void GameLink::readTests(const Message& message) {
+    note(game_.tests, link::readTests(message.body));
+}
+
+void GameLink::readSuite(const Message& message) { suite_.hear(link::readSuite(message.body)); }
+
+void GameLink::readProfile(const Message& message) {
+    game_.profile = link::readProfile(message.body);
+    ++game_.profilesHeard;
 }
 
 void GameLink::readProblem(const Message& message) {
@@ -275,6 +295,7 @@ void GameLink::disconnect() {
     texts_.clear();
     askedOptions_ = {};
     game_ = {};
+    suite_.stop("the game stopped during this test");
     for (const Job& job : std::exchange(jobs_, {})) {
         job.answered(true, "");
     }
@@ -321,7 +342,7 @@ void GameLink::setNumber(std::string_view name, unsigned value) {
 }
 
 void GameLink::setOption(std::string_view id, const OptionValue& value) {
-    const json written = std::visit([](const auto& held) { return json(held); }, value);
+    const json written = optionToJson(value);
     if (id.starts_with(kSaveOption)) {
         setNumber(id.substr(kSaveOption.size()),
                   written.is_boolean() ? written.get<bool>() : written.get<unsigned>());
@@ -352,6 +373,7 @@ void GameLink::setSwitch(unsigned number, int room, bool on) {
 
 void GameLink::watch(std::uint32_t id) {
     game_.fields.reset();
+    game_.scripts.reset();
     ++game_.stateHeard;
     ask({{{"what", "watch"}, {"id", id}}});
 }
@@ -372,6 +394,8 @@ void GameLink::aimCamera(const std::optional<CameraPose>& camera) {
     ask({std::move(job)});
 }
 
+void GameLink::readMemory(Answered answered) { ask({{{"what", "memory"}}}, std::move(answered)); }
+
 void GameLink::runCode(std::string_view code, Answered answered) {
     ask({{{"what", "run"}, {"name", mod_->writeCommand(code)}}},
         [answered = std::move(answered)](bool failed, const std::string& text) {
@@ -382,5 +406,44 @@ void GameLink::runCode(std::string_view code, Answered answered) {
 void GameLink::reloadTextures() { ask({{{"what", "textures"}}}); }
 
 void GameLink::freeze(bool on) { ask({{{"what", "freeze"}, {"on", on}}}); }
+
+void GameLink::advance() { ask({{{"what", "advance"}}}); }
+
+void GameLink::playSound(std::uint32_t number) { ask({{{"what", "sound"}, {"number", number}}}); }
+
+void GameLink::profile(bool on) { ask({{{"what", "profile"}, {"on", on}}}); }
+
+void GameLink::runTests(std::string_view script, const std::vector<std::string>& names) {
+    ask({{{"what", "test"}, {"script", script}, {"names", names}}});
+}
+
+void GameLink::runSuite(const std::vector<TestScript>& scripts, const ReadModule& read) {
+    const std::string list = mod_->writeTests(scripts, read);
+    std::vector<SuiteTest> tests;
+    for (const TestScript& script : scripts) {
+        for (const std::string& name : script.tests) {
+            tests.push_back({.file = script.file, .name = name});
+        }
+    }
+    ask({{{"what", "suite"}, {"number", suite_.begin(std::move(tests))}, {"list", list}}});
+}
+
+void GameLink::record(bool on) { ask({{{"what", on ? "record" : "stopRecord"}}}); }
+
+std::string GameLink::takeRecording() { return std::exchange(texts_["recording"].whole, {}); }
+
+void GameLink::stopSuite() {
+    suite_.stop("stopped");
+    ask({{{"what", "stopSuite"}}});
+}
+
+void GameLink::setScriptValue(std::uint32_t id, std::string_view script, std::string_view name,
+                              const OptionValue& value) {
+    ask({{{"what", "scriptValue"},
+          {"id", id},
+          {"script", script},
+          {"name", name},
+          {"value", optionToJson(value)}}});
+}
 
 }  // namespace stagekit

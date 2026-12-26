@@ -5,7 +5,10 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
+#include "stagekit/framework/script_modules.hpp"
+#include "stagekit/link/game_link.hpp"
 #include "stagekit/link/live_game.hpp"
 
 namespace stagekit::link {
@@ -17,11 +20,15 @@ public:
 
     void write(std::uint16_t port, std::string_view key,
                const std::optional<StartPlace>& start) const;
+    [[nodiscard]] bool isBeside(std::string_view mod) const;
     [[nodiscard]] std::string writeCommand(std::string_view code);
+    [[nodiscard]] std::string writeTests(const std::vector<TestScript>& scripts,
+                                         const ReadModule& read);
 
 private:
     std::filesystem::path folder_;
     unsigned lastCommand_ = 0;
+    unsigned lastSuite_ = 0;
 };
 
 }  // namespace stagekit::link

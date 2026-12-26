@@ -62,6 +62,7 @@ embed_files(stagekit stagekit::embedded
     kMeshes          templates/meshes.luau
     kModCreatures    templates/mod_creatures.luau
     kConvertBlend    templates/blender/convert_blend.py
+    kLiveWords       templates/live_words.luau
     kLooks           templates/looks.luau
     kMakeBlend       templates/blender/make_blend.py
     kManifestPatch   patches/augment_manifest.patch
@@ -117,15 +118,19 @@ embed_files(stagekit stagekit::embedded
     kPreludeScript   templates/prelude.luau
     kProbeScript     templates/probe.luau
     kTest            templates/test.luau
+    kTestRunner      templates/test_runner.luau
+    kProfile         templates/profile.luau
     kEffects         data/effects.json
     kSceneryActors   data/scenery_actors.json
     kStageEffects    data/stage_effects.json
     kReadyPieces     data/ready_pieces.json
+    kRecord          templates/record.luau
     kReport          templates/report.luau
     kRunEffect       templates/blender/run_effect.py
     kScriptMembers   data/script_members.json
     kScriptMethods   data/script_methods.json
     kScripts         templates/courage_reborn/scripts.luau
+    kShapes          templates/shapes.luau
     kStageScript     templates/courage_reborn/stage.luau
     kStarterProject  templates/starter_project.toml
     kStarterRoom     templates/starter_room.gltf
@@ -138,7 +143,9 @@ embed_files(stagekit stagekit::embedded
     kUseThrow        templates/uses/throw.luau
     kVertexShader    templates/courage_reborn/vertex.metal
     kSurfaceKinds    data/surface_kinds.toml
+    kSuite           templates/suite.luau
     kTalk            data/talk.json
+    kTests           templates/tests.luau
     kWatch           templates/watch.luau
 )
 target_include_directories(stagekit PUBLIC include PRIVATE src)
@@ -188,7 +195,9 @@ if(APPLE)
         src/play/game_home.cpp
         src/play/ingame.cpp
         src/play/photo.cpp
+        src/play/saved_photos.cpp
         src/play/probe.cpp
+        src/play/test_suite.cpp
         src/play/trips.cpp
         src/play/window_macos.cpp
     )

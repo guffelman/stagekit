@@ -6,6 +6,7 @@
 #include <string_view>
 
 #include "stagekit/link/live_game.hpp"
+#include "stagekit/link/live_suite.hpp"
 
 namespace stagekit::link {
 
@@ -26,6 +27,10 @@ void readState(const nlohmann::json& in, LiveGame& out);
 [[nodiscard]] LiveStatus readStatus(const nlohmann::json& in);
 [[nodiscard]] LiveFlags readFlags(const nlohmann::json& in);
 [[nodiscard]] LiveFields readFields(const nlohmann::json& in, std::optional<LiveFields> known);
+[[nodiscard]] LiveScripts readScripts(const nlohmann::json& in);
+[[nodiscard]] LiveProfile readProfile(const nlohmann::json& in);
+[[nodiscard]] LiveTests readTests(const nlohmann::json& in);
+[[nodiscard]] SuiteReport readSuite(const nlohmann::json& in);
 [[nodiscard]] Look takeLook(std::string_view& bytes);
 
 }  // namespace stagekit::link

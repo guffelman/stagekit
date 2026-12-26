@@ -3,14 +3,19 @@ local ActorClass = require("Courage.ActorClass")
 local Actors = require("Courage.Actors")
 local Mixin = require("Augment.Mixin")
 local Native = require("Augment.Native")
+local Events = require("Petrichor.Events")
 local ActorList = require("stagekit_actor_list")
 local actorClasses = require("stagekit_actor_classes")
+local Console = require("stagekit_console")
 
 local ANY_ACTOR = { "fopAc_ac_c" }
 local SIZES = { bool = 1, u8 = 1, i8 = 1, u16 = 2, i16 = 2, u32 = 4, i32 = 4, f32 = 4, f64 = 8 }
 local FRACTIONS = { f32 = true, f64 = true }
 local FIELDS_IN_A_MESSAGE = 120
 local LONGEST_ARRAY, LARGEST_PART = 8, 12
+
+local VALUES_IN_A_SCRIPT = 60
+local LONGEST_TEXT = 80
 
 local M = {}
 local watched = nil
@@ -45,7 +50,54 @@ local function written(value, kind)
 	return string.format(if FRACTIONS[kind] then "%.7g" else "%d", value)
 end
 
+local function canEdit(value)
+	return type(value) == "boolean"
+		or (type(value) == "number" and math.abs(value) < math.huge)
+		or (type(value) == "string" and #value <= LONGEST_TEXT)
+end
+
+local function described(value)
+	if type(value) == "table" and getmetatable(value) then
+		return if value.script then "linked to " .. value.script.name else "an object"
+	end
+	return Console.shown(value):sub(1, LONGEST_TEXT)
+end
+
+local function valuesOf(entry)
+	local values = {}
+	for name, value in pairs(entry.script) do
+		local isOwn = type(value) ~= "function" and not (name == "name" and value == entry.name)
+		if isOwn and #values < VALUES_IN_A_SCRIPT then
+			values[#values + 1] = if canEdit(value) then { tostring(name), value } else { tostring(name), described(value), true }
+		end
+	end
+	table.sort(values, function(one, other)
+		return one[1] < other[1]
+	end)
+	return values
+end
+
+local function sendScripts(send)
+	local id = watched and watched.id or 0
+	local scripts = {}
+	Events.fire("stagekit:scripts", function(entry)
+		if entry.id == id then
+			scripts[#scripts + 1] = { name = entry.name, values = valuesOf(entry) }
+		end
+	end)
+	send("scripts", { id = id, list = scripts })
+end
+
+function M.setScriptValue(id, scriptName, name, value)
+	Events.fire("stagekit:scripts", function(entry)
+		if entry.id == id and entry.name == scriptName then
+			entry.script[name] = value
+		end
+	end)
+end
+
 function M.send(send)
+	sendScripts(send)
 	local actor = watched and ActorClass.find_any(watched.id)
 	if not actor then
 		return

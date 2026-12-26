@@ -12,7 +12,9 @@
 #include <string_view>
 #include <vector>
 
+#include "stagekit/framework/script_modules.hpp"
 #include "stagekit/link/live_game.hpp"
+#include "stagekit/link/live_suite.hpp"
 
 namespace stagekit {
 
@@ -23,6 +25,12 @@ class LinkMod;
 }  // namespace link
 
 inline constexpr std::string_view kLinkMod = "StagekitLink";
+
+struct TestScript {
+    std::string file;
+    std::string code;
+    std::vector<std::string> tests;
+};
 
 class GameLink {
 public:
@@ -40,7 +48,9 @@ public:
 
     [[nodiscard]] std::uint16_t port() const;
     [[nodiscard]] bool connected() const { return peer_ != 0; }
+    [[nodiscard]] bool hasMod(std::string_view id) const;
     [[nodiscard]] const LiveGame& game() const { return game_; }
+    [[nodiscard]] const LiveSuite& suite() const { return suite_; }
     [[nodiscard]] unsigned optionsHeard() const { return optionsHeard_; }
     [[nodiscard]] unsigned visits() const { return visits_; }
     [[nodiscard]] std::vector<std::string> takeProblems();
@@ -64,6 +74,17 @@ public:
     void aimCamera(const std::optional<CameraPose>& camera);
     void reloadTextures();
     void freeze(bool on);
+    void advance();
+    void playSound(std::uint32_t number);
+    void profile(bool on);
+    void runTests(std::string_view script, const std::vector<std::string>& names);
+    void runSuite(const std::vector<TestScript>& scripts, const ReadModule& read);
+    void stopSuite();
+    void record(bool on);
+    [[nodiscard]] std::string takeRecording();
+    void setScriptValue(std::uint32_t id, std::string_view script, std::string_view name,
+                        const OptionValue& value);
+    void readMemory(Answered answered);
     void runCode(std::string_view code, Answered answered);
 
 private:
@@ -89,6 +110,10 @@ private:
     void readStatus(const Message& message);
     void readFlags(const Message& message);
     void readFields(const Message& message);
+    void readScripts(const Message& message);
+    void readTests(const Message& message);
+    void readSuite(const Message& message);
+    void readProfile(const Message& message);
     void readProblem(const Message& message);
     void arrive(const Message& message);
     void showSaveOptions();
@@ -105,6 +130,7 @@ private:
     Clock::time_point heard_;
     Clock::time_point greeted_;
     LiveGame game_;
+    LiveSuite suite_;
     std::map<std::size_t, std::vector<LiveActor>> parts_;
     std::uint32_t partsOf_ = 0;
     struct Text {

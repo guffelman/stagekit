@@ -5,9 +5,11 @@
 #include <bit>
 #include <cstring>
 #include <format>
+#include <map>
 #include <string>
 #include <utility>
 
+#include "game/option_json.hpp"
 #include "stagekit/stage/daylight.hpp"
 #include "stagekit/utility/error.hpp"
 
@@ -60,6 +62,7 @@ T take(std::string_view& bytes) {
 LiveModel readModel(const LookRecord& record, std::string_view& bytes) {
     const auto end = std::ranges::find(record.archive, '\0');
     LiveModel out{.archive = std::string(record.archive.begin(), end),
+                  .origin = record.origin,
                   .entry = record.entry,
                   .visibleShapes = std::uint64_t{record.visible[1]} << 32U | record.visible[0]};
     out.bones.reserve(record.joints);
@@ -81,7 +84,7 @@ json toJson(const LiveActor& actor) {
     return {{"name", actor.name},   {"params", actor.params},
             {"room", actor.room},   {"position", toJson(actor.position)},
             {"angle", actor.angle}, {"scale", toJson(actor.scale)},
-            {"set", actor.setId}};
+            {"set", actor.setId},   {"wordsSet", actor.wordsSet}};
 }
 
 json toJson(const StartPlace& place) {
@@ -92,9 +95,16 @@ json toJson(const StartPlace& place) {
              {"angle", place.angle},
              {"eye", toJson(place.camera.eye)},
              {"target", toJson(place.camera.target)},
-             {"time", place.hour * kDegreesPerHour}};
+             {"time", place.hour * kDegreesPerHour},
+             {"bits", json::array()}};
+    for (const auto& [kind, number, on] : place.bits) {
+        out["bits"].push_back({{"kind", kind}, {"number", number}, {"on", on}});
+    }
     if (place.save) {
         out["save"] = {{"slot", place.save->slot}, {"data", toHex(place.save->data)}};
+    }
+    if (!place.memory.empty()) {
+        out["memory"] = place.memory;
     }
     return out;
 }
@@ -139,6 +149,9 @@ void readState(const json& in, LiveGame& out) {
     out.layer = in.value("layer", out.layer);
     out.hour = in.value("time", out.hour * kDegreesPerHour) / kDegreesPerHour;
     out.frozen = in.value("frozen", false);
+    out.profiling = in.value("profiling", false);
+    out.recording = in.value("recording", false);
+    out.pauseReason = in.value("reason", "");
     out.player.reset();
     if (const auto link = in.find("link"); link != in.end()) {
         out.player =
@@ -176,6 +189,58 @@ LiveFields readFields(const json& in, std::optional<LiveFields> out) {
     }
     in.at("values").get_to(out->parts[in.at("part").get<std::size_t>()]);
     return *std::move(out);
+}
+
+LiveScripts readScripts(const json& in) {
+    LiveScripts out{.id = in.at("id").get<std::uint32_t>()};
+    for (const json& script : in.at("list")) {
+        LiveScript& added = out.list.emplace_back(script.at("name").get<std::string>());
+        for (const json& value : script.at("values")) {
+            added.values.push_back({.name = value.at(0).get<std::string>(),
+                                    .value = readOptionValue(value.at(1)),
+                                    .fixed = value.size() > 2});
+        }
+    }
+    return out;
+}
+
+LiveTests readTests(const json& in) {
+    LiveTests out{.script = in.at("script").get<std::string>(), .done = in.at("done").get<bool>()};
+    for (const json& test : in.at("list")) {
+        out.list.push_back({test.at("name").get<std::string>(), test.value("problem", "")});
+    }
+    return out;
+}
+
+SuiteReport readSuite(const json& in) {
+    static const std::map<std::string, TestState> kStates{{"running", TestState::Running},
+                                                          {"passed", TestState::Passed},
+                                                          {"failed", TestState::Failed}};
+    return {.suite = in.at("suite").get<unsigned>(),
+            .test = in.at("test").get<std::size_t>(),
+            .state = kStates.at(in.at("state").get<std::string>()),
+            .problem = in.value("problem", ""),
+            .said = in.at("said").get<std::string>(),
+            .seconds = in.value("seconds", 0.0)};
+}
+
+LiveProfile readProfile(const json& in) {
+    const auto costs = [&](std::string_view list) {
+        std::vector<LiveCost> out;
+        for (const json& cost : in.at(list)) {
+            out.push_back({.name = cost.at("name").get<std::string>(),
+                           .seconds = cost.at("seconds").get<double>(),
+                           .slowest = cost.at("slowest").get<double>(),
+                           .calls = cost.at("calls").get<unsigned>()});
+        }
+        return out;
+    };
+    return {.frames = in.at("frames").get<unsigned>(),
+            .seconds = in.at("seconds").get<double>(),
+            .slowest = in.at("slowest").get<double>(),
+            .parts = costs("parts"),
+            .actors = costs("actors"),
+            .scripts = costs("scripts")};
 }
 
 Look takeLook(std::string_view& bytes) {

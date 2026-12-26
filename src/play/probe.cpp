@@ -34,19 +34,31 @@ GameLog::GameLog(std::filesystem::path path, Process& game, int timeout)
       deadline_(std::chrono::steady_clock::now() + std::chrono::seconds(timeout)) {}
 
 std::string GameLog::nextReport() {
+    const LogEvent event = nextEvent();
+    if (event.isError) {
+        fail("{}", event.text);
+    }
+    return event.text;
+}
+
+LogEvent GameLog::nextEvent() {
     for (;;) {
         const std::string line = nextLine();
         if (contains(line, kRefused) || isScriptError(line)) {
-            fail("{}", line);
+            return {line, true};
         }
         if (const std::size_t at = line.find(kReportPrefix); at != std::string::npos) {
-            std::string report = line.substr(at + kReportPrefix.size());
+            const std::string report = line.substr(at + kReportPrefix.size());
             if (report.starts_with(kFailPrefix)) {
                 fail("the game stopped: {}", report.substr(kFailPrefix.size()));
             }
-            return report;
+            return {report, false};
         }
     }
+}
+
+void GameLog::waitUpTo(int seconds) {
+    deadline_ = std::chrono::steady_clock::now() + std::chrono::seconds(seconds);
 }
 
 std::string GameLog::nextLine() {
@@ -84,7 +96,8 @@ std::string luaPoint(const Vec3& point) {
 
 std::unique_ptr<Process> startProbe(const std::vector<std::filesystem::path>& mods,
                                     std::string_view script, const std::filesystem::path& disc,
-                                    const std::filesystem::path& log) {
+                                    const std::filesystem::path& log,
+                                    const std::map<std::string, std::string>& modules) {
     const GameHome home(cacheFolder() / "test_home");
     std::filesystem::remove_all(home.mods());
     for (const std::filesystem::path& mod : mods) {
@@ -95,6 +108,9 @@ std::unique_ptr<Process> startProbe(const std::vector<std::filesystem::path>& mo
     replaceAll(text, "@mod@", std::format("\"{}\"", kProbeMod));
     writeText(home.mods() / kProbeMod / "main.luau", text);
     writeText(home.mods() / kProbeMod / "mod.json", modJson({.id = kProbeMod, .name = kProbeMod}));
+    for (const auto& [name, code] : modules) {
+        writeText(safePath(home.mods() / kProbeMod, name + ".luau"), code);
+    }
     home.makeUnattended();
     return home.start(disc, log, GameHome::quietEnvironment());
 }

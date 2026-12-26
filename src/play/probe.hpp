@@ -2,6 +2,7 @@
 
 #include <chrono>
 #include <filesystem>
+#include <map>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -12,11 +13,18 @@
 
 namespace stagekit::play {
 
+struct LogEvent {
+    std::string text;
+    bool isError = false;
+};
+
 class GameLog {
 public:
     GameLog(std::filesystem::path path, Process& game, int timeout);
 
     [[nodiscard]] std::string nextReport();
+    [[nodiscard]] LogEvent nextEvent();
+    void waitUpTo(int seconds);
 
 private:
     std::string nextLine();
@@ -30,9 +38,9 @@ private:
 };
 
 [[nodiscard]] std::string luaPoint(const Vec3& point);
-[[nodiscard]] std::unique_ptr<Process> startProbe(const std::vector<std::filesystem::path>& mods,
-                                                  std::string_view script,
-                                                  const std::filesystem::path& disc,
-                                                  const std::filesystem::path& log);
+[[nodiscard]] std::unique_ptr<Process> startProbe(
+    const std::vector<std::filesystem::path>& mods, std::string_view script,
+    const std::filesystem::path& disc, const std::filesystem::path& log,
+    const std::map<std::string, std::string>& modules = {});
 
 }  // namespace stagekit::play
