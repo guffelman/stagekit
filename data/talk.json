@@ -1,0 +1,48 @@
+{
+"checks": [
+  {"name": "flag", "title": "Story flag is on", "value": "story", "query": 1},
+  {"name": "switch", "title": "Switch is on", "value": "switch"},
+  {"name": "mission", "title": "A mission is at", "value": "mission", "query": 1},
+  {"name": "item", "title": "Link has the item", "value": "item", "query": 21},
+  {"name": "rupees", "title": "Link has this many rupees", "value": "number", "query": 6},
+  {"name": "hearts", "title": "Link has this much life", "value": "number", "query": 31},
+  {"name": "wolf", "title": "Link is a wolf", "query": 2, "results": 3, "yes": [1]},
+  {"name": "day", "title": "It is day", "query": 33, "results": 25, "yes": [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]},
+  {"name": "chance", "title": "Half of the time", "query": 3, "fixed": 2}
+],
+"actions": [
+  {"name": "flag_on", "title": "Turn a story flag on", "value": "story", "event": 0, "pair": true},
+  {"name": "flag_off", "title": "Turn a story flag off", "value": "story", "event": 1, "pair": true},
+  {"name": "switch_on", "title": "Turn a switch on", "value": "switch", "event": 14},
+  {"name": "switch_off", "title": "Turn a switch off", "value": "switch", "event": 15},
+  {"name": "mission", "title": "Move a mission on to", "value": "mission", "event": 0},
+  {"name": "give_item", "title": "Give an item", "value": "item", "event": 17, "pair": true},
+  {"name": "give_rupees", "title": "Give rupees", "value": "number", "event": 2},
+  {"name": "take_rupees", "title": "Take rupees", "value": "number", "event": 3},
+  {"name": "heal", "title": "Give life", "value": "number", "event": 4},
+  {"name": "move_link", "title": "Move Link to an arrival place", "value": "number", "event": 20},
+  {"name": "wait", "title": "Wait", "value": "number", "event": 21}
+],
+"words": [
+  {"name": "player", "title": "Link's name", "code": "000000", "width": 8},
+  {"name": "horse", "title": "Epona's name", "code": "000022", "width": 8},
+  {"name": "red", "title": "Red text", "code": "ff000001"},
+  {"name": "green", "title": "Green text", "code": "ff000002"},
+  {"name": "blue", "title": "Blue text", "code": "ff000003"},
+  {"name": "yellow", "title": "Yellow text", "code": "ff000004"},
+  {"name": "purple", "title": "Purple text", "code": "ff000006"},
+  {"name": "orange", "title": "Orange text", "code": "ff000008"},
+  {"name": "plain", "title": "Normal color again", "code": "ff000000"},
+  {"name": "small", "title": "Small text", "code": "ff00010050"},
+  {"name": "big", "title": "Big text", "code": "ff0001007d"},
+  {"name": "normal", "title": "Normal size again", "code": "ff00010064"},
+  {"name": "pause", "title": "Short pause", "code": "000007000f"},
+  {"name": "A", "title": "A button", "code": "00000a", "width": 2},
+  {"name": "B", "title": "B button", "code": "00000b", "width": 2},
+  {"name": "X", "title": "X button", "code": "00000f", "width": 2},
+  {"name": "Y", "title": "Y button", "code": "000010", "width": 2},
+  {"name": "Z", "title": "Z button", "code": "000011", "width": 2},
+  {"name": "L", "title": "L button", "code": "00000d", "width": 2},
+  {"name": "R", "title": "R button", "code": "00000e", "width": 2}
+]
+}

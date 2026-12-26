@@ -47,6 +47,7 @@ embed_files(stagekit stagekit::embedded
     kMemory          templates/memory.luau
     kMenu            templates/menu.luau
     kItems           data/items.json
+    kMissions        data/missions.json
     kModScript       templates/mod.luau
     kModules         templates/courage_reborn/modules.luau
     kOptions         templates/options.json
@@ -64,6 +65,7 @@ embed_files(stagekit stagekit::embedded
     kStarterRoom     templates/starter_room.gltf
     kTravel          templates/travel.luau
     kVertexShader    templates/courage_reborn/vertex.metal
+    kTalk            data/talk.json
     kWatch           templates/watch.luau
 )
 target_include_directories(stagekit PUBLIC include PRIVATE src)

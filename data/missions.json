@@ -1,0 +1,12 @@
+{
+"most": 67,
+"goals": [
+  {"name": "told", "title": "Talk or script", "note": "A conversation, a script or a button moves the mission on"},
+  {"name": "item", "title": "Have an item", "value": "item"},
+  {"name": "rupees", "title": "Have rupees", "value": "number"},
+  {"name": "beat", "title": "Beat enemies", "value": "enemy"},
+  {"name": "stage", "title": "Reach a stage", "value": "stage"},
+  {"name": "switch", "title": "Switch on", "value": "switch"},
+  {"name": "story", "title": "Story flag on", "value": "story"}
+]
+}
