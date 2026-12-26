@@ -29,6 +29,9 @@ embed_files(stagekit stagekit::embedded
     kCommand         templates/command.luau
     kConsole         templates/console.luau
     kEdits           templates/edits.luau
+    kEffectCards     templates/blender/stagekit_effects/cards.py
+    kEffectPaint     templates/blender/stagekit_effects/paint.py
+    kEffectSolids    templates/blender/stagekit_effects/solids.py
     kExportCharacter templates/blender/export_character.py
     kExportMotion    templates/blender/export_motion.py
     kExportScene     templates/blender/export_scene.py
@@ -52,6 +55,7 @@ embed_files(stagekit stagekit::embedded
     kPreludeScript   templates/prelude.luau
     kProbeScript     templates/probe.luau
     kReport          templates/report.luau
+    kRunEffect       templates/blender/run_effect.py
     kScripts         templates/courage_reborn/scripts.luau
     kStageScript     templates/courage_reborn/stage.luau
     kStarterProject  templates/starter_project.toml

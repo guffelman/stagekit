@@ -3,6 +3,7 @@
 
 #include "cli/options.hpp"
 #include "recipe/build_mod.hpp"
+#include "stagekit/import/effect.hpp"
 #include "stagekit/preview/views.hpp"
 #include "stagekit/project/project.hpp"
 #include "stagekit/stage/check.hpp"
@@ -36,6 +37,12 @@ int check(const std::vector<std::string>& arguments) {
     return 0;
 }
 
+int effect(const std::vector<std::string>& arguments) {
+    buildEffect(arguments[0], arguments[1]);
+    std::cout << "built " << arguments[1] << '\n';
+    return 0;
+}
+
 }  // namespace
 
 std::string buildProject(const std::string& source, const Options& options) {
@@ -63,7 +70,8 @@ std::vector<Command> projectCommands() {
     return {{"new", "FOLDER --name NAME", "create a one room stage to start from", 1, create},
             {"build", "FOLDER [--disc DISC] [--output DIR] [--previews DIR]",
              "build a stage folder into a mod", 1, build},
-            {"check", "MOD", "validate a built mod", 1, check}};
+            {"check", "MOD", "validate a built mod", 1, check},
+            {"effect", "SCRIPT FOLDER", "build an effect with a Blender script", 2, effect}};
 }
 
 }  // namespace stagekit::cli
