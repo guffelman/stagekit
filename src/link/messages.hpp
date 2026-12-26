@@ -28,6 +28,7 @@ void readState(const nlohmann::json& in, LiveGame& out);
 [[nodiscard]] LiveFlags readFlags(const nlohmann::json& in);
 [[nodiscard]] LiveFields readFields(const nlohmann::json& in, std::optional<LiveFields> known);
 [[nodiscard]] LiveScripts readScripts(const nlohmann::json& in);
+[[nodiscard]] LiveFlow readFlow(const nlohmann::json& in, std::optional<LiveFlow> known);
 [[nodiscard]] LiveProfile readProfile(const nlohmann::json& in);
 [[nodiscard]] LiveTests readTests(const nlohmann::json& in);
 [[nodiscard]] SuiteReport readSuite(const nlohmann::json& in);

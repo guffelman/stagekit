@@ -1,32 +1,20 @@
 --!nocheck
 local FrameTimer = require("Courage.FrameTimer")
 local GameEvents = require("Courage.GameEvents")
-local UI = require("Courage.UI")
+local Popup = require("stagekit_popup")
+
+local PART = "lifeBar"
 
 local M = {}
-local bar, shown = nil, nil
+local bar, owner = nil, nil
 
-local function put(wanted)
-	if wanted == shown then
-		return
-	end
-	local state = UI.getState()
-	state.lifeBar = wanted
-	UI.setState(state)
-	if wanted and not shown then
-		UI.showPopup()
-	elseif not wanted then
-		UI.hidePopup()
-	end
-	shown = wanted
-end
-
-local function watch()
-	put(if GameEvents.running() then nil else bar)
-end
-
-function M.start()
-	FrameTimer.every(1, watch)
+function M.start(id)
+	owner = owner or id
+	FrameTimer.every(1, function()
+		if owner == id then
+			Popup.put(id, PART, if GameEvents.running() then nil else bar)
+		end
+	end)
 end
 
 function M.show(title, share, strain)
@@ -37,8 +25,11 @@ function M.hide()
 	bar = nil
 end
 
-function M.stop()
-	put(nil)
+function M.stop(id)
+	if owner == id then
+		Popup.put(id, PART, nil)
+		owner = nil
+	end
 end
 
 return M

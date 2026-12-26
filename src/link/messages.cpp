@@ -212,6 +212,25 @@ LiveTests readTests(const json& in) {
     return out;
 }
 
+LiveFlow readFlow(const json& in, std::optional<LiveFlow> out) {
+    const auto version = in.at("version").get<unsigned>();
+    if (!out || out->version != version) {
+        out = LiveFlow{.name = in.at("name").get<std::string>(), .version = version};
+    }
+    for (const json& step : in.at("steps")) {
+        out->steps[step.at(0).get<std::size_t>()] = step.at(1).get<unsigned>();
+    }
+    for (const json& value : in.at("values")) {
+        out->values[{value.at(0).get<std::size_t>(), value.at(1).get<std::size_t>()}] =
+            value.at(2).get<std::string>();
+    }
+    out->paused.reset();
+    if (in.contains("paused")) {
+        out->paused = in.at("paused").get<std::size_t>();
+    }
+    return *std::move(out);
+}
+
 SuiteReport readSuite(const json& in) {
     static const std::map<std::string, TestState> kStates{{"running", TestState::Running},
                                                           {"passed", TestState::Passed},

@@ -9,6 +9,7 @@ local Player = require("Courage.Player")
 local World = require("Courage.World")
 local Console = require("stagekit_console")
 local Edits = require("stagekit_edits")
+local Flow = require("stagekit_flow")
 local Freeze = require("stagekit_freeze")
 local Looks = require("stagekit_looks")
 local Menu = require("stagekit_menu")
@@ -148,6 +149,18 @@ function jobs.sound(job)
 	Sounds.play(job.number)
 end
 
+function jobs.flowPause(job)
+	Flow.pause(job.at)
+end
+
+function jobs.flowForce(job)
+	Flow.force(job.first, job.last)
+end
+
+function jobs.flowTry(job)
+	Flow.try(job.script, job.method, job.given)
+end
+
 function jobs.advance()
 	Freeze.advance()
 end
@@ -210,6 +223,7 @@ end
 local function begin(newSession)
 	session, lastJob, replies = newSession, 0, {}
 	Report.forgetActors()
+	Flow.forget()
 end
 
 local function receive()
@@ -266,6 +280,8 @@ end
 local ALWAYS = {
 	{ every = 1 / 30, run = Report.state },
 	{ every = 2, run = Looks.forgetSources },
+	{ every = 2, run = Flow.forget },
+	{ every = 0.1, run = function() Flow.send(send, Freeze.isOn()) end },
 }
 local IN_THE_WORLD = {
 	{ every = 1 / 15, run = Report.actors },
@@ -301,6 +317,7 @@ function M:init()
 	Menu.setup(MOD_ID, send)
 	makePlayerSpace(MOD_ID)
 	Edits.setup(self, MOD_ID)
+	Flow.setup()
 	Freeze.setup(MOD_ID)
 	Profile.setup(MOD_ID)
 	Looks.setup(self, socket, KEY)
@@ -324,6 +341,7 @@ function M:shutdown()
 	Events.off("scene_load", onLoad)
 	Events.off("stagekit:pause", onPause)
 	Events.off("stagekit:pace", onPace)
+	Flow.shutdown()
 	release()
 	Edits.undo()
 end

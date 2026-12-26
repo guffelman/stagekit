@@ -84,6 +84,10 @@ public:
     [[nodiscard]] std::string takeRecording();
     void setScriptValue(std::uint32_t id, std::string_view script, std::string_view name,
                         const OptionValue& value);
+    void pauseFlow(std::optional<std::size_t> at);
+    void forceFlow(std::size_t first, std::size_t last, Answered answered);
+    void tryFlow(std::string_view script, std::string_view method,
+                 const std::vector<OptionValue>& given, Answered answered);
     void readMemory(Answered answered);
     void runCode(std::string_view code, Answered answered);
 
@@ -111,6 +115,7 @@ private:
     void readFlags(const Message& message);
     void readFields(const Message& message);
     void readScripts(const Message& message);
+    void readFlow(const Message& message);
     void readTests(const Message& message);
     void readSuite(const Message& message);
     void readProfile(const Message& message);

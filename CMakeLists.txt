@@ -39,10 +39,11 @@ embed_files(stagekit stagekit::embedded
     kExportCreature  templates/blender/export_creature.py
     kExportMotion    templates/blender/export_motion.py
     kExportScene     templates/blender/export_scene.py
+    kFlow            templates/flow.luau
+    kFlowSeen        templates/flow_seen.luau
     kFreeze          templates/freeze.luau
     kImportMotion    templates/blender/import_motion.py
     kLifeBar         templates/life_bar.luau
-    kLifeBarPage     templates/life_bar.js
     kLinkPopup       templates/link_popup.js
     kLinkMotions     templates/link_motions.luau
     kLinkScript      templates/link.luau
@@ -119,6 +120,10 @@ embed_files(stagekit stagekit::embedded
     kPhotoScript     templates/photo.luau
     kPixelShader     templates/courage_reborn/pixel.metal
     kPlayer          templates/player.luau
+    kPopup           templates/popup.luau
+    kPopupPage       templates/popup.js
+    kQuestions       templates/questions.luau
+    kQuestionScripts templates/courage_reborn/questions.luau
     kPlaySounds      templates/sounds.luau
     kStrands         templates/strands.luau
     kPlayerSpace     templates/player_space.luau
@@ -137,6 +142,7 @@ embed_files(stagekit stagekit::embedded
     kScriptMembers   data/script_members.json
     kScriptMethods   data/script_methods.json
     kScripts         templates/courage_reborn/scripts.luau
+    kMoments         templates/courage_reborn/moments.luau
     kShapes          templates/shapes.luau
     kStageScript     templates/courage_reborn/stage.luau
     kStarterProject  templates/starter_project.toml

@@ -12,8 +12,9 @@
 namespace stagekit {
 namespace {
 
-constexpr std::array<std::string_view, 6> kCalledByGame{"create", "execute", "draw",
-                                                        "enter",  "tick",    "leave"};
+constexpr std::array<std::string_view, 14> kCalledByGame{
+    "create",   "execute", "draw",   "enter",     "tick",     "leave", "linkNear",
+    "linkGone", "used",    "talked", "talkEnded", "spokenTo", "hit",   "beaten"};
 constexpr std::string_view kOpening = "{([";
 constexpr std::string_view kClosing = "})]";
 

@@ -75,7 +75,7 @@ void GameHome::configure(const GameSettings& settings) const {
 void GameHome::makeUnattended() const {
     GameSettings settings{
         {"qol", {{"intro_skip", "1"}, {"display_skip", "1"}, {"title_skip", "1"}}},
-        {"game", {{"creact_mode", "2"}}}};
+        {"game", {{"creact_mode", "1"}}}};
     for (const std::string_view control : kControls) {
         for (const char* slot : {"_0", "_1"}) {
             settings["input"][std::string(control) + slot] = kUnusedKey;

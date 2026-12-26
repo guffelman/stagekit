@@ -93,8 +93,8 @@ local function follow()
 	end
 end
 
-local function stop()
-	LifeBar.stop()
+local function stop(id)
+	LifeBar.stop(id)
 	for _, id in ipairs(spawned) do
 		if ActorClass.find_any(id) then
 			ActorClass.delete(id)
@@ -104,8 +104,8 @@ local function stop()
 end
 
 return {
-	start = function()
-		LifeBar.start()
+	start = function(id)
+		LifeBar.start(id)
 		FrameTimer.every(1, follow)
 	end,
 	stop = stop,
