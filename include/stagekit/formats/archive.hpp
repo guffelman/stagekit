@@ -25,6 +25,7 @@ public:
     [[nodiscard]] const Bytes* find(std::string_view name) const;
     [[nodiscard]] const Bytes& get(std::string_view name) const;
     [[nodiscard]] const std::string& entryName(std::size_t index) const;
+    [[nodiscard]] std::size_t entryOf(std::string_view name) const;
     [[nodiscard]] const std::string& root() const { return root_; }
     [[nodiscard]] const Folders& folders() const { return folders_; }
     [[nodiscard]] auto files() const { return folders_ | std::views::values | std::views::join; }

@@ -42,10 +42,12 @@ public:
         addEntry(kNoId, kFolderFlags, name, node, kNodeSize);
     }
 
-    void addFile(const std::string& name, ByteView data) {
-        addEntry(count_, kFileFlags, name, files_.size(), data.size());
-        files_.putBytes(data);
-        files_.align(kHeaderSize);
+    void addFiles(const Archive::Folder& files) {
+        for (const auto& [name, data] : files) {
+            addEntry(count_, kFileFlags, name, files_.size(), data.size());
+            files_.putBytes(data);
+            files_.align(kHeaderSize);
+        }
     }
 
     void addNode(std::string tag, const std::string& name, std::uint32_t first) {
@@ -180,25 +182,35 @@ const std::string& Archive::entryName(std::size_t index) const {
     return entries_[index];
 }
 
+std::size_t Archive::entryOf(std::string_view name) const {
+    const auto found = std::ranges::find(entries_, name);
+    if (found == entries_.end()) {
+        fail("{} is not in archive {}", name, root_);
+    }
+    return static_cast<std::size_t>(found - entries_.begin());
+}
+
 Bytes Archive::write() const {
     ArchiveWriter builder;
     builder.addName(root_);
-    std::uint32_t index = 0;
-    for (const auto& [name, files] : folders_) {
-        builder.addFolder(name, ++index);
+    std::vector<const Folders::value_type*> below;
+    for (const auto& folder : folders_) {
+        if (folder.first == root_) {
+            builder.addFiles(folder.second);
+        } else {
+            below.push_back(&folder);
+            builder.addFolder(folder.first, static_cast<std::uint32_t>(below.size()));
+        }
     }
     builder.addFolder(".", 0);
     builder.addFolder("..", 0xFFFFFFFF);
     builder.addNode("ROOT", root_, 0);
-    index = 0;
-    for (const auto& [name, files] : folders_) {
+    for (std::uint32_t index = 0; const auto* folder : below) {
         const std::uint32_t first = builder.count();
-        for (const auto& [file, data] : files) {
-            builder.addFile(file, data);
-        }
+        builder.addFiles(folder->second);
         builder.addFolder(".", ++index);
         builder.addFolder("..", 0);
-        builder.addNode(name, name, first);
+        builder.addNode(folder->first, folder->first, first);
     }
     return builder.finish();
 }
