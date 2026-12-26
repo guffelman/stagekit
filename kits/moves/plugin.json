@@ -1,0 +1,7 @@
+{
+  "name": "moves",
+  "title": "Move Sets",
+  "about": "Give Link your own moves. A move set is one short file, and Link can carry several and switch between them.",
+  "version": "1.0.0",
+  "author": "guffelman"
+}
