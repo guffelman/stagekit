@@ -11,7 +11,9 @@
 #include <cstdlib>
 #include <memory>
 #include <nlohmann/json.hpp>
-#include <string_view>
+#include <optional>
+#include <string>
+#include <utility>
 
 #include "stagekit/utility/error.hpp"
 #include "stagekit/utility/files.hpp"
@@ -28,6 +30,7 @@ constexpr double kLargestWhole = 9007199254740992.0;
 
 struct ToolRun {
     std::filesystem::path library;
+    ReadModule read;
     Clock::time_point end = Clock::now() + kLongestRun;
 };
 
@@ -115,27 +118,34 @@ json readValue(lua_State* lua, int depth) {
     }
 }
 
-void load(lua_State* lua, const std::filesystem::path& file) {
-    const std::string source = readText(file);
+void load(lua_State* lua, const std::string& name, const std::string& source) {
     std::size_t size = 0;
     const std::unique_ptr<char, decltype(&std::free)> code(
         luau_compile(source.data(), source.size(), nullptr, &size), &std::free);
-    if (luau_load(lua, file.stem().string().c_str(), code.get(), size, 0) != 0) {
+    if (luau_load(lua, name.c_str(), code.get(), size, 0) != 0) {
         fail("{}", lua_tostring(lua, -1));
     }
 }
 
+std::string readLibrary(const ToolRun& run, const std::string& name) {
+    if (name.find('/') == std::string::npos) {
+        return readText(safePath(run.library, name + ".luau"));
+    }
+    std::optional<std::string> found = run.read ? run.read(name) : std::nullopt;
+    if (!found) {
+        fail("the project has no library called {}", name);
+    }
+    return *std::move(found);
+}
+
 int require(lua_State* lua) {
     const std::string name = luaL_checkstring(lua, 1);
-    if (name.find_first_of("/\\.") != std::string::npos) {
-        fail("require only finds files in the library of the tool, not {}", name);
-    }
     luaL_findtable(lua, LUA_REGISTRYINDEX, "_MODULES", 1);
     if (lua_getfield(lua, -1, name.c_str()) != LUA_TNIL) {
         return 1;
     }
     lua_pop(lua, 1);
-    load(lua, runOf(lua).library / (name + ".luau"));
+    load(lua, name, readLibrary(runOf(lua), name));
     lua_call(lua, 0, 1);
     lua_pushvalue(lua, -1);
     lua_setfield(lua, -3, name.c_str());
@@ -144,7 +154,8 @@ int require(lua_State* lua) {
 
 int runProtected(lua_State* lua) {
     const auto& arguments = *static_cast<const json*>(lua_touserdata(lua, 1));
-    load(lua, *static_cast<const std::filesystem::path*>(lua_touserdata(lua, 2)));
+    const auto& script = *static_cast<const std::filesystem::path*>(lua_touserdata(lua, 2));
+    load(lua, script.stem().string(), readText(script));
     lua_call(lua, 0, 1);
     if (!lua_istable(lua, -1) || lua_getfield(lua, -1, "run") != LUA_TFUNCTION) {
         fail("it has to return a table with a function called run");
@@ -159,10 +170,11 @@ int runProtected(lua_State* lua) {
 
 }  // namespace
 
-std::string runTool(const std::filesystem::path& script, const std::string& arguments) {
+std::string runTool(const std::filesystem::path& script, const std::string& arguments,
+                    ReadModule read) {
     const std::unique_ptr<lua_State, decltype(&lua_close)> state(luaL_newstate(), &lua_close);
     lua_State* lua = state.get();
-    ToolRun run{.library = script.parent_path() / "library"};
+    ToolRun run{.library = script.parent_path() / "library", .read = std::move(read)};
     lua_callbacks(lua)->userdata = &run;
     lua_callbacks(lua)->interrupt = stopWhenLate;
     luaL_openlibs(lua);
