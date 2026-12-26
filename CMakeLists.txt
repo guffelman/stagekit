@@ -23,6 +23,7 @@ embed_files(stagekit stagekit::embedded
     kActorClasses    templates/actor_classes.luau
     kActorList       templates/actor_list.luau
     kActorScript     templates/courage_reborn/actor.luau
+    kActorSettings   data/actor_settings.json
     kActors          templates/actors.txt
     kAppleLanguages  cmake/modules/apple_languages.cmake
     kBlenderWorker   templates/blender/worker.py
@@ -45,6 +46,7 @@ embed_files(stagekit stagekit::embedded
     kManifestPatch   patches/augment_manifest.patch
     kMemory          templates/memory.luau
     kMenu            templates/menu.luau
+    kItems           data/items.json
     kModScript       templates/mod.luau
     kModules         templates/courage_reborn/modules.luau
     kOptions         templates/options.json

@@ -6,23 +6,17 @@
 
 #include "formats/gltf.hpp"
 #include "stagekit/utility/files.hpp"
+#include "utility/little_endian.hpp"
 
 namespace stagekit::exporter {
 namespace {
 
-template <typename T>
-void putLittle(Bytes& out, T value) {
-    for (std::size_t index = 0; index < sizeof(T); ++index) {
-        out.push_back(static_cast<std::uint8_t>(std::uint64_t{value} >> (index * 8)));
-    }
-}
-
-void putChunk(Bytes& out, std::uint32_t kind, ByteView data, std::uint8_t filler) {
+void putChunk(Writer& out, std::uint32_t kind, ByteView data, std::uint8_t filler) {
     const std::size_t padding = (4 - data.size() % 4) % 4;
-    putLittle(out, static_cast<std::uint32_t>(data.size() + padding));
-    putLittle(out, kind);
-    out.insert(out.end(), data.begin(), data.end());
-    out.insert(out.end(), padding, filler);
+    putLittle<std::uint32_t>(out, data.size() + padding);
+    putLittle<std::uint32_t>(out, kind);
+    out.putBytes(data);
+    out.fill(padding, filler);
 }
 
 const char* accessorType(std::size_t components) {
@@ -57,16 +51,16 @@ std::size_t GlbFile::addBufferView(ByteView data, Target target) {
 
 std::size_t GlbFile::addFloats(std::span<const float> values, std::size_t components,
                                Target target) {
-    Bytes data;
+    Writer data;
     std::vector<float> low(components, std::numeric_limits<float>::max());
     std::vector<float> high(components, std::numeric_limits<float>::lowest());
     for (std::size_t index = 0; index < values.size(); ++index) {
-        putLittle(data, std::bit_cast<std::uint32_t>(values[index]));
+        putLittle<std::uint32_t>(data, std::bit_cast<std::uint32_t>(values[index]));
         const std::size_t part = index % components;
         low[part] = std::min(low[part], values[index]);
         high[part] = std::max(high[part], values[index]);
     }
-    return add("accessors", {{"bufferView", addBufferView(data, target)},
+    return add("accessors", {{"bufferView", addBufferView(data.view(), target)},
                              {"componentType", gltf::kFloat},
                              {"count", values.size() / components},
                              {"type", accessorType(components)},
@@ -75,11 +69,11 @@ std::size_t GlbFile::addFloats(std::span<const float> values, std::size_t compon
 }
 
 std::size_t GlbFile::addJoints(std::span<const std::uint16_t> values) {
-    Bytes data;
+    Writer data;
     for (const std::uint16_t value : values) {
-        putLittle(data, value);
+        putLittle<std::uint16_t>(data, value);
     }
-    return add("accessors", {{"bufferView", addBufferView(data, Target::Vertices)},
+    return add("accessors", {{"bufferView", addBufferView(data.view(), Target::Vertices)},
                              {"componentType", gltf::kUnsignedShort},
                              {"count", values.size() / 4},
                              {"type", "VEC4"}});
@@ -93,15 +87,15 @@ std::size_t GlbFile::addImage(const Image& image) {
 void GlbFile::save(const std::filesystem::path& file) {
     root_["buffers"] = Json::array({{{"byteLength", data_.size()}}});
     const std::string text = root_.dump();
-    Bytes chunks;
+    Writer chunks;
     putChunk(chunks, gltf::kJsonChunk, Bytes(text.begin(), text.end()), ' ');
     putChunk(chunks, gltf::kBinChunk, data_, 0);
-    Bytes out;
-    putLittle(out, gltf::kMagic);
-    putLittle(out, std::uint32_t{2});
-    putLittle(out, static_cast<std::uint32_t>(chunks.size() + 12));
-    out.insert(out.end(), chunks.begin(), chunks.end());
-    writeFile(file, out);
+    Writer out;
+    putLittle<std::uint32_t>(out, gltf::kMagic);
+    putLittle<std::uint32_t>(out, 2);
+    putLittle<std::uint32_t>(out, chunks.size() + 12);
+    out.putBytes(chunks.view());
+    writeFile(file, out.view());
 }
 
 }  // namespace stagekit::exporter

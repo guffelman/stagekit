@@ -2,9 +2,9 @@
 
 #include <algorithm>
 #include <cmath>
-#include <numbers>
 
 #include "formats/animation_blocks.hpp"
+#include "import/angles.hpp"
 #include "import/gltf_file.hpp"
 #include "import/gltf_motion.hpp"
 #include "import/retarget.hpp"
@@ -13,14 +13,14 @@
 namespace stagekit {
 namespace {
 
+using importer::Angles;
+using importer::kHalfTurn;
 using importer::Motion;
 using importer::MotionNode;
 using importer::NodePose;
 using importer::NodePoses;
-using importer::Quaternion;
+using importer::toAngles;
 
-constexpr float kHalfTurn = 32768;
-constexpr double kGimbalLock = 1e-4;
 constexpr float kMaxOffset = 0.02F;
 
 struct Tolerance {
@@ -32,29 +32,6 @@ constexpr Tolerance kExact{4, 0.002F};
 constexpr Tolerance kClose{45, 0.05F};
 constexpr float kScaleTolerance = 0.0005F;
 constexpr std::size_t kMaxFrames = 32767;
-
-using Angles = std::array<float, 3>;
-
-float toAngleUnits(double radians) {
-    return static_cast<float>(radians / std::numbers::pi * kHalfTurn);
-}
-
-Angles toAngles(const Quaternion& rotation, const Angles& last) {
-    const auto [x, y, z, w] = rotation;
-    const double sine = 2 * (w * y - x * z);
-    const double flatX = 1 - 2 * (y * y + z * z);
-    const double flatY = 2 * (x * y + w * z);
-    const double flat = std::hypot(flatX, flatY);
-    if (flat < kGimbalLock) {
-        const float roll = toAngleUnits(2 * std::atan2(x, w));
-        if (sine > 0) {
-            return {roll + last[2], kHalfTurn / 2, last[2]};
-        }
-        return {roll - last[2], -kHalfTurn / 2, last[2]};
-    }
-    return {toAngleUnits(std::atan2(2 * (y * z + w * x), 1 - 2 * (x * x + y * y))),
-            toAngleUnits(std::atan2(sine, flat)), toAngleUnits(std::atan2(flatY, flatX))};
-}
 
 Angles unwind(Angles angles, const Angles& last) {
     for (std::size_t axis = 0; axis < angles.size(); ++axis) {

@@ -6,6 +6,7 @@
 #include "formats/blend.hpp"
 #include "formats/model_blocks.hpp"
 #include "stagekit/utility/files.hpp"
+#include "utility/crc32.hpp"
 
 namespace stagekit {
 namespace {
@@ -157,32 +158,13 @@ private:
     Image image_;
 };
 
-constexpr std::array<std::uint32_t, 256> kCrcTable = [] {
-    std::array<std::uint32_t, 256> table{};
-    for (std::uint32_t byte = 0; byte < table.size(); ++byte) {
-        table[byte] = byte;
-        for (int bit = 0; bit < 8; ++bit) {
-            table[byte] = table[byte] >> 1U ^ ((table[byte] & 1U) != 0 ? 0xEDB88320U : 0U);
-        }
-    }
-    return table;
-}();
-
-std::uint32_t crc(ByteView data) {
-    std::uint32_t value = 0xFFFFFFFF;
-    for (const std::uint8_t byte : data) {
-        value = value >> 8U ^ kCrcTable[(value ^ byte) & 0xFFU];
-    }
-    return ~value;
-}
-
 void addPngChunk(Writer& out, std::string_view tag, ByteView data) {
     Writer body;
     body.putText(tag);
     body.putBytes(data);
     out.put<std::uint32_t>(data.size());
     out.putBytes(body.view());
-    out.put<std::uint32_t>(crc(body.view()));
+    out.put<std::uint32_t>(crc32(body.view()));
 }
 
 Bytes storedDeflate(ByteView data) {

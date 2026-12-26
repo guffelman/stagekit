@@ -1,4 +1,5 @@
 #include "stagekit/formats/sound.hpp"
+#include "utility/little_endian.hpp"
 
 #include <algorithm>
 #include <array>
@@ -106,12 +107,6 @@ std::size_t decodeBlocks(const Reader& in, Coding coding, Sound& sound) {
     return sound.frames() - channels.front().left;
 }
 
-void putLittle(Writer& out, std::uint32_t value, std::size_t size) {
-    for (std::size_t byte = 0; byte < size; ++byte) {
-        out.put<std::uint8_t>(value >> 8U * byte & 0xFFU);
-    }
-}
-
 }  // namespace
 
 Sound readStream(ByteView data) {
@@ -195,19 +190,19 @@ Bytes writeWave(const Sound& sound) {
     const unsigned frameSize = sound.channels * sizeof(std::int16_t);
     Writer out;
     out.putText("RIFF");
-    putLittle(out, static_cast<std::uint32_t>(size + 36), 4);
+    putLittle<std::uint32_t>(out, size + 36);
     out.putText("WAVEfmt ");
-    putLittle(out, 16, 4);
-    putLittle(out, 1, 2);
-    putLittle(out, sound.channels, 2);
-    putLittle(out, sound.rate, 4);
-    putLittle(out, sound.rate * frameSize, 4);
-    putLittle(out, frameSize, 2);
-    putLittle(out, 16, 2);
+    putLittle<std::uint32_t>(out, 16);
+    putLittle<std::uint16_t>(out, 1);
+    putLittle<std::uint16_t>(out, sound.channels);
+    putLittle<std::uint32_t>(out, sound.rate);
+    putLittle<std::uint32_t>(out, sound.rate * frameSize);
+    putLittle<std::uint16_t>(out, frameSize);
+    putLittle<std::uint16_t>(out, 16);
     out.putText("data");
-    putLittle(out, static_cast<std::uint32_t>(size), 4);
+    putLittle<std::uint32_t>(out, size);
     for (const std::int16_t sample : sound.samples) {
-        putLittle(out, static_cast<std::uint16_t>(sample), 2);
+        putLittle<std::uint16_t>(out, static_cast<std::uint16_t>(sample));
     }
     return out.take();
 }
