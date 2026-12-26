@@ -66,6 +66,15 @@ std::filesystem::path safePath(const std::filesystem::path& folder,
     return folder / name;
 }
 
+void requireNoLinks(const std::filesystem::path& folder) {
+    for (const auto& entry : std::filesystem::recursive_directory_iterator(folder)) {
+        if (entry.is_symlink()) {
+            fail("{} is a link to another place, so {} was not copied", entry.path().string(),
+                 folder.filename().string());
+        }
+    }
+}
+
 void replaceAll(std::string& text, std::string_view key, std::string_view value) {
     for (std::size_t at = text.find(key); at != std::string::npos;
          at = text.find(key, at + value.size())) {
