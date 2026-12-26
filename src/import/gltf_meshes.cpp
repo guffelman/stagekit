@@ -1,4 +1,4 @@
-#include "import/gltf_meshes.hpp"
+#include "stagekit/import/gltf_meshes.hpp"
 
 #include <algorithm>
 #include <array>
@@ -6,12 +6,12 @@
 #include <numeric>
 
 #include "formats/gltf.hpp"
-#include "formats/plain_material.hpp"
 #include "formats/reflections.hpp"
-#include "formats/texture_encoder.hpp"
-#include "import/painted_detail.hpp"
-#include "utility/lists.hpp"
-#include "utility/numbers.hpp"
+#include "stagekit/formats/plain_material.hpp"
+#include "stagekit/formats/texture_encoder.hpp"
+#include "stagekit/import/painted_detail.hpp"
+#include "stagekit/utility/lists.hpp"
+#include "stagekit/utility/numbers.hpp"
 
 namespace stagekit::importer {
 namespace {

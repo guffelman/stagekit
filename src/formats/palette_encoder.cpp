@@ -3,7 +3,7 @@
 #include <span>
 #include <vector>
 
-#include "formats/texture_encoder.hpp"
+#include "stagekit/formats/texture_encoder.hpp"
 #include "stagekit/utility/bytes.hpp"
 #include "stagekit/utility/error.hpp"
 

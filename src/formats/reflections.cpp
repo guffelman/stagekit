@@ -4,10 +4,10 @@
 #include <array>
 #include <cmath>
 
-#include "formats/tev_stage.hpp"
-#include "formats/texture_encoder.hpp"
 #include "stagekit/formats/image.hpp"
 #include "stagekit/formats/material_fields.hpp"
+#include "stagekit/formats/tev_stage.hpp"
+#include "stagekit/formats/texture_encoder.hpp"
 
 namespace stagekit {
 namespace {

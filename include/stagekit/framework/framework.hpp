@@ -10,11 +10,14 @@
 #include "stagekit/formats/save_card.hpp"
 #include "stagekit/framework/log_line.hpp"
 #include "stagekit/framework/mod.hpp"
-#include "stagekit/game/game_options.hpp"
-#include "stagekit/link/game_link.hpp"
+#include "stagekit/framework/options.hpp"
+#include "stagekit/framework/script_guide.hpp"
+#include "stagekit/framework/start_place.hpp"
 #include "stagekit/utility/process.hpp"
 
 namespace stagekit {
+
+class GameLink;
 
 struct ShaderCode {
     std::string metal;
@@ -41,6 +44,7 @@ struct Launch {
 struct ScriptTemplates {
     std::string_view actor;
     std::string_view stage;
+    std::string_view test;
 };
 
 class IFramework {
@@ -50,6 +54,8 @@ public:
     [[nodiscard]] virtual std::string id() const = 0;
     [[nodiscard]] virtual std::string title() const = 0;
     [[nodiscard]] virtual ScriptTemplates templates() const = 0;
+    [[nodiscard]] virtual std::unique_ptr<IScriptGuide> scriptGuide() const = 0;
+    [[nodiscard]] virtual std::filesystem::path featuresFolder() const = 0;
     [[nodiscard]] virtual ShaderCode shaderCode(std::string_view snippet) const = 0;
     virtual void writeMod(const Mod& mod, const std::filesystem::path& folder) const = 0;
 
@@ -89,7 +95,5 @@ public:
 };
 
 using Frameworks = std::vector<std::unique_ptr<const IFramework>>;
-
-[[nodiscard]] Frameworks builtInFrameworks();
 
 }  // namespace stagekit

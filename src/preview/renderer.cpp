@@ -20,8 +20,6 @@ constexpr float kFramingPitch = 25;
 constexpr float kFramingDistance = 2.6F;
 constexpr float kAboveWidth = 0.8F;
 constexpr float kAboveDepth = 1.45F;
-constexpr float kEyeHeight = 170;
-constexpr float kBehind = 500;
 constexpr float kDepthBias = 1.0005F;
 constexpr float kAdditiveScale = 0.25F;
 constexpr std::uint8_t kClamp = 0;
@@ -80,14 +78,6 @@ Camera Camera::above(const Bounds& bounds) {
     camera.eye =
         camera.target + Vec3{0, size.y / 2 + std::max(size.x * kAboveWidth, size.z * kAboveDepth),
                              0.01F * std::max(size.z, 1.0F)};
-    return camera;
-}
-
-Camera Camera::behind(const Spawn& spawn) {
-    const Vec3 ahead = Placement{{}, {0, spawn.yaw, 0}}.matrix().direction({0, 0, 1});
-    Camera camera;
-    camera.eye = spawn.position + ahead * -kBehind + Vec3{0, kEyeHeight * 1.6F, 0};
-    camera.target = spawn.position + ahead * kBehind + Vec3{0, kEyeHeight, 0};
     return camera;
 }
 
@@ -273,14 +263,6 @@ Image renderCutout(const Model& model, int width, int height) {
 Image render(const Model& model, int width, int height) {
     Renderer renderer(width, height, Camera::framing(model.bounds()));
     renderer.draw(model);
-    return renderer.image();
-}
-
-Image render(const Room& room, int width, int height, const Camera& camera) {
-    Renderer renderer(width, height, camera);
-    for (const ModelBatch& batch : room.models()) {
-        renderer.draw(batch.model());
-    }
     return renderer.image();
 }
 

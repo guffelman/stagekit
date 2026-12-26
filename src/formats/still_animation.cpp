@@ -1,4 +1,4 @@
-#include "formats/still_animation.hpp"
+#include "stagekit/formats/still_animation.hpp"
 
 #include <array>
 

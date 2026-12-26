@@ -1,6 +1,6 @@
 #include "formats/model_blocks.hpp"
 
-#include "utility/text.hpp"
+#include "stagekit/utility/text.hpp"
 
 namespace stagekit::model {
 

@@ -6,10 +6,11 @@
 #include <span>
 
 #include "import/character_file.hpp"
-#include "import/gltf_nodes.hpp"
 #include "stagekit/import/blender.hpp"
+#include "stagekit/import/gltf_meshes.hpp"
+#include "stagekit/import/gltf_nodes.hpp"
 #include "stagekit/utility/files.hpp"
-#include "utility/lists.hpp"
+#include "stagekit/utility/lists.hpp"
 
 namespace stagekit {
 namespace {

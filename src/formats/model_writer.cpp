@@ -3,8 +3,8 @@
 #include <set>
 
 #include "formats/model_blocks.hpp"
-#include "formats/plain_material.hpp"
 #include "formats/shape_writer.hpp"
+#include "stagekit/formats/plain_material.hpp"
 
 namespace stagekit {
 namespace {

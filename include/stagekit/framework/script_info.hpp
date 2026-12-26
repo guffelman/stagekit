@@ -5,7 +5,7 @@
 #include <string_view>
 #include <vector>
 
-#include "stagekit/game/game_options.hpp"
+#include "stagekit/framework/options.hpp"
 
 namespace stagekit {
 

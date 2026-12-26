@@ -7,8 +7,8 @@
 #include <vector>
 
 #include "formats/model_blocks.hpp"
-#include "utility/text.hpp"
-#include "utility/xxhash64.hpp"
+#include "stagekit/utility/text.hpp"
+#include "stagekit/utility/xxhash64.hpp"
 
 namespace stagekit {
 namespace {

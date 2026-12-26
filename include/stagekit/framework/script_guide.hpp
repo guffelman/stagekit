@@ -1,6 +1,5 @@
 #pragma once
 
-#include <memory>
 #include <string>
 #include <vector>
 
@@ -25,20 +24,14 @@ struct ScriptSpot {
     unsigned column = 0;
 };
 
-class ScriptGuide {
+class IScriptGuide {
 public:
-    ScriptGuide();
-    ~ScriptGuide();
-    ScriptGuide(const ScriptGuide&) = delete;
-    ScriptGuide& operator=(const ScriptGuide&) = delete;
+    virtual ~IScriptGuide() = default;
 
-    [[nodiscard]] std::vector<ScriptProblem> problems(const std::string& script,
-                                                      const ScriptTexts& shared = {});
-    [[nodiscard]] std::vector<ScriptHint> hints(const std::string& script, ScriptSpot spot);
-
-private:
-    class Checker;
-    std::unique_ptr<Checker> checker_;
+    [[nodiscard]] virtual std::vector<ScriptProblem> problems(const std::string& script,
+                                                              const ScriptTexts& shared) = 0;
+    [[nodiscard]] virtual std::vector<ScriptHint> hints(const std::string& script,
+                                                        ScriptSpot spot) = 0;
 };
 
 }  // namespace stagekit

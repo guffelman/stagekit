@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "stagekit/framework/script_modules.hpp"
+#include "stagekit/link/link_setup.hpp"
 #include "stagekit/link/live_game.hpp"
 #include "stagekit/link/live_suite.hpp"
 
@@ -43,7 +44,8 @@ public:
     GameLink(const GameLink&) = delete;
     GameLink& operator=(const GameLink&) = delete;
 
-    void install(const std::filesystem::path& mods, const std::optional<StartPlace>& start = {});
+    void install(const std::filesystem::path& mods, LinkSetup setup,
+                 const std::optional<StartPlace>& start = {});
     void update(Clock::time_point now = Clock::now());
 
     [[nodiscard]] std::uint16_t port() const;

@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-#include "formats/particle_blocks.hpp"
+#include "stagekit/formats/particle_blocks.hpp"
 #include "stagekit/utility/error.hpp"
 
 namespace stagekit {

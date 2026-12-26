@@ -5,9 +5,9 @@
 
 #include "formats/animation_blocks.hpp"
 #include "import/angles.hpp"
-#include "import/gltf_file.hpp"
 #include "import/gltf_motion.hpp"
 #include "import/retarget.hpp"
+#include "stagekit/import/gltf_file.hpp"
 #include "stagekit/utility/error.hpp"
 
 namespace stagekit {

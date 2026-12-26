@@ -1,4 +1,4 @@
-#include "import/gltf_file.hpp"
+#include "stagekit/import/gltf_file.hpp"
 
 #include <algorithm>
 #include <bit>
@@ -6,9 +6,9 @@
 #include <cmath>
 
 #include "formats/gltf.hpp"
-#include "import/image_file.hpp"
+#include "stagekit/import/image_file.hpp"
+#include "stagekit/utility/base64.hpp"
 #include "stagekit/utility/files.hpp"
-#include "utility/base64.hpp"
 
 namespace stagekit::importer {
 namespace {
@@ -111,6 +111,26 @@ const Json& list(const Json& object, const char* name) {
     static const Json kEmpty = Json::array();
     const auto found = object.find(name);
     return found == object.end() ? kEmpty : *found;
+}
+
+std::vector<std::filesystem::path> modelParts(const std::filesystem::path& path) {
+    std::vector<std::filesystem::path> out;
+    if (path.extension() != ".gltf") {
+        return out;
+    }
+    const auto root = Json::parse(readText(path), nullptr, false);
+    if (root.is_discarded()) {
+        fail("{} is not a usable glTF file", path.string());
+    }
+    for (const char* name : {"buffers", "images"}) {
+        for (const auto& part : list(root, name)) {
+            const std::string uri = part.value("uri", "");
+            if (!uri.empty() && !uri.starts_with("data:")) {
+                out.push_back(partPath(uri));
+            }
+        }
+    }
+    return out;
 }
 
 GltfFile::GltfFile(const std::filesystem::path& path) : path_(path) {

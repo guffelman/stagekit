@@ -9,7 +9,8 @@
 #include <utility>
 #include <vector>
 
-#include "stagekit/game/game_options.hpp"
+#include "stagekit/framework/options.hpp"
+#include "stagekit/framework/start_place.hpp"
 #include "stagekit/utility/bytes.hpp"
 #include "stagekit/utility/math.hpp"
 
@@ -28,12 +29,6 @@ struct LiveActor {
     bool wordsSet = false;
 
     [[nodiscard]] bool startsAt(const Vec3& place) const;
-};
-
-struct CameraPose {
-    Vec3 eye;
-    Vec3 target;
-    float fovY = 60;
 };
 
 struct LivePlayer {
@@ -180,30 +175,6 @@ struct LiveGame {
     unsigned stateHeard = 0;
     unsigned flowHeard = 0;
     std::map<std::uint32_t, std::shared_ptr<const LivePose>> poses;
-};
-
-struct StartSave {
-    unsigned slot = 0;
-    Bytes data;
-};
-
-struct StageBit {
-    std::string kind;
-    unsigned number = 0;
-    bool on = false;
-};
-
-struct StartPlace {
-    std::string stage;
-    unsigned room = 0;
-    unsigned layer = 0;
-    Vec3 position;
-    std::int16_t angle = 0;
-    CameraPose camera;
-    float hour = 12;
-    std::optional<StartSave> save;
-    std::string memory;
-    std::vector<StageBit> bits;
 };
 
 }  // namespace stagekit
