@@ -2,14 +2,15 @@
 
 #include <format>
 
+#include "game/script_libraries.hpp"
 #include "stagekit/utility/files.hpp"
-#include "utility/embedded.hpp"
 
 namespace stagekit {
 
 void writeActorList(const std::filesystem::path& mod) {
-    writeText(mod / std::format("{}.luau", kActorListModule), embedded::kActorList);
-    writeText(mod / "stagekit_memory.luau", embedded::kMemory);
+    for (const auto& [name, text] : scriptLibraries()) {
+        writeText(mod / std::format("{}.luau", name), text);
+    }
 }
 
 }  // namespace stagekit

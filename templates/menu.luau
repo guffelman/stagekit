@@ -16,7 +16,7 @@ local function finish(number)
 	end
 end
 
-local function sendText(send, kind, text)
+function M.sendText(send, kind, text)
 	texts += 1
 	local parts = math.ceil(#text / LONGEST_PART)
 	for part = 1, parts do
@@ -35,7 +35,7 @@ end
 
 function M.setup(id, send)
 	Events.on(id .. ":text", function(told)
-		sendText(send, told.kind, told.text)
+		M.sendText(send, told.kind, told.text)
 	end)
 	Events.on(id .. ":problem", function(told)
 		send("problem", { text = told.text })

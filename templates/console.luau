@@ -31,6 +31,8 @@ local function shown(value, inside)
 	return "{ " .. table.concat(parts, ", ") .. " }"
 end
 
+M.shown = shown
+
 local function firstLine(problem)
 	local line = tostring(problem):match("[^\n]*")
 	return (line:gsub("^%a+ '[^']*': ", ""):gsub('^%[string "[^"]*"%]:%d+: ', ""))

@@ -10,11 +10,12 @@ local ActorList = require("stagekit_actor_list")
 local Freeze = require("stagekit_freeze")
 local Memory = require("stagekit_memory")
 local PlayerSave = require("stagekit_player")
+local Profile = require("stagekit_profile")
+local Record = require("stagekit_record")
 
 local DETAILS_EVERY = 15
 local ACTORS_IN_A_MESSAGE = 40
 local EVENT_BYTES, SWITCHES = 256, 240
-local IS_SWITCH = "_ZNK10dSv_info_c8isSwitchEii"
 local PLACE = Memory.offsetIn("fopAc_ac_c", "current")
 local TURN = Memory.offsetIn("fopAc_ac_c", "shape_angle")
 
@@ -83,7 +84,7 @@ function M.state()
 	local link = Player.actor()
 	local state = {
 		stage = World.current_stage(), room = World.current_room(), layer = World.current_layer(),
-		frozen = Freeze.isOn(),
+		frozen = Freeze.isOn(), reason = Freeze.reason(), profiling = Profile.isOn(), recording = Record.isOn(),
 	}
 	if link then
 		local at = Hook.View("fopAc_ac_c", link)
@@ -108,7 +109,7 @@ function M.flags()
 	for first = 0, SWITCHES - 1, 16 do
 		local word = 0
 		for bit = 0, 15 do
-			if Mixin.call(IS_SWITCH, { "u64", "i32", "i32" }, { save, first + bit, room }) ~= 0 then
+			if Mixin.call(Memory.IS_SWITCH, { "u64", "i32", "i32" }, { save, first + bit, room }) ~= 0 then
 				word = bit32.bor(word, bit32.lshift(1, bit))
 			end
 		end

@@ -13,7 +13,13 @@ local Freeze = require("stagekit_freeze")
 local Looks = require("stagekit_looks")
 local Menu = require("stagekit_menu")
 local PlayerSave = require("stagekit_player")
+local Profile = require("stagekit_profile")
+local Record = require("stagekit_record")
 local Report = require("stagekit_report")
+local Shapes = require("stagekit_shapes")
+local Sounds = require("stagekit_sounds")
+local Suite = require("stagekit_suite")
+local Tests = require("stagekit_tests")
 local Travel = require("stagekit_travel")
 local Watch = require("stagekit_watch")
 local makePlayerSpace = require("stagekit_player_space")
@@ -29,8 +35,6 @@ local REPLIES_KEPT = 256
 local LARGEST_MESSAGE = 65536
 local ROOM_PATH = "_Z17dPath_GetRoomPathii"
 local PATH_POINT = "_Z12dPath_GetPntPK5dPathi"
-local SET_SWITCH = "_ZN10dSv_info_c8onSwitchEii"
-local CLEAR_SWITCH = "_ZN10dSv_info_c9offSwitchEii"
 local CAMERA_HOOKS = { "view_setup", "camera_draw" }
 local EYE, FIELD_OF_VIEW = Memory.offsetIn("view_class", "lookat"), Memory.offsetIn("view_class", "fovy")
 local TARGET = EYE + 12
@@ -87,8 +91,7 @@ function jobs.flag(job)
 end
 
 function jobs.switch(job)
-	local save = Memory.save()
-	Mixin.call(if job.on then SET_SWITCH else CLEAR_SWITCH, { "u64", "i32", "i32" }, { save, job.number, job.room })
+	PlayerSave.setStageBit({ kind = "switch", number = job.number, on = job.on }, job.room)
 end
 
 function jobs.watch(job)
@@ -117,6 +120,10 @@ function jobs.item(job)
 	PlayerSave.setItem(job.slot, job.item)
 end
 
+function jobs.memory()
+	return PlayerSave.readMemory()
+end
+
 function jobs.textures()
 	Menu.ask("textures")
 end
@@ -131,6 +138,43 @@ end
 
 function jobs.freeze(job)
 	Freeze.set(job.on)
+end
+
+function jobs.profile(job)
+	Profile.set(job.on)
+end
+
+function jobs.sound(job)
+	Sounds.play(job.number)
+end
+
+function jobs.advance()
+	Freeze.advance()
+end
+
+function jobs.scriptValue(job)
+	Watch.setScriptValue(job.id, job.script, job.name, job.value)
+end
+
+function jobs.test(job)
+	Tests.run(job.script, job.names)
+end
+
+function jobs.suite(job)
+	Freeze.set(false)
+	Suite.start(job.number, require(job.list))
+end
+
+function jobs.stopSuite()
+	Suite.stop()
+end
+
+function jobs.record()
+	Record.start()
+end
+
+function jobs.stopRecord()
+	Menu.sendText(send, "recording", Record.stop())
 end
 
 function jobs.run(job)
@@ -183,9 +227,21 @@ local function receive()
 	end
 end
 
+local function onPause(reason)
+	if silent <= SILENCE then
+		Freeze.ask(reason)
+	end
+end
+
+local function onPace(pace)
+	pace.delta = Freeze.pace(pace.delta)
+end
+
 local function release()
 	view = nil
 	Freeze.set(false)
+	Profile.set(false)
+	Suite.stop()
 end
 
 local function aim()
@@ -201,6 +257,7 @@ local function onLoad()
 	Looks.forgetSources()
 	Edits.forget()
 	Report.forgetActors()
+	Shapes.forgetView()
 	if Travel.arrive() then
 		send("arrived", {})
 	end
@@ -216,6 +273,7 @@ local IN_THE_WORLD = {
 	{ every = 0.2, run = Report.flags },
 	{ every = 2, run = Report.repeatAll },
 	{ every = 0.1, run = function() Watch.send(send) end },
+	{ every = 0.2, run = function() Tests.send(send) end },
 }
 local GREETING = {
 	{ every = HELLO_EVERY, run = function() send("hello", {}) end },
@@ -238,13 +296,23 @@ function M:init()
 		Log.err(MOD_ID, problem)
 	end
 	Events.on("scene_load", onLoad)
+	Events.on("stagekit:pause", onPause)
+	Events.on("stagekit:pace", onPace)
 	Menu.setup(MOD_ID, send)
 	makePlayerSpace(MOD_ID)
 	Edits.setup(self, MOD_ID)
 	Freeze.setup(MOD_ID)
+	Profile.setup(MOD_ID)
 	Looks.setup(self, socket, KEY)
 	PlayerSave.setup(MOD_ID)
 	Report.setup(send)
+	Sounds.setup(MOD_ID)
+	Suite.setup(self, MOD_ID)
+	Record.setup(self, MOD_ID)
+	local drawsShapes, problem = pcall(Shapes.setup, MOD_ID)
+	if not drawsShapes then
+		Log.err(MOD_ID, "scripts cannot draw in this game: " .. tostring(problem))
+	end
 	Travel.setup(self, MOD_ID, START)
 	Watch.watch(0)
 	for _, symbol in ipairs(CAMERA_HOOKS) do
@@ -254,6 +322,8 @@ end
 
 function M:shutdown()
 	Events.off("scene_load", onLoad)
+	Events.off("stagekit:pause", onPause)
+	Events.off("stagekit:pace", onPace)
 	release()
 	Edits.undo()
 end
@@ -264,7 +334,7 @@ function M:tick(delta)
 	silent += delta
 	Looks.listen(silent <= SILENCE)
 	if silent > SILENCE then
-		if view or Freeze.isOn() then
+		if view or Freeze.isOn() or Profile.isOn() then
 			release()
 		end
 		runDue(GREETING, delta)
@@ -273,6 +343,8 @@ function M:tick(delta)
 	Edits.update(delta, answer)
 	report(Travel.update())
 	Looks.send()
+	Profile.update(delta, send)
+	Suite.update(delta, send)
 	runDue(ALWAYS, delta)
 	if World.current_layer() and Player.actor() then
 		report(PlayerSave.update(delta))

@@ -40,11 +40,24 @@ embed_files(stagekit stagekit::embedded
     kExportScene     templates/blender/export_scene.py
     kFreeze          templates/freeze.luau
     kImportMotion    templates/blender/import_motion.py
+    kLifeBar         templates/life_bar.luau
     kLinkPopup       templates/link_popup.js
+    kLinkMotions     templates/link_motions.luau
     kLinkScript      templates/link.luau
     kLiveLink        templates/blender/live_link.py
     kLivePanel       templates/blender/live_panel.py
     kMakeAround      templates/blender/make_around.py
+    kCreature        templates/creature.luau
+    kCreatureAim     templates/creature_aim.luau
+    kCreatureEase    templates/creature_ease.luau
+    kCreatureGait    templates/creature_gait.luau
+    kCreatureLegs    templates/creature_legs.luau
+    kCreaturePose    templates/creature_pose.luau
+    kCreatureTrail   templates/creature_trail.luau
+    kGrip            templates/grip.luau
+    kHurled          templates/hurled.luau
+    kShake           templates/shake.luau
+    kMeshes          templates/meshes.luau
     kConvertBlend    templates/blender/convert_blend.py
     kLooks           templates/looks.luau
     kMakeBlend       templates/blender/make_blend.py
@@ -55,15 +68,19 @@ embed_files(stagekit stagekit::embedded
     kItems           data/items.json
     kMissions        data/missions.json
     kModScript       templates/mod.luau
+    kMotion          templates/motion.luau
     kModules         templates/courage_reborn/modules.luau
     kOptions         templates/options.json
     kParticles       templates/particles.luau
     kPhotoScript     templates/photo.luau
     kPixelShader     templates/courage_reborn/pixel.metal
     kPlayer          templates/player.luau
+    kPlaySounds      templates/sounds.luau
+    kStrands         templates/strands.luau
     kPlayerSpace     templates/player_space.luau
     kPreludeScript   templates/prelude.luau
     kProbeScript     templates/probe.luau
+    kTest            templates/test.luau
     kEffects         data/effects.json
     kSceneryActors   data/scenery_actors.json
     kStageEffects    data/stage_effects.json

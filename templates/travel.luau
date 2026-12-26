@@ -14,9 +14,11 @@ local ARRIVE = "dEvent_manager_c_orderStartDemo"
 local SET_STAGE = "_Z21dComIfGp_setNextStagePKcsaafjiasii"
 local SET_TIME = "_Z19dKy_instant_timechgf"
 local ANNOUNCED = "stagekit/announced"
+local STAGE_FLAGS_READY = "dSv_info_c_getSave"
 local SCENE_READY = "_ZL8phase_01P9dScnPly_c"
 local RELOAD_SHARED = "_Z33dScnLogo_pcReloadResidentArchivesv"
 local KEEPS_FILES = { "dScnRoom_Delete", "dStage_Delete" }
+local LEAVE_EFFECTS = "dPa_control_c_removeScene"
 local CHANGE_TO_TITLE = "dComIfG_changeOpeningScene"
 local SET_SOUNDS = "mDoAud_setSceneName"
 local PLAY_SCENE = 0x0B
@@ -90,7 +92,15 @@ local function beginAtStart()
 		Hook.View("dStage_nextStage_c", Save.event_bits(), NEXT_STAGE).enabled = 0
 		depart()
 		if first then
-			PlayerSave.prepareSave(start.save)
+			PlayerSave.prepareSave(start.save, start.memory)
+		end
+	end
+end
+
+local function setBits()
+	if trip and trip.left then
+		for _, bit in ipairs(trip.bits) do
+			PlayerSave.setStageBit(bit, trip.room)
 		end
 	end
 end
@@ -118,6 +128,12 @@ local function letGoOfFiles(mod, symbol)
 	end)
 end
 
+local function letGoOfEffects()
+	if reloading then
+		Mixin.setArg(0, "u8", 1)
+	end
+end
+
 local function reloadShared()
 	if sharedOld then
 		sharedOld = false
@@ -132,6 +148,8 @@ function M.setup(mod, id, place)
 		letGoOfFiles(mod, symbol)
 	end
 	Mixin.register(SCENE_READY, "before", reloadShared, 0, id)
+	mod:after(STAGE_FLAGS_READY, setBits)
+	mod:before(LEAVE_EFFECTS, letGoOfEffects)
 	mod:before(CHANGE_TO_TITLE, skipTitle)
 	mod:before(SET_SOUNDS, skipTitleSounds)
 	mod:before("fopScnM_ChangeReq", skipFade)

@@ -7,6 +7,7 @@ local Mixin = require("Augment.Mixin")
 local Player = require("Courage.Player")
 local ActorList = require("stagekit_actor_list")
 local Freeze = require("stagekit_freeze")
+local LiveWords = require("stagekit_live_words")
 local Memory = require("stagekit_memory")
 
 local LONGEST_SWAP = 3
@@ -184,6 +185,9 @@ end
 local function settle(id, change, ready, answer)
 	local old = change.job.id
 	if ready then
+		if change.job.wordsSet then
+			LiveWords.write(ActorList.need(id), change.job.angle)
+		end
 		takeAway(old)
 		added[id], stock[id] = added[old], change.original or nil
 		added[old], stock[old], moved[old] = nil, nil, nil

@@ -11,6 +11,7 @@ local NOTHING = 0xFF
 local ITEM_SLOTS = 24
 local USE_CARD = "_ZN10dSv_info_c14card_to_memoryEPci"
 local CLEAR_SAVE = "_ZN10dSv_info_c4initEv"
+local KEEP_STAGE = "_ZN10dSv_info_c7putSaveEi"
 local CLEAR_WEATHER = "_Z19dKy_clear_game_initv"
 local SET_ITEM = "_ZN17dSv_player_item_c7setItemEih"
 local SET_COLLECTED = "_ZN20dSv_player_collect_c10setCollectEih"
@@ -30,6 +31,10 @@ local COLLECTED = {
 
 local offsetIn, game = Memory.offsetIn, Memory.game
 local EVENTS = Memory.EVENTS
+local KEPT_PARTS = {
+	{ offsetIn("dSv_info_c", "mSavedata") - EVENTS, offsetIn("dSv_info_c", "mMemory") },
+	{ offsetIn("dSv_info_c", "mTmp") - EVENTS, offsetIn("dSv_info_c", "mTurnRestart") - offsetIn("dSv_info_c", "mTmp") },
+}
 local PLAYER = offsetIn("dSv_info_c", "mSavedata") + offsetIn("dSv_save_c", "mPlayer") - EVENTS
 
 local function inPlayer(part, struct, field, index)
@@ -66,6 +71,8 @@ local NUMBERS = {
 }
 local PLAY = offsetIn("dComIfG_inf_c", "play")
 local USE_RUMBLE = "_ZN14dComIfG_play_c15setNowVibrationEh"
+local STAGE_INFO = PLAY + offsetIn("dComIfG_play_c", "mStageData") + offsetIn("dStage_stageDt_c", "mStagInfo") - EVENTS
+local SAVE_TABLE = offsetIn("stage_stag_info_class", "field_0x09")
 local REQUESTS = offsetIn("daPy_py_c", "mEndResetFlg0")
 
 local M = {}
@@ -217,13 +224,66 @@ local function loadSave(address, saved)
 	game().mDataNum = saved.slot
 end
 
-function M.prepareSave(saved)
+local STAGE_BITS = offsetIn("dSv_info_c", "mMemory") + offsetIn("dSv_memory_c", "mBit")
+local SET_BIT = {
+	chest = { on = "_ZN12dSv_memBit_c6onTboxEi", off = "_ZN12dSv_memBit_c7offTboxEi" },
+	taken = { on = "_ZN10dSv_info_c6onItemEii", off = "_ZN10dSv_info_c7offItemEii" },
+	switch = { on = "_ZN10dSv_info_c8onSwitchEii", off = "_ZN10dSv_info_c9offSwitchEii" },
+}
+
+function M.setStageBit(bit, room)
+	local symbol = if bit.on then SET_BIT[bit.kind].on else SET_BIT[bit.kind].off
+	if bit.kind == "chest" then
+		Mixin.call(symbol, { "u64", "i32" }, { Memory.save() + STAGE_BITS, bit.number })
+	else
+		Mixin.call(symbol, { "u64", "i32", "i32" }, { Memory.save(), bit.number, room })
+	end
+end
+
+local function eachWord(run)
+	for _, part in ipairs(KEPT_PARTS) do
+		for offset = part[1], part[1] + part[2] - 4, 4 do
+			run(offset)
+		end
+	end
+end
+
+local function keepStageFlags()
+	local stage = Memory.follow(Save.event_bits(), STAGE_INFO)
+	if not stage then
+		error("the game has not loaded a stage yet", 0)
+	end
+	local slot = bit32.extract(Mixin.read(stage, SAVE_TABLE, "u8"), 1, 5)
+	Mixin.call(KEEP_STAGE, { "u64", "i32" }, { Memory.save(), slot })
+end
+
+function M.readMemory()
+	keepStageFlags()
+	local bits, words = Save.event_bits(), {}
+	eachWord(function(offset)
+		words[#words + 1] = string.format("%08x", Mixin.read(bits, offset, "u32"))
+	end)
+	return table.concat(words)
+end
+
+local function writeMemory(words)
+	local bits, at = Save.event_bits(), 1
+	eachWord(function(offset)
+		Mixin.write(bits, offset, "u32", tonumber(words:sub(at, at + 7), 16))
+		at += 8
+	end)
+end
+
+function M.prepareSave(saved, memory)
 	local save = Memory.save()
 	Mixin.call(CLEAR_SAVE, { "u64" }, { save })
 	if saved then
 		loadSave(save, saved)
 	else
 		newSave()
+	end
+	if memory then
+		writeMemory(memory)
 	end
 end
 
