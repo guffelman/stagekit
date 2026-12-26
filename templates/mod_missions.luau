@@ -21,6 +21,7 @@ local missions = Json.decode(Storage.asset("missions.json"))
 local byKey, byNumber, byByte = {}, {}, {}
 local act, tellScripts
 local shown = nil
+local notices = {}
 
 for _, mission in ipairs(missions) do
 	mission.byte = bit32.rshift(mission.mark, 8)
@@ -56,7 +57,7 @@ end
 
 local function announce(mission, step)
 	local current = mission.steps[step]
-	UI.toast({
+	table.insert(notices, {
 		title = short(mission.name, TITLE),
 		detail = if current then short(current.text, DETAIL) else "Finished",
 		tone = if current then "info" else "success",
@@ -151,6 +152,13 @@ local function listed()
 	return lines
 end
 
+local function showNotices()
+	for _, notice in ipairs(notices) do
+		UI.toast(notice)
+	end
+	table.clear(notices)
+end
+
 local function showChanges(show)
 	local lines = listed()
 	local now = Json.encode(lines)
@@ -213,6 +221,7 @@ function M.start(mod, runAction, tell, show)
 	Hooks.onEnemyKilled(mod, onKilled)
 	local frames = 0
 	mod:after("daAlink_c_execute", function()
+		showNotices()
 		frames += 1
 		if frames % LOOKS_EVERY == 0 then
 			look()

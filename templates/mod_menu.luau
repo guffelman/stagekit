@@ -1,5 +1,6 @@
 --!nocheck
 local Events = require("Petrichor.Events")
+local FrameTimer = require("Courage.FrameTimer")
 local Json = require("Petrichor.Json")
 local Storage = require("Petrichor.Storage")
 local UI = require("Courage.UI")
@@ -10,6 +11,7 @@ local M = {}
 local pieces = Json.decode(Storage.asset("menu.json")).pieces
 local values, missions = {}, {}
 local act, tellScripts
+local isAsked = false
 
 local function fits(piece, value)
 	if type(value) ~= type(piece.value) then
@@ -67,7 +69,9 @@ function M.value(key)
 	return values[key]
 end
 
-M.open = UI.show
+function M.open()
+	isAsked = true
+end
 
 function M.showMissions(list)
 	missions = list
@@ -80,6 +84,12 @@ function M.start(id, runAction, tell)
 	show()
 	Events.on(id .. ":change", change)
 	Events.on(id .. ":press", press)
+	FrameTimer.every(1, function()
+		if isAsked then
+			isAsked = false
+			UI.show()
+		end
+	end)
 end
 
 return M
