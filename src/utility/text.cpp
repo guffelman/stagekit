@@ -1,4 +1,4 @@
-#include "utility/text.hpp"
+#include "stagekit/utility/text.hpp"
 
 #include <algorithm>
 #include <cctype>

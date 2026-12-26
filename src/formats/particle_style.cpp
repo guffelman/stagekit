@@ -4,7 +4,7 @@
 #include <cmath>
 #include <iterator>
 
-#include "formats/particle_blocks.hpp"
+#include "stagekit/formats/particle_blocks.hpp"
 
 namespace stagekit {
 namespace {

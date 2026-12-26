@@ -7,8 +7,8 @@
 #include <memory>
 
 #include "stagekit/formats/yaz0.hpp"
+#include "stagekit/utility/text.hpp"
 #include "utility/c_memory.hpp"
-#include "utility/text.hpp"
 
 namespace stagekit {
 namespace {

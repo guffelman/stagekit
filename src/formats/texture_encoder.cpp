@@ -1,10 +1,10 @@
-#include "formats/texture_encoder.hpp"
+#include "stagekit/formats/texture_encoder.hpp"
 
 #include <algorithm>
 #include <bit>
 
 #include "formats/blend.hpp"
-#include "utility/parallel.hpp"
+#include "stagekit/utility/parallel.hpp"
 
 namespace stagekit {
 namespace {

@@ -1,15 +1,13 @@
 #include "stagekit/import/blender.hpp"
 
 #include <array>
-#include <cctype>
 #include <cstdlib>
 #include <nlohmann/json.hpp>
 
 #include "import/blender_worker.hpp"
-#include "stagekit/stage/surface_kinds.hpp"
 #include "stagekit/utility/files.hpp"
+#include "stagekit/utility/text.hpp"
 #include "utility/embedded.hpp"
-#include "utility/text.hpp"
 
 namespace stagekit {
 namespace {
@@ -36,20 +34,6 @@ void runOnModels(std::string_view script, std::span<const PlacedModel> models,
     runScript(script, exported, target);
 }
 
-nlohmann::json surfaceTitles() {
-    nlohmann::json surfaces = nlohmann::json::object();
-    for (const auto& [name, kind] : SurfaceKinds::known().kinds) {
-        surfaces[name] = kind.title;
-    }
-    nlohmann::json steps = nlohmann::json::object();
-    for (const auto& [name, material] : SurfaceKinds::known().steps) {
-        std::string title = name;
-        title.front() = static_cast<char>(std::toupper(title.front()));
-        steps[name] = title;
-    }
-    return {{"surfaces", surfaces}, {"steps", steps}};
-}
-
 }  // namespace
 
 std::string blenderProgram() {
@@ -64,9 +48,10 @@ std::string blenderProgram() {
     return "blender";
 }
 
-std::vector<std::string> liveBlender(const std::filesystem::path& blend) {
+std::vector<std::string> liveBlender(const std::filesystem::path& blend,
+                                     std::string_view surfaces) {
     std::string panel(embedded::kLivePanel);
-    replaceAll(panel, "@kinds@", nlohmann::json(surfaceTitles().dump()).dump());
+    replaceAll(panel, "@kinds@", jsonText(surfaces));
     return {blenderProgram(), "--disable-autoexec", std::filesystem::absolute(blend).string(),
             "--python-expr", std::string(embedded::kLiveLink) + panel};
 }

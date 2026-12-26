@@ -10,11 +10,13 @@
 #include "stagekit/formats/save_card.hpp"
 #include "stagekit/framework/log_line.hpp"
 #include "stagekit/framework/mod.hpp"
-#include "stagekit/game/game_options.hpp"
-#include "stagekit/link/game_link.hpp"
+#include "stagekit/framework/options.hpp"
+#include "stagekit/framework/start_place.hpp"
 #include "stagekit/utility/process.hpp"
 
 namespace stagekit {
+
+class GameLink;
 
 struct ShaderCode {
     std::string metal;
@@ -89,7 +91,5 @@ public:
 };
 
 using Frameworks = std::vector<std::unique_ptr<const IFramework>>;
-
-[[nodiscard]] Frameworks builtInFrameworks();
 
 }  // namespace stagekit

@@ -1,8 +1,8 @@
 #include "stagekit/link/flow_seen.hpp"
 
 #include "stagekit/utility/files.hpp"
+#include "stagekit/utility/text.hpp"
 #include "utility/embedded.hpp"
-#include "utility/text.hpp"
 
 namespace stagekit {
 

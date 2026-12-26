@@ -1,4 +1,4 @@
-#include "utility/xxhash64.hpp"
+#include "stagekit/utility/xxhash64.hpp"
 
 #include <array>
 #include <bit>

@@ -6,7 +6,7 @@
 #include <string_view>
 
 #include "stagekit/utility/error.hpp"
-#include "utility/text.hpp"
+#include "stagekit/utility/text.hpp"
 
 namespace stagekit::importer {
 namespace {

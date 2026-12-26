@@ -9,9 +9,8 @@
 
 #include "link/link_mod.hpp"
 #include "link/messages.hpp"
-#include "stagekit/stage/daylight.hpp"
+#include "stagekit/framework/option_json.hpp"
 #include "stagekit/utility/error.hpp"
-#include "stagekit/utility/option_json.hpp"
 #include "utility/local_socket.hpp"
 
 namespace stagekit {
@@ -46,10 +45,11 @@ GameLink::~GameLink() = default;
 
 std::uint16_t GameLink::port() const { return socket_->port(); }
 
-void GameLink::install(const std::filesystem::path& mods, const std::optional<StartPlace>& start) {
+void GameLink::install(const std::filesystem::path& mods, LinkSetup setup,
+                       const std::optional<StartPlace>& start) {
     disconnect();
     key_ = randomKey();
-    *mod_ = link::LinkMod(mods);
+    *mod_ = link::LinkMod(mods, std::move(setup));
     mod_->write(port(), key_, start);
 }
 
@@ -184,7 +184,7 @@ void GameLink::readText(const Message& message) {
     const std::string& menu = texts_["settings"].whole;
     const std::string& values = texts_["settingValues"].whole;
     if (!menu.empty() && !values.empty()) {
-        game_.options = readOptions(menu, values);
+        game_.options = mod_->setup().readOptions(menu, values);
         ++optionsHeard_;
         showSaveOptions();
     }

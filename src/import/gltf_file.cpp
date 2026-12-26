@@ -1,4 +1,4 @@
-#include "import/gltf_file.hpp"
+#include "stagekit/import/gltf_file.hpp"
 
 #include <algorithm>
 #include <bit>
@@ -6,9 +6,9 @@
 #include <cmath>
 
 #include "formats/gltf.hpp"
-#include "import/image_file.hpp"
+#include "stagekit/import/image_file.hpp"
+#include "stagekit/utility/base64.hpp"
 #include "stagekit/utility/files.hpp"
-#include "utility/base64.hpp"
 
 namespace stagekit::importer {
 namespace {

@@ -14,7 +14,7 @@ window, use that instead.
 - Walks through every spawn and exit in the real game to check that a stage works
 - Runs Luau tests in the game and compares screenshots
 - Can talk to the game while it's running
-- Comes with movement, combat, creatures, hair, weather, lighting, moving props and triggers in `features/`
+- Comes with movement, combat, creatures, hair, weather, lighting, moving props and triggers in `games/courage_reborn/features/`
 
 ## Building
 
@@ -146,7 +146,7 @@ is set with names and custom properties:
 | In Blender | |
 | --- | --- |
 | Empty named `spawn:0` | where Link arrives, numbered from 0 |
-| Empty named `actor:carry00` | a game actor, in this case a pot. Names are in [`templates/actors.txt`](templates/actors.txt) |
+| Empty named `actor:carry00` | a game actor, in this case a pot. Names are in [`games/courage_reborn/templates/actors.txt`](games/courage_reborn/templates/actors.txt) |
 | `params` on an actor | its parameter value, such as `"0xFFFFFFFF"` |
 | Point or spot light | a lamp |
 | `draw` or `solid` set to `False` | only solid, or only drawn |
@@ -195,8 +195,17 @@ exit = "outside"
 
 ## C++
 
-You can also write stages in code. See [docs/cpp.md](docs/cpp.md).
+You can also write stages in code. See [the C++ guide](games/courage_reborn/docs/cpp.md).
 
 ```cmake
-target_link_libraries(my_stages PRIVATE stagekit::stagekit)
+target_link_libraries(my_stages PRIVATE stagekit::courage)
 ```
+
+## Layout
+
+| Folder | |
+| --- | --- |
+| `include`, `src` | file formats, importing, preview and the live link. Works for any GameCube port and knows no game |
+| `templates`, `tools` | Blender scripts and small helpers that go with it |
+| `games/courage_reborn` | everything about Courage Rebirthed: stages, mods, features, scripts, data and the `stagekit` command |
+| `games/src/built_in.cpp` | the list of games. A new port gets its own folder and one line here |

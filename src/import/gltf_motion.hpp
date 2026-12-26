@@ -5,8 +5,8 @@
 #include <string>
 #include <vector>
 
-#include "import/gltf_file.hpp"
 #include "import/quaternion.hpp"
+#include "stagekit/import/gltf_file.hpp"
 
 namespace stagekit::importer {
 

@@ -1,4 +1,4 @@
-function(embed_files target namespace)
+function(embed_files target namespace header)
     set(_longest_literal 16000)
     set(_header "")
     set(_source "")
@@ -17,10 +17,11 @@ function(embed_files target namespace)
             CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/${_path}")
     endwhile()
     set(_folder "${CMAKE_CURRENT_BINARY_DIR}/embedded")
-    file(CONFIGURE OUTPUT "${_folder}/utility/embedded.hpp" @ONLY CONTENT
+    cmake_path(REPLACE_EXTENSION header LAST_ONLY cpp OUTPUT_VARIABLE _code)
+    file(CONFIGURE OUTPUT "${_folder}/${header}" @ONLY CONTENT
         "#pragma once\n\n#include <string_view>\n\nnamespace @namespace@ {\n\n@_header@\n}  // namespace @namespace@\n")
-    file(CONFIGURE OUTPUT "${_folder}/embedded.cpp" @ONLY CONTENT
-        "#include \"utility/embedded.hpp\"\n\nnamespace @namespace@ {\n\n@_source@\n}  // namespace @namespace@\n")
-    target_sources(${target} PRIVATE "${_folder}/embedded.cpp")
+    file(CONFIGURE OUTPUT "${_folder}/${_code}" @ONLY CONTENT
+        "#include \"@header@\"\n\nnamespace @namespace@ {\n\n@_source@\n}  // namespace @namespace@\n")
+    target_sources(${target} PRIVATE "${_folder}/${_code}")
     target_include_directories(${target} PRIVATE "${_folder}")
 endfunction()

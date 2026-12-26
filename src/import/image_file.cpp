@@ -1,4 +1,4 @@
-#include "import/image_file.hpp"
+#include "stagekit/import/image_file.hpp"
 
 #include <algorithm>
 #include <limits>

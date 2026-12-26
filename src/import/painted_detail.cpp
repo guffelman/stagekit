@@ -1,9 +1,9 @@
-#include "import/painted_detail.hpp"
+#include "stagekit/import/painted_detail.hpp"
 
 #include <algorithm>
 #include <cmath>
 
-#include "utility/numbers.hpp"
+#include "stagekit/utility/numbers.hpp"
 
 namespace stagekit::importer {
 namespace {

@@ -1,4 +1,4 @@
-#include "formats/zip.hpp"
+#include "stagekit/formats/zip.hpp"
 
 #include <cstdint>
 

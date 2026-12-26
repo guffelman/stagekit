@@ -8,9 +8,9 @@
 #include <string_view>
 #include <vector>
 
+#include "stagekit/framework/mod_info.hpp"
 #include "stagekit/framework/screen_look.hpp"
 #include "stagekit/framework/script_info.hpp"
-#include "stagekit/stage/mod.hpp"
 #include "stagekit/utility/bytes.hpp"
 #include "stagekit/utility/math.hpp"
 

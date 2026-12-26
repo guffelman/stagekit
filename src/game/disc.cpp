@@ -3,7 +3,7 @@
 #include <algorithm>
 
 #include "game/disc_source.hpp"
-#include "utility/text.hpp"
+#include "stagekit/utility/text.hpp"
 
 namespace stagekit {
 

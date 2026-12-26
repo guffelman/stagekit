@@ -4,7 +4,7 @@
 #include <vector>
 
 #include "stagekit/formats/image.hpp"
-#include "stagekit/stage/stage.hpp"
+#include "stagekit/formats/model.hpp"
 
 namespace stagekit::preview {
 
@@ -17,7 +17,6 @@ struct Camera {
 
     [[nodiscard]] static Camera framing(const Bounds& bounds);
     [[nodiscard]] static Camera above(const Bounds& bounds);
-    [[nodiscard]] static Camera behind(const Spawn& spawn);
 };
 
 class Renderer {
@@ -61,6 +60,5 @@ private:
 
 [[nodiscard]] Image render(const Model& model, int width, int height);
 [[nodiscard]] Image renderCutout(const Model& model, int width, int height);
-[[nodiscard]] Image render(const Room& room, int width, int height, const Camera& camera);
 
 }  // namespace stagekit::preview

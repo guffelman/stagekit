@@ -1,4 +1,4 @@
-#include "formats/tev_stage.hpp"
+#include "stagekit/formats/tev_stage.hpp"
 
 #include "stagekit/formats/material_fields.hpp"
 

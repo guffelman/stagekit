@@ -6,9 +6,9 @@
 #include <ranges>
 #include <vector>
 
-#include "formats/plain_material.hpp"
-#include "formats/tev_stage.hpp"
 #include "stagekit/formats/material_fields.hpp"
+#include "stagekit/formats/plain_material.hpp"
+#include "stagekit/formats/tev_stage.hpp"
 
 namespace stagekit {
 namespace {
