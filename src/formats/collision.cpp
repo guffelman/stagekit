@@ -145,4 +145,9 @@ std::optional<GroundHit> Collision::ground(const Vec3& from) const {
     return best;
 }
 
+Collision readCollision(const Archive& room) {
+    const Bytes* ground = room.find("room.kcl");
+    return ground == nullptr ? Collision{} : Collision::readKcl(*ground, room.get("room.plc"));
+}
+
 }  // namespace stagekit

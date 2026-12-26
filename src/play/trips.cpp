@@ -39,9 +39,7 @@ struct ExitBox {
 class RoomScan {
 public:
     RoomScan(unsigned id, const Archive& archive, ByteView layoutData, ByteView sounds)
-        : id_(id),
-          collision_(Collision::readKcl(archive.get("room.kcl"), archive.get("room.plc"))),
-          sounds_(sounds) {
+        : id_(id), collision_(readCollision(archive)), sounds_(sounds) {
         for (const Triangle& triangle : collision_.triangles) {
             const auto& [a, b, c] = triangle.corners;
             solid_.add(RayTriangle::from(a, b, c));

@@ -4,6 +4,7 @@
 #include <optional>
 #include <vector>
 
+#include "stagekit/formats/archive.hpp"
 #include "stagekit/formats/surface.hpp"
 #include "stagekit/utility/bytes.hpp"
 #include "stagekit/utility/math.hpp"
@@ -42,5 +43,7 @@ struct Collision {
     void append(const Collision& other, const Matrix& matrix);
     [[nodiscard]] std::optional<GroundHit> ground(const Vec3& from) const;
 };
+
+[[nodiscard]] Collision readCollision(const Archive& room);
 
 }  // namespace stagekit
