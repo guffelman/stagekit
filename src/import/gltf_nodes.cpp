@@ -7,11 +7,16 @@
 #include <numbers>
 #include <set>
 
+#include "utility/numbers.hpp"
+#include "utility/text.hpp"
+
 namespace stagekit::importer {
 namespace {
 
 constexpr std::size_t kMaxDepth = 256;
+constexpr std::string_view kFarSuffix = "_lod";
 constexpr float kGimbalLock = 0.9999F;
+constexpr float kHalfBright = 600;
 
 float degrees(float radians) { return radians * 180 / std::numbers::pi_v<float>; }
 
@@ -59,14 +64,6 @@ std::uint32_t readParams(const Json& extras, const std::string& name) {
     return static_cast<std::uint32_t>(static_cast<std::int64_t>(value));
 }
 
-bool isEnabled(const Json& extras, const char* key) {
-    const auto found = extras.find(key);
-    if (found == extras.end()) {
-        return true;
-    }
-    return found->is_boolean() ? found->get<bool>() : found->get<double>() != 0;
-}
-
 class NodeReader {
 public:
     NodeReader(const GltfFile& file, Lighting lighting) : file_(file), meshes_(file, lighting) {}
@@ -101,6 +98,10 @@ private:
         } else if (name.find(':') != std::string::npos) {
             addMarker(stripCopySuffix(name), extras, matrix);
         }
+        const Json extensions = node.value("extensions", Json::object());
+        if (const auto light = extensions.find("KHR_lights_punctual"); light != extensions.end()) {
+            addLamp(light->at("light").get<std::size_t>(), extras, matrix);
+        }
         for (const Json& child : list(node, "children")) {
             visit(child.get<std::size_t>(), matrix);
         }
@@ -109,6 +110,9 @@ private:
 
     void addObject(std::size_t mesh, const std::string& name, const Json& extras,
                    const Matrix& matrix) {
+        if (farLevelOf(name) > 0) {
+            return;
+        }
         SceneObject object;
         object.name = name;
         object.matrix = matrix;
@@ -146,6 +150,28 @@ private:
         }
     }
 
+    void addLamp(std::size_t index, const Json& extras, const Matrix& matrix) {
+        const Json& light =
+            file_.root().at("extensions").at("KHR_lights_punctual").at("lights").at(index);
+        const auto kind = light.at("type").get<std::string>();
+        if (kind == "directional") {
+            return;
+        }
+        Lamp lamp;
+        lamp.flame = extras.value("flame", 0.0F);
+        lamp.position = matrix.column(3);
+        lamp.direction = normalized(matrix.direction({0, 0, -1}));
+        std::ranges::transform(light.value("color", std::array<float, 3>{1, 1, 1}),
+                               lamp.color.begin(), toSrgb);
+        lamp.reach = std::sqrt(light.value("intensity", 1.0F) / kHalfBright) * kUnitsPerMeter;
+        if (kind == "spot") {
+            const float half = light.value("spot", Json::object())
+                                   .value("outerConeAngle", std::numbers::pi_v<float> / 4);
+            lamp.cone = std::min(degrees(half), kWidestCone);
+        }
+        out_.lamps.push_back(lamp);
+    }
+
     const GltfFile& file_;
     GltfMeshes meshes_;
     std::set<std::size_t> visiting_;
@@ -176,6 +202,16 @@ std::string stripCopySuffix(std::string name) {
         name.resize(name.size() - 4);
     }
     return name;
+}
+
+std::uint8_t farLevelOf(const std::string& object) {
+    const std::string name = lower(stripCopySuffix(object));
+    const std::size_t at = name.rfind(kFarSuffix);
+    if (at == std::string::npos || at + kFarSuffix.size() + 1 != name.size()) {
+        return 0;
+    }
+    const char level = name.back();
+    return level >= '0' && level <= '9' ? static_cast<std::uint8_t>(level - '0') : 0;
 }
 
 Scene readNodes(const GltfFile& file, Lighting lighting) {

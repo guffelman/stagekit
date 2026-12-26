@@ -1,11 +1,15 @@
 #include "stagekit/import/blender.hpp"
 
 #include <array>
+#include <cctype>
 #include <cstdlib>
+#include <nlohmann/json.hpp>
 
 #include "import/blender_worker.hpp"
+#include "stagekit/stage/surface_kinds.hpp"
 #include "stagekit/utility/files.hpp"
 #include "utility/embedded.hpp"
+#include "utility/text.hpp"
 
 namespace stagekit {
 namespace {
@@ -18,6 +22,32 @@ void runScript(std::string_view script, const std::filesystem::path& source,
                const std::filesystem::path& target) {
     static BlenderWorker worker;
     worker.run(script, newestVersion(source), target);
+}
+
+std::string baked(std::string_view script) {
+    return std::string(embedded::kBakeColors) + std::string(script);
+}
+
+void runOnModels(std::string_view script, std::span<const PlacedModel> models,
+                 const std::filesystem::path& target) {
+    const TemporaryFolder temporary;
+    const std::filesystem::path exported = temporary.path() / "models.glb";
+    writeModels(exported, models);
+    runScript(script, exported, target);
+}
+
+nlohmann::json surfaceTitles() {
+    nlohmann::json surfaces = nlohmann::json::object();
+    for (const auto& [name, kind] : SurfaceKinds::known().kinds) {
+        surfaces[name] = kind.title;
+    }
+    nlohmann::json steps = nlohmann::json::object();
+    for (const auto& [name, material] : SurfaceKinds::known().steps) {
+        std::string title = name;
+        title.front() = static_cast<char>(std::toupper(title.front()));
+        steps[name] = title;
+    }
+    return {{"surfaces", surfaces}, {"steps", steps}};
 }
 
 }  // namespace
@@ -35,8 +65,10 @@ std::string blenderProgram() {
 }
 
 std::vector<std::string> liveBlender(const std::filesystem::path& blend) {
+    std::string panel(embedded::kLivePanel);
+    replaceAll(panel, "@kinds@", nlohmann::json(surfaceTitles().dump()).dump());
     return {blenderProgram(), "--disable-autoexec", std::filesystem::absolute(blend).string(),
-            "--python-expr", std::string(embedded::kLiveLink)};
+            "--python-expr", std::string(embedded::kLiveLink) + panel};
 }
 
 std::filesystem::path newestVersion(const std::filesystem::path& file) {
@@ -54,11 +86,15 @@ std::filesystem::path newestVersion(const std::filesystem::path& file) {
 }
 
 void exportBlend(const std::filesystem::path& blend, const std::filesystem::path& target) {
-    runScript(embedded::kExportScene, blend, target);
+    runScript(baked(embedded::kExportScene), blend, target);
 }
 
 void exportCharacter(const std::filesystem::path& blend, const std::filesystem::path& target) {
-    runScript(embedded::kExportCharacter, blend, target);
+    runScript(baked(embedded::kExportCharacter), blend, target);
+}
+
+void exportCreature(const std::filesystem::path& blend, const std::filesystem::path& target) {
+    runScript(baked(embedded::kExportCreature), blend, target);
 }
 
 void exportMotion(const std::filesystem::path& blend, const std::filesystem::path& target) {
@@ -67,6 +103,19 @@ void exportMotion(const std::filesystem::path& blend, const std::filesystem::pat
 
 void importMotion(const std::filesystem::path& source, const std::filesystem::path& target) {
     runScript(embedded::kImportMotion, source, target);
+}
+
+void convertToBlend(const std::filesystem::path& source, const std::filesystem::path& target) {
+    runScript(embedded::kConvertBlend, source, target);
+}
+
+void convertToBlend(std::span<const PlacedModel> models, const std::filesystem::path& target) {
+    runOnModels(embedded::kConvertBlend, models, target);
+}
+
+void showAround(const std::filesystem::path& blend, std::span<const PlacedModel> models) {
+    const std::string name = "." + blend.stem().string() + ".around.blend";
+    runOnModels(embedded::kMakeAround, models, blend.parent_path() / name);
 }
 
 void makeBlend(const std::filesystem::path& target, const Character& character,

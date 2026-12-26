@@ -14,8 +14,12 @@ namespace stagekit {
 [[nodiscard]] std::filesystem::path newestVersion(const std::filesystem::path& file);
 void exportBlend(const std::filesystem::path& blend, const std::filesystem::path& target);
 void exportCharacter(const std::filesystem::path& blend, const std::filesystem::path& target);
+void exportCreature(const std::filesystem::path& blend, const std::filesystem::path& target);
 void exportMotion(const std::filesystem::path& blend, const std::filesystem::path& target);
 void importMotion(const std::filesystem::path& source, const std::filesystem::path& target);
+void convertToBlend(const std::filesystem::path& source, const std::filesystem::path& target);
+void convertToBlend(std::span<const PlacedModel> models, const std::filesystem::path& target);
+void showAround(const std::filesystem::path& blend, std::span<const PlacedModel> models);
 void makeBlend(const std::filesystem::path& target, const Character& character,
                std::span<const Clip> clips);
 

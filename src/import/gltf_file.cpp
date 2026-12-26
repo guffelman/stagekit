@@ -8,16 +8,17 @@
 #include "formats/gltf.hpp"
 #include "import/image_file.hpp"
 #include "stagekit/utility/files.hpp"
+#include "utility/base64.hpp"
 
 namespace stagekit::importer {
 namespace {
 
 constexpr std::size_t kMatrixComponents = 16;
 
-constexpr std::array<std::string_view, 7> kKnownExtensions{
-    "KHR_materials_unlit",    "KHR_texture_transform", "KHR_mesh_quantization",
-    "KHR_materials_specular", "KHR_materials_ior",     "KHR_materials_emissive_strength",
-    "KHR_materials_clearcoat"};
+constexpr std::array<std::string_view, 8> kKnownExtensions{
+    "KHR_materials_unlit",     "KHR_texture_transform", "KHR_mesh_quantization",
+    "KHR_materials_specular",  "KHR_materials_ior",     "KHR_materials_emissive_strength",
+    "KHR_materials_clearcoat", "KHR_lights_punctual"};
 
 template <typename T>
 T readLittle(ByteView data, std::size_t offset) {
@@ -33,30 +34,6 @@ T readLittle(ByteView data, std::size_t offset) {
     } else {
         return static_cast<T>(raw);
     }
-}
-
-Bytes decodeBase64(std::string_view text) {
-    constexpr std::string_view kLetters =
-        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    Bytes out;
-    std::uint32_t bits = 0;
-    unsigned count = 0;
-    for (const char letter : text) {
-        if (letter == '=') {
-            break;
-        }
-        const std::size_t value = kLetters.find(letter);
-        if (value == std::string_view::npos) {
-            fail("the glTF file has damaged embedded data");
-        }
-        bits = bits << 6U | static_cast<std::uint32_t>(value);
-        count += 6;
-        if (count >= 8) {
-            count -= 8;
-            out.push_back(static_cast<std::uint8_t>(bits >> count));
-        }
-    }
-    return out;
 }
 
 std::string decodePercent(std::string_view text) {
@@ -116,6 +93,14 @@ float readComponent(ByteView data, std::size_t offset, unsigned type, bool norma
 }
 
 }  // namespace
+
+bool isEnabled(const Json& extras, const char* key) {
+    const auto found = extras.find(key);
+    if (found == extras.end()) {
+        return true;
+    }
+    return found->is_boolean() ? found->get<bool>() : found->get<double>() != 0;
+}
 
 std::filesystem::path partPath(std::string_view uri) {
     const std::string name = decodePercent(uri);
@@ -218,14 +203,26 @@ ByteView GltfFile::bufferView(std::size_t index) const {
 GltfFile::AccessorView GltfFile::readAccessor(std::size_t accessor) const {
     const Json& entry = item("accessors", accessor);
     if (entry.contains("sparse") || !entry.contains("bufferView")) {
-        fail("{} uses sparse data, export it without shape keys", path_.string());
+        fail("{} uses sparse data where a full list is needed", path_.string());
     }
-    const auto view = entry["bufferView"].get<std::size_t>();
-    AccessorView out;
-    out.componentType = entry.at("componentType").get<unsigned>();
-    out.components = componentCount(entry.at("type").get<std::string>());
-    out.count = entry.at("count").get<std::size_t>();
+    return readFull(entry);
+}
+
+GltfFile::AccessorView GltfFile::readFull(const Json& entry) const {
+    AccessorView out = readView(entry, entry.at("count").get<std::size_t>(),
+                                entry.at("componentType").get<unsigned>(),
+                                componentCount(entry.at("type").get<std::string>()));
     out.normalized = entry.value("normalized", false);
+    return out;
+}
+
+GltfFile::AccessorView GltfFile::readView(const Json& entry, std::size_t count, unsigned type,
+                                          std::size_t components) const {
+    const auto view = entry.at("bufferView").get<std::size_t>();
+    AccessorView out;
+    out.componentType = type;
+    out.components = components;
+    out.count = count;
     const std::size_t size = componentSize(out.componentType) * out.components;
     out.stride = item("bufferViews", view).value("byteStride", size);
     const ByteView data = bufferView(view);
@@ -242,6 +239,16 @@ GltfFile::AccessorView GltfFile::readAccessor(std::size_t accessor) const {
     }
     out.data = data.subspan(offset);
     return out;
+}
+
+std::size_t GltfFile::readIndex(const AccessorView& in, std::size_t index) const {
+    const std::size_t at = index * in.stride;
+    switch (in.componentType) {
+        case gltf::kUnsignedByte: return readLittle<std::uint8_t>(in.data, at);
+        case gltf::kUnsignedShort: return readLittle<std::uint16_t>(in.data, at);
+        case gltf::kUnsignedInt: return readLittle<std::uint32_t>(in.data, at);
+        default: fail("{} has an index list of the wrong type", path_.string());
+    }
 }
 
 float GltfFile::component(const AccessorView& in, std::size_t index, std::size_t part) const {
@@ -269,31 +276,51 @@ std::vector<Matrix> GltfFile::matrices(std::size_t accessor) const {
     return out;
 }
 
+void GltfFile::replaceSome(std::vector<Vec4>& out, const Json& accessor) const {
+    const Json& sparse = accessor.at("sparse");
+    const auto count = sparse.at("count").get<std::size_t>();
+    const Json& places = sparse.at("indices");
+    const AccessorView at = readView(places, count, places.at("componentType").get<unsigned>(), 1);
+    AccessorView in =
+        readView(sparse.at("values"), count, accessor.at("componentType").get<unsigned>(),
+                 componentCount(accessor.at("type").get<std::string>()));
+    in.normalized = accessor.value("normalized", false);
+    for (std::size_t index = 0; index < count; ++index) {
+        const std::size_t place = readIndex(at, index);
+        if (place >= out.size()) {
+            fail("{} is cut short", path_.string());
+        }
+        for (std::size_t part = 0; part < in.components; ++part) {
+            out[place][part] = component(in, index, part);
+        }
+    }
+}
+
 std::vector<Vec4> GltfFile::vectors(std::size_t accessor) const {
-    const AccessorView in = readAccessor(accessor);
-    if (in.components > 4) {
+    const Json& entry = item("accessors", accessor);
+    if (componentCount(entry.at("type").get<std::string>()) > 4) {
         fail("{} has a list of vectors of the wrong type", path_.string());
     }
-    std::vector<Vec4> out(in.count, Vec4{0, 0, 0, 1});
-    for (std::size_t index = 0; index < in.count; ++index) {
-        for (std::size_t part = 0; part < in.components; ++part) {
-            out[index][part] = component(in, index, part);
+    std::vector<Vec4> out(entry.at("count").get<std::size_t>(), Vec4{0, 0, 0, 1});
+    if (entry.contains("bufferView")) {
+        const AccessorView in = readFull(entry);
+        for (std::size_t index = 0; index < in.count; ++index) {
+            for (std::size_t part = 0; part < in.components; ++part) {
+                out[index][part] = component(in, index, part);
+            }
         }
+    }
+    if (entry.contains("sparse")) {
+        replaceSome(out, entry);
     }
     return out;
 }
 
 std::vector<std::size_t> GltfFile::indices(std::size_t accessor) const {
     const AccessorView in = readAccessor(accessor);
-    std::vector<std::size_t> out;
+    std::vector<std::size_t> out(in.count);
     for (std::size_t index = 0; index < in.count; ++index) {
-        const std::size_t at = index * in.stride;
-        switch (in.componentType) {
-            case gltf::kUnsignedByte: out.push_back(readLittle<std::uint8_t>(in.data, at)); break;
-            case gltf::kUnsignedShort: out.push_back(readLittle<std::uint16_t>(in.data, at)); break;
-            case gltf::kUnsignedInt: out.push_back(readLittle<std::uint32_t>(in.data, at)); break;
-            default: fail("{} has an index list of the wrong type", path_.string());
-        }
+        out[index] = readIndex(in, index);
     }
     return out;
 }

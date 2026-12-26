@@ -26,6 +26,7 @@ embed_files(stagekit stagekit::embedded
     kActorSettings   data/actor_settings.json
     kActors          templates/actors.txt
     kAppleLanguages  cmake/modules/apple_languages.cmake
+    kBakeColors      templates/blender/bake_colors.py
     kBlenderWorker   templates/blender/worker.py
     kCommand         templates/command.luau
     kConsole         templates/console.luau
@@ -34,6 +35,7 @@ embed_files(stagekit stagekit::embedded
     kEffectPaint     templates/blender/stagekit_effects/paint.py
     kEffectSolids    templates/blender/stagekit_effects/solids.py
     kExportCharacter templates/blender/export_character.py
+    kExportCreature  templates/blender/export_creature.py
     kExportMotion    templates/blender/export_motion.py
     kExportScene     templates/blender/export_scene.py
     kFreeze          templates/freeze.luau
@@ -41,6 +43,9 @@ embed_files(stagekit stagekit::embedded
     kLinkPopup       templates/link_popup.js
     kLinkScript      templates/link.luau
     kLiveLink        templates/blender/live_link.py
+    kLivePanel       templates/blender/live_panel.py
+    kMakeAround      templates/blender/make_around.py
+    kConvertBlend    templates/blender/convert_blend.py
     kLooks           templates/looks.luau
     kMakeBlend       templates/blender/make_blend.py
     kManifestPatch   patches/augment_manifest.patch
@@ -67,6 +72,7 @@ embed_files(stagekit stagekit::embedded
     kStarterRoom     templates/starter_room.gltf
     kTravel          templates/travel.luau
     kVertexShader    templates/courage_reborn/vertex.metal
+    kSurfaceKinds    data/surface_kinds.toml
     kTalk            data/talk.json
     kWatch           templates/watch.luau
 )

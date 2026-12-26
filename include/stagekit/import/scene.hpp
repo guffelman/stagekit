@@ -10,11 +10,16 @@
 
 namespace stagekit {
 
+struct SurfaceName {
+    std::string name = "default";
+    std::string steps;
+};
+
 struct SceneObject {
     std::string name;
     Matrix matrix;
     Model model;
-    std::vector<std::string> surfaces;
+    std::vector<SurfaceName> surfaces;
     unsigned slot = 0;
     bool drawn = true;
     bool solid = true;
@@ -24,6 +29,7 @@ struct Scene {
     std::vector<SceneObject> objects;
     std::vector<Spawn> spawns;
     std::vector<Actor> actors;
+    std::vector<Lamp> lamps;
 
     [[nodiscard]] static Scene read(const std::filesystem::path& path,
                                     Lighting lighting = Lighting::Plain);

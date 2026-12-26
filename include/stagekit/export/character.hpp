@@ -26,6 +26,12 @@ struct Character {
     std::vector<Attachment> attachments;
 };
 
+struct PlacedModel {
+    Model model;
+    Matrix place;
+};
+
+void writeModels(const std::filesystem::path& file, std::span<const PlacedModel> models);
 void writeCharacter(const std::filesystem::path& file, const Character& character,
                     std::span<const Clip> clips);
 

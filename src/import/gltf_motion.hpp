@@ -39,6 +39,9 @@ struct MotionNode {
     [[nodiscard]] NodePose at(float time) const;
 };
 
+[[nodiscard]] std::vector<MotionNode> readMotionNodes(const GltfFile& file);
+[[nodiscard]] std::vector<std::size_t> parentsFirst(const std::vector<MotionNode>& nodes);
+
 struct Motion {
     std::vector<MotionNode> nodes;
     std::vector<std::size_t> order;

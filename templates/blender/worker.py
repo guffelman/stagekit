@@ -8,6 +8,8 @@ IDLE_SECONDS = 300
 def convert(source, target, script):
     if source.endswith('.blend'):
         bpy.ops.wm.open_mainfile(filepath=source, load_ui=False, use_scripts=False)
+        for thing in [thing for thing in bpy.data.objects if 'stageforge_around' in thing]:
+            bpy.data.objects.remove(thing)
     else:
         bpy.ops.wm.read_factory_settings()
     sys.argv = ['blender', '--', source, target]

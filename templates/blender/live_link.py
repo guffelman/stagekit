@@ -19,6 +19,7 @@ def write():
         return QUIET
     state['changed'], state['writing'] = 0.0, True
     start = time.monotonic()
+    state['problems'] = find_problems()
     try:
         bpy.ops.wm.save_as_mainfile(filepath=draft, copy=True, check_existing=False)
         os.replace(draft, copy)

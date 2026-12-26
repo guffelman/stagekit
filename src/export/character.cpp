@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <format>
 #include <numbers>
 
 #include "export/glb_file.hpp"
@@ -74,7 +75,21 @@ public:
                 file_.root()["nodes"][index]["children"] = children[index];
             }
         }
-        addSkin();
+        if (!skeleton_.joints.empty()) {
+            addSkin();
+        }
+    }
+
+    void addModel(const PlacedModel& placed, const std::string& name) {
+        const Skeleton& own = placed.model.skeleton;
+        std::vector<Matrix> matrices = own.skinMatrices(own.rest());
+        if (matrices.empty()) {
+            matrices.emplace_back();
+        }
+        for (Matrix& matrix : matrices) {
+            matrix = placed.place * matrix;
+        }
+        addPart(placed.model, name, matrices);
     }
 
     void addAttachment(const Attachment& attachment, const std::string& name) {
@@ -104,7 +119,11 @@ public:
             return;
         }
         const std::size_t mesh = file_.add("meshes", {{"name", name}, {"primitives", primitives}});
-        roots_.push_back(file_.add("nodes", {{"name", name}, {"mesh", mesh}, {"skin", 0}}));
+        Json node{{"name", name}, {"mesh", mesh}};
+        if (!skeleton_.joints.empty()) {
+            node["skin"] = 0;
+        }
+        roots_.push_back(file_.add("nodes", std::move(node)));
     }
 
     void addClip(const Clip& clip) {
@@ -197,9 +216,11 @@ private:
             addWeights(std::move(influences), joints, weights);
         }
         Json attributes{{"POSITION", file_.addFloats(positions, 3, Target::Vertices)},
-                        {"TEXCOORD_0", file_.addFloats(uvs, 2, Target::Vertices)},
-                        {"JOINTS_0", file_.addJoints(joints)},
-                        {"WEIGHTS_0", file_.addFloats(weights, 4, Target::Vertices)}};
+                        {"TEXCOORD_0", file_.addFloats(uvs, 2, Target::Vertices)}};
+        if (!skeleton_.joints.empty()) {
+            attributes["JOINTS_0"] = file_.addJoints(joints);
+            attributes["WEIGHTS_0"] = file_.addFloats(weights, 4, Target::Vertices);
+        }
         if (mesh.hasNormals) {
             attributes["NORMAL"] = file_.addFloats(normals, 3, Target::Vertices);
         }
@@ -251,6 +272,15 @@ private:
 };
 
 }  // namespace
+
+void writeModels(const std::filesystem::path& file, std::span<const PlacedModel> models) {
+    const Skeleton none;
+    CharacterWriter writer(none);
+    for (std::size_t index = 0; index < models.size(); ++index) {
+        writer.addModel(models[index], std::format("model {}", index + 1));
+    }
+    writer.save(file);
+}
 
 void writeCharacter(const std::filesystem::path& file, const Character& character,
                     std::span<const Clip> clips) {

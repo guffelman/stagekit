@@ -1,0 +1,51 @@
+[surfaces.default]
+
+[surfaces.climb]
+wall = 1
+
+[surfaces.no_hang]
+wall = 2
+
+[surfaces.ladder]
+wall = 4
+
+[surfaces.hookshot]
+hookshot = true
+
+[surfaces.monkey_bars]
+monkey_bars = true
+
+[surfaces.no_horse]
+no_horse = true
+
+[surfaces.fall]
+ground = 4
+
+[surfaces.sink]
+ground = 10
+
+[surfaces.water]
+water = true
+
+[surfaces.no_camera]
+through = ["camera"]
+
+[titles]
+default = "Solid"
+climb = "Climbable, like vines"
+no_hang = "Ledge Link cannot grab"
+ladder = "Ladder"
+hookshot = "Clawshot target"
+monkey_bars = "Monkey bars"
+no_horse = "No horses"
+fall = "Falls, Link goes back to the door"
+sink = "Sinks, Link goes back to the door"
+water = "Water"
+no_camera = "The camera sees through it"
+
+[steps]
+dirt = 1
+rock = 2
+sand = 3
+grass = 4
+snow = 13

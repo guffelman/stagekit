@@ -85,40 +85,6 @@ void markJoints(const GltfFile& file, std::vector<MotionNode>& nodes) {
     }
 }
 
-std::vector<MotionNode> readNodes(const GltfFile& file) {
-    const Json& nodes = list(file.root(), "nodes");
-    std::vector<MotionNode> out;
-    for (const Json& node : nodes) {
-        out.push_back({node.value("name", ""), std::nullopt, readRest(node), {}, {}, {}, false});
-    }
-    for (std::size_t parent = 0; parent < nodes.size(); ++parent) {
-        for (const Json& child : list(nodes[parent], "children")) {
-            out.at(child.get<std::size_t>()).parent = parent;
-        }
-    }
-    markJoints(file, out);
-    return out;
-}
-
-std::vector<std::size_t> parentsFirst(const std::vector<MotionNode>& nodes) {
-    std::vector<std::size_t> out;
-    std::vector<bool> done(nodes.size());
-    while (out.size() < nodes.size()) {
-        const std::size_t before = out.size();
-        for (std::size_t index = 0; index < nodes.size(); ++index) {
-            const auto parent = nodes[index].parent;
-            if (!done[index] && (!parent || done[*parent])) {
-                done[index] = true;
-                out.push_back(index);
-            }
-        }
-        if (out.size() == before) {
-            fail("the file has a bone that is its own parent");
-        }
-    }
-    return out;
-}
-
 const Json& findAnimation(const GltfFile& file, const std::filesystem::path& path,
                           const std::string& name) {
     const Json& animations = list(file.root(), "animations");
@@ -182,10 +148,44 @@ NodePose MotionNode::at(float time) const {
             scale ? toVec3(scale->at(time, false)) : rest.scale};
 }
 
+std::vector<MotionNode> readMotionNodes(const GltfFile& file) {
+    const Json& nodes = list(file.root(), "nodes");
+    std::vector<MotionNode> out;
+    for (const Json& node : nodes) {
+        out.push_back({node.value("name", ""), std::nullopt, readRest(node), {}, {}, {}, false});
+    }
+    for (std::size_t parent = 0; parent < nodes.size(); ++parent) {
+        for (const Json& child : list(nodes[parent], "children")) {
+            out.at(child.get<std::size_t>()).parent = parent;
+        }
+    }
+    markJoints(file, out);
+    return out;
+}
+
+std::vector<std::size_t> parentsFirst(const std::vector<MotionNode>& nodes) {
+    std::vector<std::size_t> out;
+    std::vector<bool> done(nodes.size());
+    while (out.size() < nodes.size()) {
+        const std::size_t before = out.size();
+        for (std::size_t index = 0; index < nodes.size(); ++index) {
+            const auto parent = nodes[index].parent;
+            if (!done[index] && (!parent || done[*parent])) {
+                done[index] = true;
+                out.push_back(index);
+            }
+        }
+        if (out.size() == before) {
+            fail("the file has a bone that is its own parent");
+        }
+    }
+    return out;
+}
+
 Motion Motion::read(const std::filesystem::path& path, const std::string& name) {
     const GltfFile file(path);
     const Json& animation = findAnimation(file, path, name);
-    Motion out{readNodes(file), {}, 0};
+    Motion out{readMotionNodes(file), {}, 0};
     out.order = parentsFirst(out.nodes);
     for (const Json& entry : animation.at("channels")) {
         const Json& target = entry.at("target");

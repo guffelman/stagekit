@@ -3,6 +3,7 @@
 #include "import/gltf_nodes.hpp"
 #include "stagekit/import/blender.hpp"
 #include "stagekit/stage/shapes.hpp"
+#include "stagekit/stage/surface_kinds.hpp"
 #include "stagekit/utility/files.hpp"
 
 namespace stagekit {
@@ -18,16 +19,23 @@ Scene readGltf(const std::filesystem::path& path, Lighting lighting) {
     }
 }
 
-const Surface& findSurface(const std::map<std::string, Surface>& surfaces, const std::string& name,
-                           const std::string& object) {
-    static const Surface kPlain;
-    if (const auto found = surfaces.find(name); found != surfaces.end()) {
-        return found->second;
+Surface findSurface(const std::map<std::string, Surface>& surfaces, const SurfaceName& wanted,
+                    const std::string& object) {
+    const auto& [kinds, steps] = SurfaceKinds::known();
+    const auto own = surfaces.find(wanted.name);
+    const auto kind = kinds.find(wanted.name);
+    if (own == surfaces.end() && kind == kinds.end()) {
+        fail("{} uses surface '{}', which is not defined", object, wanted.name);
     }
-    if (name != "default") {
-        fail("{} uses surface '{}', which is not defined", object, name);
+    const Surface surface = own != surfaces.end() ? own->second : kind->second.surface;
+    if (wanted.steps.empty()) {
+        return surface;
     }
-    return kPlain;
+    const auto step = steps.find(wanted.steps);
+    if (step == steps.end()) {
+        fail("{} uses steps '{}', which do not exist", object, wanted.steps);
+    }
+    return surface.withMaterial(step->second);
 }
 
 }  // namespace
@@ -76,7 +84,7 @@ void Scene::addTo(Room& room, const std::map<std::string, Surface>& surfaces) co
         for (const Mesh& mesh : object.model.meshes) {
             Model part;
             part.meshes.push_back(mesh);
-            const std::string& name = object.surfaces.at(mesh.material);
+            const SurfaceName& name = object.surfaces.at(mesh.material);
             room.addCollisionAt(shapes::toCollision(part, findSurface(surfaces, name, object.name)),
                                 object.matrix);
         }
@@ -86,6 +94,9 @@ void Scene::addTo(Room& room, const std::map<std::string, Surface>& surfaces) co
     }
     for (const Actor& actor : actors) {
         room.addActor(actor);
+    }
+    for (const Lamp& lamp : lamps) {
+        room.addLamp(lamp);
     }
 }
 

@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "import/gltf_file.hpp"
+#include "import/painted_detail.hpp"
 #include "stagekit/import/scene.hpp"
 
 namespace stagekit::importer {
@@ -20,7 +21,7 @@ struct MeshParts {
     Model model;
     std::vector<std::vector<Influence>> influences;
     std::vector<std::optional<std::size_t>> pictures;
-    std::vector<std::string> surfaces;
+    std::vector<SurfaceName> surfaces;
 };
 
 class GltfMeshes {
@@ -42,13 +43,21 @@ private:
     struct MeshMaterial {
         Material material;
         TextureRef texture;
+        std::optional<Texture> shine;
         Vec4 color{1, 1, 1, 1};
-        std::string surface = "default";
+        SurfaceName surface;
     };
 
     [[nodiscard]] const MeshMaterial& material(const Json& primitive);
     [[nodiscard]] MeshMaterial readMaterial(std::size_t index) const;
-    [[nodiscard]] TextureRef readTextureRef(const Json& reference, bool translucent) const;
+    [[nodiscard]] const Json& textureOf(const Json& reference) const;
+    [[nodiscard]] std::optional<Texture> readShine(const Json& material,
+                                                   const Json& reference) const;
+    [[nodiscard]] SurfaceDetail readDetail(const Json& material, const Json& reference) const;
+    [[nodiscard]] TextureRef readTextureRef(const Json& reference, const Image& image,
+                                            TextureFormat format) const;
+    void addShapeKeys(std::vector<Vertex>& vertices, const Json& primitive,
+                      const std::vector<float>& amounts) const;
     [[nodiscard]] std::vector<std::size_t> cornersOf(const Json& primitive,
                                                      std::size_t count) const;
     [[nodiscard]] std::vector<Influence> readInfluences(const Json& attributes,

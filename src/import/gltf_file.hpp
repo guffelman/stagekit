@@ -19,6 +19,7 @@ using Vec4 = std::array<float, 4>;
 inline Vec3 toVec3(const Vec4& v) { return {v[0], v[1], v[2]}; }
 
 [[nodiscard]] const Json& list(const Json& object, const char* name);
+[[nodiscard]] bool isEnabled(const Json& extras, const char* key);
 [[nodiscard]] std::filesystem::path partPath(std::string_view uri);
 
 class GltfFile {
@@ -49,6 +50,11 @@ private:
     [[nodiscard]] float component(const AccessorView& in, std::size_t index,
                                   std::size_t part) const;
     [[nodiscard]] AccessorView readAccessor(std::size_t accessor) const;
+    [[nodiscard]] AccessorView readFull(const Json& entry) const;
+    [[nodiscard]] std::size_t readIndex(const AccessorView& in, std::size_t index) const;
+    [[nodiscard]] AccessorView readView(const Json& entry, std::size_t count, unsigned type,
+                                        std::size_t components) const;
+    void replaceSome(std::vector<Vec4>& out, const Json& accessor) const;
 
     std::filesystem::path path_;
     Json root_;

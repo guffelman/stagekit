@@ -5,9 +5,11 @@
 #include <map>
 #include <span>
 
+#include "import/character_file.hpp"
 #include "import/gltf_nodes.hpp"
 #include "stagekit/import/blender.hpp"
 #include "stagekit/utility/files.hpp"
+#include "utility/lists.hpp"
 
 namespace stagekit {
 namespace {
@@ -18,7 +20,7 @@ using importer::Influence;
 using importer::Json;
 using importer::MeshParts;
 
-constexpr float kWeightSteps = 256;
+constexpr float kWeightSteps = 16;
 constexpr int kMaxColorDrift = 2;
 
 bool isSamePicture(const Image& a, const Image& b) {
@@ -84,8 +86,10 @@ public:
     Model read() {
         const Json& nodes = importer::list(file_.root(), "nodes");
         for (std::size_t index = 0; index < nodes.size(); ++index) {
-            if (nodes[index].contains("mesh")) {
-                addNode(index, nodes[index]);
+            const Json& node = nodes[index];
+            if (node.contains("mesh") &&
+                importer::isEnabled(node.value("extras", Json::object()), "draw")) {
+                addNode(index, node);
             }
         }
         finishSkin();
@@ -156,9 +160,10 @@ private:
     void addNode(std::size_t node, const Json& entry) {
         const Skin skin = readSkin(node, entry);
         const MeshParts parts = meshes_.read(entry["mesh"].get<std::size_t>());
+        const std::uint8_t level = importer::farLevelOf(entry.value("name", ""));
         for (std::size_t index = 0; index < parts.model.meshes.size(); ++index) {
             const Mesh& part = parts.model.meshes[index];
-            Mesh& target = meshFor(parts, part);
+            Mesh& target = meshFor(parts, part, level);
             for (std::size_t corner = 0; corner < part.vertices.size(); ++corner) {
                 addVertex(part.vertices[corner], parts.influences[index][corner], skin, target);
             }
@@ -190,16 +195,18 @@ private:
         target.matrixIndices.push_back(static_cast<std::uint16_t>(drawList_.add(key)));
     }
 
-    Mesh& meshFor(const MeshParts& parts, const Mesh& part) {
+    Mesh& meshFor(const MeshParts& parts, const Mesh& part, std::uint8_t level) {
         const std::string name =
             importer::stripCopySuffix(parts.model.materials[part.material].name);
         for (Mesh& mesh : out_.meshes) {
-            if (out_.materials[mesh.material].name == name) {
+            if (out_.materials[mesh.material].name == name && mesh.farLevel == level) {
                 usePicture(parts, part, mesh);
                 return mesh;
             }
         }
-        return addMesh(parts, part, name);
+        Mesh& added = addMesh(parts, part, name);
+        added.farLevel = level;
+        return added;
     }
 
     void usePicture(const MeshParts& parts, const Mesh& part, const Mesh& mesh) {
@@ -219,7 +226,8 @@ private:
         const auto [found, added] = pictures_.try_emplace({*picture, *slot}, out_.textures.size());
         if (added) {
             Texture texture = repainted(before, image);
-            texture.name = importer::stripCopySuffix(parts.model.textures[part.material].name);
+            texture.name = importer::stripCopySuffix(
+                parts.model.textures[*parts.model.materials[part.material].textures[0]].name);
             out_.textures.push_back(std::move(texture));
         }
         std::ranges::replace(out_.materials[mesh.material].textures, slot,
@@ -229,13 +237,17 @@ private:
     Mesh& addMesh(const MeshParts& parts, const Mesh& part, const std::string& name) {
         Material material = parts.model.materials[part.material];
         material.name = name;
-        material.textures[0] = out_.textures.size();
-        out_.textures.push_back(parts.model.textures[part.material]);
+        for (std::optional<std::size_t>& slot : material.textures) {
+            if (slot) {
+                slot = findOrAdd(out_.textures, parts.model.textures[*slot]);
+            }
+        }
         out_.materials.push_back(std::move(material));
         Mesh mesh;
         mesh.hasNormals = part.hasNormals;
         mesh.hasColors = part.hasColors;
         mesh.hasUvs = part.hasUvs;
+        mesh.hasUvMatrices = part.hasUvMatrices;
         mesh.material = out_.materials.size() - 1;
         mesh.shape = out_.meshes.size();
         mesh.joint = out_.skeleton.order.front();
@@ -275,13 +287,7 @@ private:
 
 }  // namespace
 
-Model readCharacter(const std::filesystem::path& path, const Model& original) {
-    if (path.extension() == ".blend") {
-        const TemporaryFolder work;
-        const std::filesystem::path exported = work.path() / "character.glb";
-        exportCharacter(path, exported);
-        return readCharacter(exported, original);
-    }
+Model importer::readSkinned(const std::filesystem::path& path, const Model& original) {
     try {
         Model out = CharacterReader(GltfFile(path), original).read();
         if (out.triangleCount() == 0) {
@@ -295,6 +301,16 @@ Model readCharacter(const std::filesystem::path& path, const Model& original) {
     } catch (const Error& error) {
         fail("{}: {}", path.filename().string(), error.what());
     }
+}
+
+Model readCharacter(const std::filesystem::path& path, const Model& original) {
+    if (path.extension() == ".blend") {
+        const TemporaryFolder work;
+        const std::filesystem::path exported = work.path() / "character.glb";
+        exportCharacter(path, exported);
+        return importer::readSkinned(exported, original);
+    }
+    return importer::readSkinned(path, original);
 }
 
 }  // namespace stagekit

@@ -1,12 +1,16 @@
 #include "import/gltf_meshes.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <numeric>
 
 #include "formats/gltf.hpp"
 #include "formats/plain_material.hpp"
+#include "formats/reflections.hpp"
 #include "formats/texture_encoder.hpp"
+#include "import/painted_detail.hpp"
+#include "utility/lists.hpp"
 #include "utility/numbers.hpp"
 
 namespace stagekit::importer {
@@ -14,13 +18,6 @@ namespace {
 
 constexpr std::size_t kNoMaterial = static_cast<std::size_t>(-1);
 constexpr int kBlankSize = 8;
-
-std::uint8_t toSrgb(float linear) {
-    const float value = std::clamp(linear, 0.0F, 1.0F);
-    const float srgb =
-        value <= 0.0031308F ? value * 12.92F : 1.055F * std::pow(value, 1 / 2.4F) - 0.055F;
-    return static_cast<std::uint8_t>(std::lround(srgb * 255));
-}
 
 Wrap toWrap(int code) {
     switch (code) {
@@ -48,6 +45,68 @@ Color vertexColor(const Vec4& color, const Vec4& factor) {
     }
     out[3] = toByte(color[3] * factor[3]);
     return out;
+}
+
+struct Paint {
+    Vec4 color{1, 1, 1, 1};
+    Json picture;
+    bool glows = false;
+};
+
+const Json& member(const Json& owner, const char* name) {
+    static const Json kNothing;
+    const auto found = owner.find(name);
+    return found == owner.end() ? kNothing : *found;
+}
+
+Json detailPicture(const Json& material) {
+    const Json base = material.value("pbrMetallicRoughness", Json::object());
+    for (const Json& found :
+         {material.value("normalTexture", Json()), material.value("occlusionTexture", Json()),
+          base.value("metallicRoughnessTexture", Json())}) {
+        if (!found.is_null()) {
+            return found;
+        }
+    }
+    return {};
+}
+
+bool shareUvs(const Json& one, const Json& other) {
+    return one.value("texCoord", 0) == other.value("texCoord", 0) &&
+           one.value("extensions", Json::object()) == other.value("extensions", Json::object());
+}
+
+Paint paintOf(const Json& material) {
+    const Json base = material.value("pbrMetallicRoughness", Json::object());
+    const Json light = material.value("emissiveTexture", Json());
+    const std::array<float, 3> none{};
+    const auto shine = material.value("emissiveFactor", none);
+    Paint out;
+    out.color = base.value("baseColorFactor", out.color);
+    out.picture = base.value("baseColorTexture", Json());
+    if (material.value("extensions", Json::object()).contains("KHR_materials_unlit")) {
+        out.glows = true;
+        return out;
+    }
+    const bool isDark = out.color[0] + out.color[1] + out.color[2] == 0;
+    const bool isPlain = isDark || (out.picture.is_null() && light.is_null());
+    const bool isSame =
+        !light.is_null() && !out.picture.is_null() && light.at("index") == out.picture.at("index");
+    out.glows = shine != none && (isPlain || isSame);
+    if (out.glows) {
+        for (std::size_t channel = 0; channel < shine.size(); ++channel) {
+            out.color[channel] += shine[channel];
+        }
+        out.picture = light;
+    }
+    return out;
+}
+
+TextureFormat formatFor(AlphaMode mode, bool glows) {
+    if (mode != AlphaMode::Blend) {
+        return TextureFormat::CMPR;
+    }
+    return glows ? TextureFormat::RGBA8 : TextureFormat::RGB5A3;
 }
 
 void addFlatNormals(std::vector<Vertex>& corners) {
@@ -82,13 +141,47 @@ std::vector<std::size_t> triangles(std::vector<std::size_t> in, int mode) {
 
 }  // namespace
 
-GltfMeshes::TextureRef GltfMeshes::readTextureRef(const Json& reference, bool translucent) const {
+const Json& GltfMeshes::textureOf(const Json& reference) const {
     const Json& texture = file_.item("textures", reference.at("index").get<std::size_t>());
     if (!texture.contains("source")) {
         fail("a material uses an image format that is not PNG or JPEG");
     }
+    return texture;
+}
+
+SurfaceDetail GltfMeshes::readDetail(const Json& material, const Json& reference) const {
+    const Json base = material.value("pbrMetallicRoughness", Json::object());
+    const auto picture = [&](const Json& owner, const char* name) -> std::optional<Image> {
+        const auto found = owner.find(name);
+        if (found == owner.end() || !shareUvs(*found, reference)) {
+            return std::nullopt;
+        }
+        return file_.image(textureOf(*found)["source"].get<std::size_t>());
+    };
+    return {.normals = picture(material, "normalTexture"),
+            .crevices = picture(material, "occlusionTexture"),
+            .gloss = picture(base, "metallicRoughnessTexture"),
+            .bumps = material.value("normalTexture", Json::object()).value("scale", 1.0F),
+            .depth = material.value("occlusionTexture", Json::object()).value("strength", 1.0F),
+            .roughness = base.value("roughnessFactor", 1.0F),
+            .metal = base.value("metallicFactor", 1.0F)};
+}
+
+std::optional<Texture> GltfMeshes::readShine(const Json& material, const Json& reference) const {
+    const Json& found = member(member(material, "extensions"), "KHR_materials_specular");
+    const Json& picture = member(found, "specularColorTexture");
+    if (picture.is_null() || !shareUvs(picture, reference)) {
+        return std::nullopt;
+    }
+    const auto source = textureOf(picture)["source"].get<std::size_t>();
+    return readTextureRef(picture, file_.image(source), TextureFormat::CMPR).texture;
+}
+
+GltfMeshes::TextureRef GltfMeshes::readTextureRef(const Json& reference, const Image& image,
+                                                  TextureFormat format) const {
+    const Json& texture = textureOf(reference);
     Sampling sampling;
-    sampling.format = translucent ? TextureFormat::RGB5A3 : TextureFormat::CMPR;
+    sampling.format = format;
     if (texture.contains("sampler")) {
         const Json& sampler = file_.item("samplers", texture["sampler"].get<std::size_t>());
         sampling.wrapS = toWrap(sampler.value("wrapS", gltf::kRepeat));
@@ -99,7 +192,7 @@ GltfMeshes::TextureRef GltfMeshes::readTextureRef(const Json& reference, bool tr
         file_.item("images", source).value("name", std::format("image{}", source));
     TextureRef out;
     out.picture = source;
-    out.texture = encodeTexture(name, file_.image(source), sampling);
+    out.texture = encodeTexture(name, image, sampling);
     int uvSet = reference.value("texCoord", 0);
     const Json extensions = reference.value("extensions", Json::object());
     if (const auto found = extensions.find("KHR_texture_transform"); found != extensions.end()) {
@@ -126,14 +219,36 @@ GltfMeshes::MeshMaterial GltfMeshes::readMaterial(std::size_t index) const {
     const Json& entry = file_.item("materials", index);
     style.alphaMode = toAlphaMode(entry.value("alphaMode", "OPAQUE"));
     style.doubleSided = entry.value("doubleSided", false);
+    const Paint paint = paintOf(entry);
+    if (paint.glows) {
+        style.lighting = Lighting::Plain;
+    }
+    out.color = paint.color;
     out.material = plainMaterial(entry.value("name", std::format("material{}", index)), style);
-    out.surface = entry.value("extras", Json::object()).value("surface", "default");
-    const Json base = entry.value("pbrMetallicRoughness", Json::object());
-    out.color = base.value("baseColorFactor", out.color);
-    if (base.contains("baseColorTexture")) {
-        out.texture = readTextureRef(base["baseColorTexture"], style.alphaMode == AlphaMode::Blend);
-    } else {
+    const Json extras = entry.value("extras", Json::object());
+    out.surface = {extras.value("surface", "default"), extras.value("steps", "")};
+    const bool isPlain = paint.picture.is_null();
+    const Json picture = isPlain && !paint.glows ? detailPicture(entry) : paint.picture;
+    if (picture.is_null()) {
         out.texture.texture = whiteTexture();
+        return out;
+    }
+    std::optional<Image> color;
+    if (!isPlain) {
+        color = file_.image(textureOf(picture)["source"].get<std::size_t>());
+    }
+    if (const SurfaceDetail detail = readDetail(entry, picture); !paint.glows && !detail.empty()) {
+        color = paintDetail(color, detail);
+    }
+    out.texture = readTextureRef(picture, *color, formatFor(style.alphaMode, paint.glows));
+    if (isPlain) {
+        out.texture.picture.reset();
+    }
+    if (!paint.glows) {
+        out.shine = readShine(entry, picture);
+    }
+    if (out.shine) {
+        addReflections(out.material);
     }
     return out;
 }
@@ -144,6 +259,31 @@ const GltfMeshes::MeshMaterial& GltfMeshes::material(const Json& primitive) {
         return found->second;
     }
     return materials_.emplace(index, readMaterial(index)).first->second;
+}
+
+void GltfMeshes::addShapeKeys(std::vector<Vertex>& vertices, const Json& primitive,
+                              const std::vector<float>& amounts) const {
+    const Json& targets = list(primitive, "targets");
+    for (std::size_t key = 0; key < std::min(amounts.size(), targets.size()); ++key) {
+        if (amounts[key] == 0) {
+            continue;
+        }
+        const auto add = [&](const char* name, Vec3 Vertex::* field) {
+            if (!targets[key].contains(name)) {
+                return;
+            }
+            const auto moves = file_.vectors(targets[key][name].get<std::size_t>());
+            if (moves.size() != vertices.size()) {
+                fail("a shape key has another number of points than its mesh");
+            }
+            for (std::size_t index = 0; index < moves.size(); ++index) {
+                vertices[index].*field =
+                    vertices[index].*field + toVec3(moves[index]) * amounts[key];
+            }
+        };
+        add("POSITION", &Vertex::position);
+        add("NORMAL", &Vertex::normal);
+    }
 }
 
 std::vector<Vertex> GltfMeshes::readVertices(const Json& attributes,
@@ -236,15 +376,23 @@ std::vector<Influence> GltfMeshes::readInfluences(const Json& attributes, std::s
 
 MeshParts GltfMeshes::read(std::size_t mesh) {
     MeshParts out;
-    for (const Json& primitive : file_.item("meshes", mesh).at("primitives")) {
+    const Json& entry = file_.item("meshes", mesh);
+    const auto shapes = entry.value("weights", std::vector<float>{});
+    for (const Json& primitive : entry.at("primitives")) {
         const MeshMaterial& source = material(primitive);
         out.model.materials.push_back(source.material);
         out.model.materials.back().textures[0] = out.model.textures.size();
         out.model.textures.push_back(source.texture.texture);
+        if (source.shine) {
+            auto& slots = out.model.materials.back().textures;
+            slots[kShineSlot] = findOrAdd(out.model.textures, *source.shine);
+            slots[kSurroundingsSlot] = findOrAdd(out.model.textures, surroundings());
+        }
         out.pictures.push_back(source.texture.picture);
         out.surfaces.push_back(source.surface);
         const Json& attributes = primitive.at("attributes");
-        const std::vector<Vertex> vertices = readVertices(attributes, source);
+        std::vector<Vertex> vertices = readVertices(attributes, source);
+        addShapeKeys(vertices, primitive, shapes);
         const std::vector<std::size_t> corners = cornersOf(primitive, vertices.size());
         if (corners.empty()) {
             continue;
@@ -255,6 +403,7 @@ MeshParts GltfMeshes::read(std::size_t mesh) {
         part.hasNormals = true;
         part.hasColors[0] = true;
         part.hasUvs[0] = true;
+        part.hasUvMatrices[1] = source.shine.has_value();
         std::vector<Influence>& moved = out.influences.emplace_back();
         for (const std::size_t corner : corners) {
             part.vertices.push_back(vertices[corner]);
