@@ -4,9 +4,9 @@
 #include <utility>
 
 #include "framework/courage_reborn/other_mods.hpp"
-#include "game/option_json.hpp"
 #include "stagekit/utility/error.hpp"
 #include "stagekit/utility/files.hpp"
+#include "stagekit/utility/option_json.hpp"
 
 namespace stagekit::courage {
 namespace {

@@ -41,12 +41,12 @@ void checkModel(const std::string& name, ByteView data) {
     }
 }
 
-std::size_t checkRoom(const std::filesystem::path& path) {
-    const Archive archive = Archive::read(readFile(path));
+std::size_t checkRoom(ByteView data) {
+    const Archive archive = Archive::read(data);
     (void)archive.get("model.bmd");
-    for (const auto& [name, data] : archive.files()) {
+    for (const auto& [name, model] : archive.files()) {
         if (name.ends_with(".bmd")) {
-            checkModel(name, data);
+            checkModel(name, model);
         }
     }
     if (Layout::read(archive.get("room.dzr")).find("FILI") == nullptr) {
@@ -79,23 +79,25 @@ void checkRoomList(ByteView stageLayout, const std::set<std::string>& built) {
 
 }  // namespace
 
-ModReport checkMod(const std::filesystem::path& folder) {
-    ModReport report;
-    report.stage = stageFolder(folder);
-    const Archive stage = Archive::read(readFile(report.stage / kStageFile));
-    const ByteView listing = stage.get("stage.dzs");
+StageReport checkStage(const std::map<std::string, Bytes>& files) {
+    const auto common = files.find(std::string(kStageFile));
+    if (common == files.end()) {
+        fail("the stage has no {}", kStageFile);
+    }
+    const Archive archive = Archive::read(common->second);
+    const ByteView listing = archive.get("stage.dzs");
     const Layout layout = Layout::read(listing);
     for (const char* tag : {"STAG", "RTBL", "MULT", "RCAM"}) {
         if (layout.find(tag) == nullptr) {
             fail("stage.dzs has no {} record", tag);
         }
     }
+    StageReport report;
     std::set<std::string> built;
-    for (const auto& entry : std::filesystem::directory_iterator(report.stage)) {
-        const std::string name = entry.path().filename().string();
+    for (const auto& [name, data] : files) {
         if (name.starts_with("R") && name.ends_with("_00.arc")) {
             try {
-                report.triangles += checkRoom(entry.path());
+                report.triangles += checkRoom(data);
             } catch (const Error& error) {
                 fail("{}: {}", name, error.what());
             }
@@ -105,6 +107,17 @@ ModReport checkMod(const std::filesystem::path& folder) {
     checkRoomList(listing, built);
     report.rooms = built.size();
     return report;
+}
+
+ModReport checkMod(const std::filesystem::path& folder) {
+    const std::filesystem::path stage = stageFolder(folder);
+    std::map<std::string, Bytes> files;
+    for (const auto& entry : std::filesystem::directory_iterator(stage)) {
+        if (entry.is_regular_file()) {
+            files[entry.path().filename().string()] = readFile(entry.path());
+        }
+    }
+    return {checkStage(files), stage};
 }
 
 }  // namespace stagekit

@@ -7,11 +7,11 @@
 #include <random>
 #include <utility>
 
-#include "game/option_json.hpp"
 #include "link/link_mod.hpp"
 #include "link/messages.hpp"
 #include "stagekit/stage/daylight.hpp"
 #include "stagekit/utility/error.hpp"
+#include "stagekit/utility/option_json.hpp"
 #include "utility/local_socket.hpp"
 
 namespace stagekit {

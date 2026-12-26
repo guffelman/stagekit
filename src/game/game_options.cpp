@@ -8,8 +8,8 @@
 #include <nlohmann/json.hpp>
 #include <utility>
 
-#include "game/option_json.hpp"
 #include "stagekit/utility/error.hpp"
+#include "stagekit/utility/option_json.hpp"
 #include "utility/embedded.hpp"
 
 namespace stagekit {

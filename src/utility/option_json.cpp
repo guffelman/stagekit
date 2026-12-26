@@ -1,4 +1,4 @@
-#include "game/option_json.hpp"
+#include "stagekit/utility/option_json.hpp"
 
 namespace stagekit {
 
@@ -16,6 +16,14 @@ OptionValue readOptionValue(const json& in) {
         return in.get<double>();
     }
     return in.get<std::string>();
+}
+
+json propertiesToJson(const std::vector<ScriptProperty>& properties) {
+    json out = json::array();
+    for (const auto& [name, value] : properties) {
+        out.push_back({{"name", name}, {"value", optionToJson(value)}});
+    }
+    return out;
 }
 
 }  // namespace stagekit

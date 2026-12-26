@@ -151,9 +151,9 @@ embed_files(stagekit stagekit::embedded
 target_include_directories(stagekit PUBLIC include PRIVATE src)
 target_compile_features(stagekit PUBLIC cxx_std_20)
 target_compile_definitions(stagekit PRIVATE STAGEKIT_DEFAULT_CACHE="${STAGEKIT_CACHE}")
+target_link_libraries(stagekit PUBLIC $<BUILD_INTERFACE:nlohmann_json::nlohmann_json>)
 target_link_libraries(stagekit PRIVATE
     Threads::Threads
-    $<BUILD_INTERFACE:nlohmann_json::nlohmann_json>
     $<BUILD_INTERFACE:tomlplusplus::tomlplusplus>
     $<BUILD_INTERFACE:stagekit_stb>
     $<BUILD_INTERFACE:stagekit_miniaudio>
