@@ -1,0 +1,142 @@
+<p align="center">
+  <img src="assets/banner.jpg" alt="stagekit">
+</p>
+
+stagekit is a command line tool and C++ library for making [Courage Rebirthed](https://github.com/Linifadomra/Courage-Rebirthed)
+mods. Model a room in Blender, describe the stage in a small TOML file, and it builds a mod you can drop into the game.
+
+It also does the work behind [stageforge](https://git.gert.me/guffelman/stageforge). If you want an editor with a
+window, use that instead.
+
+- Reads and writes the game's models, textures, collision, animations, particles and sound
+- Imports `.blend`, `.glb` and `.gltf`, including lights and rigged characters
+- Walks through every spawn and exit in the real game to check that a stage works
+- Runs Luau tests in the game and compares screenshots
+- Can talk to the game while it's running
+
+## Building
+
+You need CMake 3.25 and a C++20 compiler. Everything else is downloaded.
+
+```sh
+cmake -S . -B build
+cmake --build build --parallel
+```
+
+This gives you `build/stagekit`. The examples below just call it `stagekit`.
+
+To run stages with `play` and `test` you also need the game. This builds the version stagekit is pinned to, and takes
+a while the first time. It needs Xcode, git, Python 3 and [Bun](https://bun.sh).
+
+```sh
+stagekit engine
+```
+
+`play`, `test`, `run`, `photo` and `walk` only work on macOS for now. Building mods works without them.
+
+## Quick start
+
+```sh
+stagekit new my_cave --name MYCAVE
+stagekit play my_cave --disc "Twilight Princess.iso"
+```
+
+You bring your own copy of the game. `.iso`, `.rvz`, `.gcz`, `.ciso`, `.wbfs`, `.wia` and unpacked discs all work. After
+the first run you can leave `--disc` out, unless your stage borrows a sky. The game started here keeps its own saves
+and settings in `.cache`, so your normal ones are left alone.
+
+To get to your stage, open the pause menu, then More, then Map Loader.
+
+When it's ready to share:
+
+```sh
+stagekit build my_cave
+stagekit pack build/MyCave
+```
+
+> [!NOTE]
+> A stage made only from your own models has nothing from the disc in it. If it borrows models, textures or a sky from
+> the game, don't share it.
+
+## Commands
+
+| Command | |
+| --- | --- |
+| `new FOLDER --name NAME` | start a stage with one room |
+| `build FOLDER` | build it into `build/<mod id>` |
+| `check MOD` | validate a built mod |
+| `pack MOD` | put a mod into a single `.crm` file |
+| `play FOLDER` | build it and start the game |
+| `test FOLDER` | stand on every spawn and walk out of every exit |
+| `run TESTS` | run Luau tests in the game |
+| `photo VIEWS.json` | take pictures of any stage |
+| `walk VIEWS.json` | walk a route and fail if Link gets stuck |
+| `find DISC WORDS` | search the disc for models |
+| `sheet DISC OUT.png WORDS` | same, but draws them all on one picture |
+| `materials`, `parts` | list what's inside a model |
+| `actors DISC STAGE ROOM` | list the actors in one of the game's rooms |
+
+Run `stagekit` on its own for every option.
+
+## Making rooms
+
+Each room is one Blender or glTF file. One metre is 100 game units. Meshes are drawn and solid by default, and the rest
+is set with names and custom properties:
+
+| In Blender | |
+| --- | --- |
+| Empty named `spawn:0` | where Link arrives, numbered from 0 |
+| Empty named `actor:carry00` | a game actor, in this case a pot. Names are in [`templates/actors.txt`](templates/actors.txt) |
+| `params` on an actor | its parameter value, such as `"0xFFFFFFFF"` |
+| Point or spot light | a lamp |
+| `draw` or `solid` set to `False` | only solid, or only drawn |
+| `surface` on a material | how it behaves: `climb`, `ladder`, `hookshot`, `water`, or one of your own from `stage.toml` |
+| `model` on an object, 0 to 5 | which of the room's six models it goes in |
+
+If Blender isn't found, set `STAGEKIT_BLENDER` to its path.
+
+## stage.toml
+
+```toml
+[stage]
+name = "MYCAVE"
+title = "My Cave"
+kind = "dungeon"
+
+[mod]
+id = "MyCave"
+name = "My Cave"
+author = "you"
+
+[[rooms]]
+id = 0
+scene = "room0.blend"
+
+[exits.outside]
+stage = "F_SP103"
+room = 0
+spawn = 0
+
+[surfaces.floor]
+material = 1
+
+[surfaces.door]
+exit = "outside"
+```
+
+- `name` is up to 7 capital letters, digits or underscores.
+- `kind` is `field`, `dungeon`, `room`, `boss_room`, `castle_town` or `cloud_sea`.
+- `sky = "F_SP103"` under `[stage]` borrows the sky and light of one of the game's stages. It needs `--disc` on every
+  build.
+- `save_slot` under `[stage]` is where chests and switches are saved. Only slots the game doesn't use are allowed.
+- `loads` on a room lists the other rooms that stay loaded with it.
+- Every surface name used in Blender needs an entry under `[surfaces]`, except the built-in ones.
+- Exits can lead to your own stages or the game's.
+
+## C++
+
+You can also write stages in code. See [docs/cpp.md](docs/cpp.md).
+
+```cmake
+target_link_libraries(my_stages PRIVATE stagekit::stagekit)
+```
