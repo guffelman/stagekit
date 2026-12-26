@@ -64,6 +64,7 @@ embed_files(stagekit stagekit::embedded
     kPlayerSpace     templates/player_space.luau
     kPreludeScript   templates/prelude.luau
     kProbeScript     templates/probe.luau
+    kReadyPieces     data/ready_pieces.json
     kReport          templates/report.luau
     kRunEffect       templates/blender/run_effect.py
     kScripts         templates/courage_reborn/scripts.luau

@@ -1,0 +1,94 @@
+[
+{"name": "locked_gate", "title": "Locked gate", "note": "opens with a small key", "group": "doors", "objects": [
+  {"name": "kshtr00", "params": "80FF0100"}]},
+{"name": "switch_gate", "title": "Fence", "note": "opens while its switch is on", "group": "doors", "objects": [
+  {"name": "fence", "params": "00000100"}]},
+{"name": "torch_gate", "title": "Torch gate", "note": "light both torches to open it", "group": "doors", "objects": [
+  {"name": "fence", "params": "00000100"},
+  {"name": "candlL2", "params": "0FFF1F01", "position": [-330, 0, 160]},
+  {"name": "candlL2", "params": "0FFF1F02", "position": [330, 0, 160]},
+  {"name": "AND_SW2", "params": "01000002", "position": [0, 0, 100], "angle": [255, 0, 255]}]},
+{"name": "enemy_gate", "title": "Enemy gate", "note": "beat both enemies to open it", "group": "doors", "objects": [
+  {"name": "fence", "params": "00000100"},
+  {"name": "E_oc", "params": "FF01FF01", "position": [-200, 0, 400], "angle": [-1, 0, 0]},
+  {"name": "E_oc", "params": "FF02FF01", "position": [200, 0, 400], "angle": [-1, 0, 0]},
+  {"name": "AND_SW2", "params": "01000002", "position": [0, 0, 100], "angle": [255, 0, 255]}]},
+{"name": "torch", "title": "Torch to light", "note": "turns its switch on when lit", "group": "lights", "objects": [
+  {"name": "candlL2", "params": "0FFF1F00"}]},
+{"name": "lit_torch", "title": "Burning torch", "note": "always lit", "group": "lights", "objects": [
+  {"name": "candlL2", "params": "0FFF1FFF"}]},
+{"name": "target", "title": "Crystal switch", "note": "hit it to turn it on", "group": "switches", "objects": [
+  {"name": "swHit", "params": "00FFFF00", "angle": [0, 0, 255]}]},
+{"name": "floor_switch", "title": "Floor switch", "note": "step on it, it stays down", "group": "switches", "objects": [
+  {"name": "Kbota_A", "params": "400000FF", "angle": [0, 0, 255]}]},
+{"name": "switch_area", "title": "Hidden trigger", "note": "turns on when Link walks in", "group": "switches", "objects": [
+  {"name": "SwAreaS", "list": "SCOB", "params": "FF03FF00", "angle": [-1, 0, -1]}]},
+{"name": "key_chest", "title": "Chest with a small key", "note": "", "group": "chests", "objects": [
+  {"name": "tboxA0", "list": "TRES", "params": "FF0FF000", "angle": [0, 0, 8447]}]},
+{"name": "hidden_chest", "title": "Chest that appears", "note": "when its switch turns on", "group": "chests", "objects": [
+  {"name": "tboxA0", "list": "TRES", "params": "FF000001", "angle": [15, 0, 8447]}]},
+{"name": "ground_item", "title": "Item on the ground", "note": "Link gets it by touching it", "group": "chests", "objects": [
+  {"name": "item", "params": "01FFFF05", "position": [0, 10, 0]}]},
+{"name": "person_Aru", "title": "Fado", "note": "rancher of Ordon", "group": "people", "objects": [
+  {"name": "Aru", "params": "0000FF04", "angle": [-1, 0, 0]}]},
+{"name": "person_Besu", "title": "Beth", "note": "child of Ordon", "group": "people", "objects": [
+  {"name": "Besu", "params": "00FFFF0E", "angle": [-1, 0, 0]}]},
+{"name": "person_Bou", "title": "Mayor Bo", "note": "mayor of Ordon", "group": "people", "objects": [
+  {"name": "Bou", "params": "0000FF03", "angle": [-1, 0, 0]}]},
+{"name": "person_Hanjo", "title": "Hanch", "note": "villager of Ordon", "group": "people", "objects": [
+  {"name": "Hanjo", "params": "0000FFFF", "angle": [-1, 0, 0]}]},
+{"name": "person_Kyury", "title": "Pergie", "note": "villager of Ordon", "group": "people", "objects": [
+  {"name": "Kyury", "params": "0000FF01", "angle": [-1, 0, 0]}]},
+{"name": "person_Kolin", "title": "Colin", "note": "child of Ordon", "group": "people", "objects": [
+  {"name": "Kolin", "params": "00FFFF02", "angle": [-1, 0, 0]}]},
+{"name": "person_Maro", "title": "Malo", "note": "child of Ordon", "group": "people", "objects": [
+  {"name": "Maro", "params": "FFFFFFFF", "angle": [-1, 0, 0]}]},
+{"name": "person_Moi", "title": "Rusl", "note": "swordsman of Ordon", "group": "people", "objects": [
+  {"name": "Moi", "params": "00FFFF01", "angle": [-1, 0, 0]}]},
+{"name": "person_Uri", "title": "Uli", "note": "villager of Ordon", "group": "people", "objects": [
+  {"name": "Uri", "params": "00FFFF04", "angle": [-1, 0, 0]}]},
+{"name": "person_Yelia", "title": "Ilia", "note": "friend of Link", "group": "people", "objects": [
+  {"name": "Yelia", "params": "0000FFFF", "angle": [-1, 0, 0]}]},
+{"name": "person_Len", "title": "Renado", "note": "shaman of Kakariko", "group": "people", "objects": [
+  {"name": "Len", "params": "0032FF01", "angle": [-1, 0, 0]}]},
+{"name": "person_Lud", "title": "Luda", "note": "child of Kakariko", "group": "people", "objects": [
+  {"name": "Lud", "params": "00FFFFFF", "angle": [-1, 0, 0]}]},
+{"name": "person_grM", "title": "Goron merchant", "note": "", "group": "people", "objects": [
+  {"name": "grM", "params": "04000000", "angle": [-1, 0, 0]}]},
+{"name": "person_Hoz", "title": "Iza", "note": "runs the boat ride", "group": "people", "objects": [
+  {"name": "Hoz", "params": "FFFFFF06", "angle": [-1, 0, 0]}]},
+{"name": "person_Doc", "title": "Dr. Borville", "note": "doctor of Castle Town", "group": "people", "objects": [
+  {"name": "Doc", "params": "00FFFF00", "angle": [-1, 0, -1]}]},
+{"name": "person_solA", "title": "Hylian soldier", "note": "", "group": "people", "objects": [
+  {"name": "solA", "params": "0000FF00", "angle": [-1, 0, 0]}]},
+{"name": "person_clerkA", "title": "Malo Mart clerk", "note": "", "group": "people", "objects": [
+  {"name": "clerkA", "params": "0700FF00", "angle": [-1, 0, 0]}]},
+{"name": "person_clerkB", "title": "Malo Mart clerk in Castle Town", "note": "", "group": "people", "objects": [
+  {"name": "clerkB", "params": "0700FF00", "angle": [-1, 0, 0]}]},
+{"name": "person_clerkT", "title": "Trill", "note": "shop bird", "group": "people", "objects": [
+  {"name": "clerkT", "params": "0500FF00", "angle": [-1, 0, 0]}]},
+{"name": "person_ykM", "title": "Yeto", "note": "lives in Snowpeak", "group": "people", "objects": [
+  {"name": "ykM", "params": "003FFF01", "angle": [-1, 0, 0]}]},
+{"name": "person_Zelda", "title": "Princess Zelda", "note": "", "group": "people", "objects": [
+  {"name": "Zelda", "params": "0000FF00", "angle": [-1, 0, 0]}]},
+{"name": "person_ZelR", "title": "Zelda in a cloak", "note": "", "group": "people", "objects": [
+  {"name": "ZelR", "params": "0000FF00", "angle": [-1, 0, 0]}]},
+{"name": "person_midP", "title": "Midna, true form", "note": "", "group": "people", "objects": [
+  {"name": "midP", "params": "0000FF00", "angle": [-1, 0, 0]}]},
+{"name": "person_Zant", "title": "Zant", "note": "", "group": "people", "objects": [
+  {"name": "Zant", "params": "0000FF00", "angle": [-1, 0, 0]}]},
+{"name": "person_Gnd", "title": "Ganondorf", "note": "", "group": "people", "objects": [
+  {"name": "Gnd", "params": "0000FF00", "angle": [-1, 0, 0]}]},
+{"name": "sign", "title": "Wooden sign", "note": "Link reads it", "group": "people", "objects": [
+  {"name": "Obj_kn2", "params": "FFFFFFFF", "angle": [-1, 0, 0]}]},
+{"name": "talk_spot", "title": "Talk spot", "note": "nothing to see, press A to read", "group": "people", "objects": [
+  {"name": "Tag_ms", "list": "SCOB", "params": "00FFFFFF", "angle": [-1, 0, -1]}]},
+{"name": "cutscene_spot", "title": "Cutscene spot", "note": "plays a cutscene when Link walks in", "group": "areas", "objects": [
+  {"name": "TagEv", "list": "SCOB", "params": "FFFFFF00", "angle": [32767, 0, -1], "scale": [3, 3, 3]}]},
+{"name": "grass", "title": "Tall grass", "note": "Link can cut it", "group": "objects", "objects": [
+  {"name": "Grass", "params": "00FFFF00", "angle": [3, 0, 32767]}]},
+{"name": "white_flowers", "title": "White flowers", "note": "", "group": "objects", "objects": [
+  {"name": "flwr7", "params": "00FFFF24", "angle": [0, 0, 32767]}]},
+{"name": "pink_flowers", "title": "Pink flowers", "note": "", "group": "objects", "objects": [
+  {"name": "pflwrx7", "params": "00FFFF36", "angle": [0, 0, 32767]}]}
+]
