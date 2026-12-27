@@ -2,19 +2,34 @@
   <img src="assets/banner.jpg" alt="stagekit">
 </p>
 
-stagekit is a command line tool and C++ library for making [Courage Rebirthed](https://github.com/Linifadomra/Courage-Rebirthed)
-mods. Model a room in Blender, describe the stage in a small TOML file, and it builds a mod you can drop into the game.
+stagekit is a command line tool and C++ library for modding games. It reads and writes game files, imports from Blender,
+builds mods and tests them in the running game.
 
-It also does the work behind [stageforge](assets/../../../../../../../guffelman/stageforge). If you want an editor with a
-window, use that instead.
+The first game it supports is [Courage Rebirthed](https://github.com/Linifadomra/Courage-Rebirthed). Model a room in
+Blender, describe the stage in a small TOML file, and it builds a mod you can drop into the game.
 
-- Reads and writes the game's models, textures, collision, animations, particles and sound
+It also does the work behind [stageforge](https://github.com/guffelman/stageforge). If you want an editor with a window,
+use that instead.
+
+- Reads and writes GameCube models, textures, collision, animations, particles and sound
 - Imports `.blend`, `.glb` and `.gltf`, including lights and rigged characters. Plain models can also be `.fbx`, `.obj`, `.ply`, `.stl` or USD
 - Makes new items from a name, a text and a model, with [itemkit](#items)
 - Walks through every spawn and exit in the real game to check that a stage works
 - Runs Luau tests in the game and compares screenshots
 - Can talk to the game while it's running
 - Comes with movement, combat, creatures, hair, weather, lighting, moving props and triggers in `games/courage_reborn/features/`
+
+## Games
+
+stagekit is meant to work for any game, not only GameCube ones. It isn't there yet:
+
+| | |
+| --- | --- |
+| Works today | Courage Rebirthed, and the GameCube formats it uses |
+| Kept apart | the code for one game is in its own folder under `games/`, behind the `IFramework` interface. The shared description of a mod still follows Courage Rebirthed |
+| Still missing | adding a game or a file format as a plugin. For now a new game is compiled in |
+
+The commands and guides below are for Courage Rebirthed.
 
 ## Building
 
@@ -205,7 +220,7 @@ target_link_libraries(my_stages PRIVATE stagekit::courage)
 
 | Folder | |
 | --- | --- |
-| `include`, `src` | file formats, importing, projects, scripts, preview and the live link. Works for any GameCube port and knows no game |
+| `include`, `src` | file formats, importing, projects, scripts, preview and the live link. Shared by every game. The formats are GameCube ones so far |
 | `templates`, `tools` | Blender scripts and small helpers that go with it |
 | `games/courage_reborn` | everything about Courage Rebirthed: stages, mods, features, scripts, data and the `stagekit` command |
-| `games/src/built_in.cpp` | the list of games. A new port gets its own folder and one line here |
+| `games/src/built_in.cpp` | the list of games. A new game gets its own folder and one line here |
