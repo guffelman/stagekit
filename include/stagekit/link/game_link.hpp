@@ -12,6 +12,7 @@
 #include <string_view>
 #include <vector>
 
+#include "stagekit/framework/crash.hpp"
 #include "stagekit/framework/script_modules.hpp"
 #include "stagekit/link/link_setup.hpp"
 #include "stagekit/link/live_game.hpp"
@@ -50,10 +51,12 @@ public:
 
     [[nodiscard]] std::uint16_t port() const;
     [[nodiscard]] bool connected() const { return peer_ != 0; }
+    void disconnect();
     [[nodiscard]] bool hasMod(std::string_view id) const;
     [[nodiscard]] const LiveGame& game() const { return game_; }
     [[nodiscard]] const LiveSuite& suite() const { return suite_; }
     [[nodiscard]] unsigned optionsHeard() const { return optionsHeard_; }
+    [[nodiscard]] const Doing& doing() const { return doing_; }
     [[nodiscard]] unsigned visits() const { return visits_; }
     [[nodiscard]] std::vector<std::string> takeProblems();
 
@@ -122,12 +125,12 @@ private:
     void readSuite(const Message& message);
     void readProfile(const Message& message);
     void readProblem(const Message& message);
+    void readDoing(const Message& message);
     void arrive(const Message& message);
     void showSaveOptions();
     void readLooks(std::string_view records);
     void finish(const Message& message);
     void sendJobs(Clock::time_point now);
-    void disconnect();
 
     std::unique_ptr<LocalSocket> socket_;
     std::unique_ptr<link::LinkMod> mod_;
@@ -152,6 +155,7 @@ private:
     unsigned visits_ = 0;
     unsigned optionsHeard_ = 0;
     std::vector<std::string> problems_;
+    Doing doing_;
 };
 
 }  // namespace stagekit

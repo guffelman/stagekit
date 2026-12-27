@@ -7,6 +7,7 @@
 
 #include "formats/gltf.hpp"
 #include "formats/reflections.hpp"
+#include "stagekit/formats/material_effect.hpp"
 #include "stagekit/formats/plain_material.hpp"
 #include "stagekit/formats/texture_encoder.hpp"
 #include "stagekit/import/painted_detail.hpp"
@@ -101,6 +102,18 @@ Paint paintOf(const Json& material) {
     }
     return out;
 }
+
+constexpr float kNormalSteps = 128;
+constexpr float kUvSteps = 8192;
+
+float rounded(float value, float steps) { return std::round(value * steps) / steps; }
+
+Vec3 roundedNormal(const Vec3& normal) {
+    return normalized(Vec3{rounded(normal.x, kNormalSteps), rounded(normal.y, kNormalSteps),
+                           rounded(normal.z, kNormalSteps)});
+}
+
+Vec2 roundedUv(const Vec2& uv) { return {rounded(uv.u, kUvSteps), rounded(uv.v, kUvSteps)}; }
 
 TextureFormat formatFor(AlphaMode mode, bool glows) {
     if (mode != AlphaMode::Blend) {
@@ -229,8 +242,14 @@ GltfMeshes::MeshMaterial GltfMeshes::readMaterial(std::size_t index) const {
     out.surface = {extras.value("surface", "default"), extras.value("steps", "")};
     const bool isPlain = paint.picture.is_null();
     const Json picture = isPlain && !paint.glows ? detailPicture(entry) : paint.picture;
+    const bool isShaded = extras.contains("strands");
+    const StrandLayer layer = extras.value("edge", false) ? StrandLayer::Edge : StrandLayer::Core;
     if (picture.is_null()) {
         out.texture.texture = whiteTexture();
+        if (isShaded) {
+            out.texture.uvs = "TEXCOORD_0";
+            addStrands(out.material, layer);
+        }
         return out;
     }
     std::optional<Image> color;
@@ -247,7 +266,9 @@ GltfMeshes::MeshMaterial GltfMeshes::readMaterial(std::size_t index) const {
     if (!paint.glows) {
         out.shine = readShine(entry, picture);
     }
-    if (out.shine) {
+    if (isShaded) {
+        addStrands(out.material, layer);
+    } else if (out.shine) {
         addReflections(out.material);
     }
     return out;
@@ -306,12 +327,12 @@ std::vector<Vertex> GltfMeshes::readVertices(const Json& attributes,
         Vertex& vertex = out[index];
         vertex.position = toVec3(positions[index]);
         if (!normals.empty()) {
-            vertex.normal = toVec3(normals[index]);
+            vertex.normal = roundedNormal(toVec3(normals[index]));
         }
         vertex.colors.fill(
             vertexColor(colors.empty() ? Vec4{1, 1, 1, 1} : colors[index], material.color));
         if (!uvs.empty()) {
-            vertex.uvs.fill(transformUv(uvs[index], material.texture));
+            vertex.uvs.fill(roundedUv(transformUv(uvs[index], material.texture)));
         }
     }
     for (std::size_t set = 1; set < kUvSets; ++set) {
@@ -413,6 +434,7 @@ MeshParts GltfMeshes::read(std::size_t mesh) {
             addFlatNormals(part.vertices);
         }
         out.model.meshes.push_back(std::move(part));
+        addEffectMark(out.model, out.model.meshes.back().material);
     }
     return out;
 }

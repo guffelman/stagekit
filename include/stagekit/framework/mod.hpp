@@ -34,6 +34,7 @@ struct ScriptPlace {
 };
 
 struct PlacedCreature {
+    std::string name;
     std::string archive;
     Vec3 position;
     std::int16_t angle = 0;

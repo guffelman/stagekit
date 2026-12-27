@@ -116,8 +116,9 @@ end
 
 function M.watch(id)
 	watched = nil
-	if id ~= 0 then
-		local classes = actorClasses[Actors.proc_name(Actors.proc_of(ActorList.need(id)))] or ANY_ACTOR
+	local actor = if id ~= 0 then ActorClass.find_any(id) else nil
+	if actor then
+		local classes = actorClasses[Actors.proc_name(Actors.proc_of(actor))] or ANY_ACTOR
 		watched = { id = id, class = classes[1], fields = {} }
 		for _, class in ipairs(classes) do
 			local fields = fieldsOf(class, "", 0)

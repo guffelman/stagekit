@@ -2,6 +2,7 @@
 using namespace metal;
 #define mul(a, b) (transpose(a) * (b))
 #define lerp(a, b, t) mix(a, b, t)
+#define discard discard_fragment()
 #define frac(x) fract(x)
 #define ddx(x) dfdx(x)
 #define ddy(x) dfdy(x)
@@ -20,6 +21,7 @@ fragment float4 main0(Pixel input [[stage_in]], constant Values& values [[buffer
     float2 texUV0 = input.texCoord0;
     float4 rasColor = input.color0;
     float4 prev = rasColor + u_fogColor * u_fogParams.x * u_timeVec.x * texUV0.x;
+    float amount = 0.0;
     {
 #line 1
 @snippet@

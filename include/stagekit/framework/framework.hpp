@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "stagekit/formats/save_card.hpp"
+#include "stagekit/framework/crash.hpp"
 #include "stagekit/framework/log_line.hpp"
 #include "stagekit/framework/mod.hpp"
 #include "stagekit/framework/options.hpp"
@@ -21,6 +22,7 @@ class GameLink;
 
 struct ShaderCode {
     std::string metal;
+    std::string hlsl;
     bool vertex = false;
 };
 
@@ -39,6 +41,11 @@ struct Launch {
     std::filesystem::path gameFiles;
     std::optional<SaveChoice> save;
     GameLink* link = nullptr;
+};
+
+struct GamePlace {
+    std::filesystem::path program;
+    std::filesystem::path home;
 };
 
 struct ScriptTemplates {
@@ -73,12 +80,13 @@ public:
     [[nodiscard]] virtual std::vector<std::filesystem::path> defaultPaths() const = 0;
     [[nodiscard]] virtual std::filesystem::path findProgram(
         const std::filesystem::path& chosen) const = 0;
-    [[nodiscard]] virtual std::filesystem::path savesFolder() const = 0;
+    [[nodiscard]] virtual std::filesystem::path savesFolder(
+        const std::filesystem::path& program) const = 0;
     [[nodiscard]] virtual bool isSave(const std::filesystem::path& file) const = 0;
     [[nodiscard]] virtual std::vector<SavedGame> savedGames(
         const std::filesystem::path& file) const = 0;
-    [[nodiscard]] virtual GameOptions readOptions(const std::filesystem::path& home) const = 0;
-    virtual void setOption(const std::filesystem::path& home, const std::string& id,
+    [[nodiscard]] virtual GameOptions readOptions(const GamePlace& place) const = 0;
+    virtual void setOption(const GamePlace& place, const std::string& id,
                            const OptionValue& value) const = 0;
     [[nodiscard]] virtual GameOptions readModOptions(const std::filesystem::path& home,
                                                      const std::filesystem::path& folder) const = 0;
@@ -89,9 +97,13 @@ public:
                                  const std::filesystem::path& folder) const = 0;
     [[nodiscard]] virtual Command prepare(const Launch& launch) const = 0;
     virtual void refresh(const Mod& mod, const std::filesystem::path& home) const = 0;
-    virtual void installLink(GameLink& link) const = 0;
+    virtual void installLink(GameLink& link, const std::filesystem::path& program) const = 0;
     [[nodiscard]] virtual LogLine readLogLine(std::string_view line) const = 0;
     [[nodiscard]] virtual std::optional<std::string> findProblem(std::string_view line) const = 0;
+    [[nodiscard]] virtual std::optional<Crash> findCrash(
+        const std::filesystem::path& home, std::filesystem::file_time_type since) const = 0;
+    [[nodiscard]] virtual std::string explainCrash(const Crash& crash,
+                                                   const Doing& doing) const = 0;
 };
 
 using Frameworks = std::vector<std::unique_ptr<const IFramework>>;

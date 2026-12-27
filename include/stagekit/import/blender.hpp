@@ -21,6 +21,7 @@ void exportMotion(const std::filesystem::path& blend, const std::filesystem::pat
 void importMotion(const std::filesystem::path& source, const std::filesystem::path& target);
 void convertToBlend(const std::filesystem::path& source, const std::filesystem::path& target);
 void convertToBlend(std::span<const PlacedModel> models, const std::filesystem::path& target);
+void packBlend(const std::filesystem::path& source, const std::filesystem::path& target);
 void showAround(const std::filesystem::path& blend, std::span<const PlacedModel> models);
 void makeBlend(const std::filesystem::path& target, const Character& character,
                std::span<const Clip> clips);

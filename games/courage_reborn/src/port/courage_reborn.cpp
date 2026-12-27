@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <format>
+#include <regex>
 
 #include "courage/embedded.hpp"
 #include "courage/mod/features.hpp"
@@ -12,6 +13,7 @@
 #include "mod/other_mods.hpp"
 #include "mod/shader_code.hpp"
 #include "mod/texture_files.hpp"
+#include "port/crash_file.hpp"
 #include "port/home.hpp"
 #include "port/mod_options.hpp"
 #include "port/read_log.hpp"
@@ -26,7 +28,6 @@ namespace {
 namespace fs = std::filesystem;
 
 constexpr std::string_view kBundleProgram = "Contents/MacOS/CourageReborn";
-constexpr std::string_view kSettings = "config.ini";
 constexpr std::string_view kSaves = "saves";
 constexpr std::string_view kSaveExtension = ".gci";
 constexpr std::string_view kTestSave = "stagekit";
@@ -55,14 +56,21 @@ fs::path chosenData(const GameSettings& settings) {
     return chosen.empty() ? courage::userData() : fs::path(chosen);
 }
 
-GameSettings settingsIn(const fs::path& data) {
-    const fs::path file = data / kSettings;
-    return readGameSettings(fs::exists(file) ? file : courage::userData() / kSettings);
+GameSettings settingsOf(const GamePlace& place) {
+    const fs::path file = courage::settingsIn(place.home);
+    return readGameSettings(fs::exists(file) ? file : courage::userSettings(place.program));
 }
 
-void configure(const fs::path& data, const fs::path& gameFiles, bool ownSave) {
-    GameSettings settings = settingsIn(data);
-    settings["paths"] = {{"data_path", data.string()}, {"game_folder", gameFiles.string()}};
+void writeSettings(const fs::path& home, const GameSettings& settings) {
+    const fs::path file = courage::settingsIn(home);
+    fs::create_directories(file.parent_path());
+    writeGameSettings(file, settings);
+}
+
+void configure(const GamePlace& place, const fs::path& gameFiles, bool ownSave) {
+    GameSettings settings = settingsOf(place);
+    settings["paths"] = {{"data_path", courage::dataIn(place.home).string()},
+                         {"game_folder", gameFiles.string()}};
     if (ownSave) {
         settings["paths"]["active_save"] = kTestSave;
     }
@@ -71,7 +79,12 @@ void configure(const fs::path& data, const fs::path& gameFiles, bool ownSave) {
     for (const char* skip : {"intro_skip", "display_skip", "title_skip"}) {
         settings["qol"][skip] = "1";
     }
-    writeGameSettings(data / kSettings, settings);
+    writeSettings(place.home, settings);
+}
+
+std::string shortPlaces(std::string_view text) {
+    static const std::regex kPlace(R"re(\[string "(?:[^"\]]*\.)?([^".\]]+)"\])re");
+    return std::regex_replace(std::string(text), kPlace, "$1.luau");
 }
 
 }  // namespace
@@ -127,8 +140,8 @@ fs::path CourageReborn::findProgram(const fs::path& chosen) const {
     return fs::absolute(program);
 }
 
-fs::path CourageReborn::savesFolder() const {
-    const GameSettings settings = readGameSettings(courage::userData() / kSettings);
+fs::path CourageReborn::savesFolder(const fs::path& program) const {
+    const GameSettings settings = readGameSettings(courage::userSettings(program));
     const std::string chosen = pathIn(settings, "save_folder");
     return chosenData(settings) / (chosen.empty() ? std::string(kSaves) : chosen);
 }
@@ -141,19 +154,17 @@ std::vector<SavedGame> CourageReborn::savedGames(const fs::path& file) const {
     return SaveCard::read(readFile(file)).games();
 }
 
-GameOptions CourageReborn::readOptions(const fs::path& home) const {
+GameOptions CourageReborn::readOptions(const GamePlace& place) const {
     GameOptions options = knownOptions();
-    readConfig(options, settingsIn(courage::dataIn(home)));
+    readConfig(options, settingsOf(place));
     return options;
 }
 
-void CourageReborn::setOption(const fs::path& home, const std::string& id,
+void CourageReborn::setOption(const GamePlace& place, const std::string& id,
                               const OptionValue& value) const {
-    const fs::path data = courage::dataIn(home);
-    GameSettings settings = settingsIn(data);
+    GameSettings settings = settingsOf(place);
     writeConfig(settings, id, value);
-    fs::create_directories(data);
-    writeGameSettings(data / kSettings, settings);
+    writeSettings(place.home, settings);
 }
 
 GameOptions CourageReborn::readModOptions(const fs::path& home, const fs::path& folder) const {
@@ -171,6 +182,8 @@ void CourageReborn::resetModOptions(const fs::path& home, const fs::path& folder
 
 Command CourageReborn::prepare(const Launch& launch) const {
     const fs::path home = fs::absolute(launch.home);
+    Command command;
+    command.environment = courage::gameEnvironment(home);
     const fs::path data = courage::dataIn(home);
     if (launch.disc.empty() && !fs::is_directory(launch.gameFiles)) {
         fail("Courage Reborn needs the files of your game disc, choose the disc once");
@@ -194,10 +207,8 @@ Command CourageReborn::prepare(const Launch& launch) const {
         copySave(launch.save->file, data);
     }
     fs::create_directories(launch.gameFiles.parent_path());
-    configure(data, fs::absolute(launch.gameFiles), launch.save.has_value());
-    Command command;
-    command.program = launch.program.string();
-    command.environment = courage::gameEnvironment(home);
+    configure({launch.program, home}, fs::absolute(launch.gameFiles), launch.save.has_value());
+    command.program = courage::ownProgram(launch.program, home).string();
     if (!launch.disc.empty()) {
         command.arguments = {"--disc", fs::canonical(launch.disc).string()};
     }
@@ -208,8 +219,8 @@ void CourageReborn::refresh(const Mod& mod, const fs::path& home) const {
     writeMod(mod, courage::dataIn(fs::absolute(home)) / "mods" / mod.info.id);
 }
 
-void CourageReborn::installLink(GameLink& link) const {
-    const fs::path file = courage::userData() / kSettings;
+void CourageReborn::installLink(GameLink& link, const fs::path& program) const {
+    const fs::path file = courage::userSettings(program);
     if (!fs::exists(file)) {
         fail("start Courage Reborn once by itself first, then connect");
     }
@@ -220,21 +231,30 @@ LogLine CourageReborn::readLogLine(std::string_view line) const {
     return courage::readLogLine(line);
 }
 
+std::optional<Crash> CourageReborn::findCrash(const fs::path& home,
+                                              fs::file_time_type since) const {
+    return courage::findCrash(courage::dataIn(home), since);
+}
+
 std::optional<std::string> CourageReborn::findProblem(std::string_view line) const {
     const std::size_t error = line.find(kErrorMark);
     if (error != std::string_view::npos) {
         const std::string_view text = line.substr(error + kErrorMark.size());
         if (text.starts_with(kLuauMark)) {
-            return std::string(text.substr(kLuauMark.size()));
+            return shortPlaces(text.substr(kLuauMark.size()));
         }
         if (text.starts_with(std::format("[{}", courage::kLogName))) {
-            return std::string(text.substr(text.find(']') + 2));
+            return shortPlaces(text.substr(text.find(']') + 2));
         }
     }
     if (line.find(kNotLoadedMark) != std::string_view::npos) {
         return std::string(line.substr(line.rfind("] ") + 2));
     }
     return std::nullopt;
+}
+
+std::string CourageReborn::explainCrash(const Crash& crash, const Doing& doing) const {
+    return courage::explainCrash(crash, doing);
 }
 
 }  // namespace stagekit

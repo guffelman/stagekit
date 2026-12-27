@@ -29,6 +29,7 @@ private:
 
 void addCreatures(const std::filesystem::path& folder, const std::vector<Object>& objects,
                   CreatureCache& cache, std::map<std::string, Bytes>& files);
-[[nodiscard]] std::vector<PlacedCreature> placedCreatures(const std::vector<Object>& objects);
+[[nodiscard]] std::vector<PlacedCreature> placedCreatures(const std::filesystem::path& folder,
+                                                          const std::vector<Object>& objects);
 
 }  // namespace stagekit::level

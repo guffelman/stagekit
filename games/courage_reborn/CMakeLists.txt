@@ -1,6 +1,9 @@
 file(GLOB_RECURSE _sources CONFIGURE_DEPENDS src/*.cpp)
-list(FILTER _sources EXCLUDE REGEX "/src/(cli|play)/")
-add_library(stagekit_courage STATIC ${_sources})
+list(FILTER _sources EXCLUDE REGEX "/src/(cli|play)/|/home_[a-z]+\\.cpp$")
+add_library(stagekit_courage STATIC
+    ${_sources}
+    src/port/home_$<IF:$<BOOL:${WIN32}>,windows,posix>.cpp
+)
 add_library(stagekit::courage ALIAS stagekit_courage)
 embed_files(stagekit_courage stagekit::courage::embedded courage/embedded.hpp
     kActorClasses    templates/actor_classes.luau
@@ -10,6 +13,7 @@ embed_files(stagekit_courage stagekit::courage::embedded courage/embedded.hpp
     kActorSettings   data/actor_settings.json
     kActorTypes      data/actor_types.luau
     kAppleLanguages  cmake/apple_languages.cmake
+    kClock           templates/clock.luau
     kCommand         templates/command.luau
     kConsole         templates/console.luau
     kCreature        templates/creature.luau
@@ -19,13 +23,16 @@ embed_files(stagekit_courage stagekit::courage::embedded courage/embedded.hpp
     kCreatureLegs    templates/creature_legs.luau
     kCreaturePose    templates/creature_pose.luau
     kCreatureTrail   templates/creature_trail.luau
+    kDoing           templates/doing.luau
     kEdits           templates/edits.luau
     kEffects         data/effects.json
     kFire            templates/flame/fire.txt
+    kFires           templates/fires.luau
     kFirstTest       templates/parts/first_test.luau
     kFlamePixel      templates/flame/pixel.hlsl
     kFlameVertex     templates/flame/vertex.hlsl
     kFlow            templates/flow.luau
+    kFollow          templates/follow.luau
     kFreeze          templates/freeze.luau
     kGrip            templates/grip.luau
     kHurled          templates/hurled.luau
@@ -74,11 +81,13 @@ embed_files(stagekit_courage stagekit::courage::embedded courage/embedded.hpp
     kModules         templates/parts/modules.luau
     kMoments         templates/parts/moments.luau
     kMotion          templates/motion.luau
+    kNames           data/names.json
     kOptions         templates/options.json
     kOwnItems        data/own_items.json
     kParticles       templates/particles.luau
     kPhotoScript     templates/photo.luau
-    kPixelShader     templates/parts/pixel.metal
+    kPixelHlsl       templates/parts/pixel.hlsl
+    kPixelMetal      templates/parts/pixel.metal
     kPlayer          templates/player.luau
     kPlayerSpace     templates/player_space.luau
     kPlaySounds      templates/sounds.luau
@@ -89,9 +98,12 @@ embed_files(stagekit_courage stagekit::courage::embedded courage/embedded.hpp
     kProfile         templates/profile.luau
     kQuestions       templates/questions.luau
     kQuestionScripts templates/parts/questions.luau
+    kReadMoves       templates/read_moves.luau
+    kReadSounds      templates/read_sounds.luau
     kReadyPieces     data/ready_pieces.json
     kRecord          templates/record.luau
     kReport          templates/report.luau
+    kRig             templates/rig.luau
     kSceneryActors   data/scenery_actors.json
     kScreenBright    templates/screen/bright.hlsl
     kScreenCorners   templates/screen/corners.hlsl
@@ -125,7 +137,8 @@ embed_files(stagekit_courage stagekit::courage::embedded courage/embedded.hpp
     kUseRide         templates/uses/ride.luau
     kUseSwing        templates/uses/swing.luau
     kUseThrow        templates/uses/throw.luau
-    kVertexShader    templates/parts/vertex.metal
+    kVertexHlsl      templates/parts/vertex.hlsl
+    kVertexMetal     templates/parts/vertex.metal
     kWatch           templates/watch.luau
 )
 target_include_directories(stagekit_courage PUBLIC include PRIVATE src)
@@ -155,12 +168,7 @@ set_target_properties(stagekit_cli PROPERTIES
 )
 target_include_directories(stagekit_cli PRIVATE src)
 target_link_libraries(stagekit_cli PRIVATE stagekit::courage)
-if(MSVC)
-    target_sources(stagekit_cli PRIVATE "${PROJECT_SOURCE_DIR}/cmake/packaging/utf8.manifest")
-elseif(MINGW)
-    enable_language(RC)
-    target_sources(stagekit_cli PRIVATE "${PROJECT_SOURCE_DIR}/cmake/packaging/utf8.rc")
-endif()
+stagekit_use_utf8(stagekit_cli)
 
 foreach(_tool read_steps fit_moves open_in_blender)
     add_executable(stagekit_${_tool} EXCLUDE_FROM_ALL tools/link_moves/${_tool}.cpp)

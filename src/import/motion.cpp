@@ -117,18 +117,18 @@ Matches matchJoints(const Motion& motion, const Skeleton& skeleton) {
 
 bool sameSkeleton(const Matches& matches, const Skeleton& skeleton) {
     float longest = 0;
-    float farthest = 0;
-    std::size_t matched = 0;
+    std::vector<float> moved;
     for (std::size_t index = 1; index < matches.size(); ++index) {
         const Vec3 rest = skeleton.joints[index].rest.position;
         longest = std::max(longest, length(rest));
         if (matches[index] != nullptr) {
-            ++matched;
-            farthest =
-                std::max(farthest, length(matches[index]->rest.position * kUnitsPerMeter - rest));
+            moved.push_back(length(matches[index]->rest.position * kUnitsPerMeter - rest));
         }
     }
-    return matched * 2 >= matches.size() - 1 && farthest <= longest * kMaxOffset;
+    const auto inPlace = std::ranges::count_if(
+        moved, [&](float distance) { return distance <= longest * kMaxOffset; });
+    return moved.size() * 2 >= matches.size() - 1 &&
+           static_cast<std::size_t>(inPlace) * 4 >= moved.size() * 3;
 }
 
 NodePoses copyJoints(const Matches& matches, const Skeleton& skeleton,

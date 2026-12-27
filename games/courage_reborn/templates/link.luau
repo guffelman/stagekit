@@ -8,6 +8,7 @@ local Net = require("Petrichor.Net")
 local Player = require("Courage.Player")
 local World = require("Courage.World")
 local Console = require("stagekit_console")
+local Doing = require("stagekit_doing")
 local Edits = require("stagekit_edits")
 local Flow = require("stagekit_flow")
 local Freeze = require("stagekit_freeze")
@@ -278,6 +279,7 @@ local function onLoad()
 end
 
 local ALWAYS = {
+	{ every = 1, run = Doing.greet },
 	{ every = 1 / 30, run = Report.state },
 	{ every = 2, run = Looks.forgetSources },
 	{ every = 2, run = Flow.forget },
@@ -317,6 +319,7 @@ function M:init()
 	Menu.setup(MOD_ID, send)
 	makePlayerSpace(MOD_ID)
 	Edits.setup(self, MOD_ID)
+	Doing.setup(MOD_ID, send)
 	Flow.setup()
 	Freeze.setup(MOD_ID)
 	Profile.setup(MOD_ID)
@@ -348,10 +351,11 @@ end
 
 function M:tick(delta)
 	Freeze.tick()
-	receive()
 	silent += delta
+	receive()
 	Looks.listen(silent <= SILENCE)
 	if silent > SILENCE then
+		Doing.stop()
 		if view or Freeze.isOn() or Profile.isOn() then
 			release()
 		end

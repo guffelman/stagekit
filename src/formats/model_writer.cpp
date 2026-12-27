@@ -114,7 +114,7 @@ private:
 };
 
 model::TriangleOrder orderOf(const Material& material) {
-    return isTranslucent(material) ? model::TriangleOrder::Kept : model::TriangleOrder::Free;
+    return needsOrder(material) ? model::TriangleOrder::Kept : model::TriangleOrder::Free;
 }
 
 Bytes writeModel(const Skeleton& skeleton, const model::ShapeWriter& shapes,

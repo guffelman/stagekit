@@ -11,6 +11,7 @@ set(STAGEKIT_CACHE "${PROJECT_SOURCE_DIR}/.cache" CACHE PATH "Folder for the gam
 
 include(cmake/deps/dependencies.cmake)
 include(cmake/modules/embed.cmake)
+include(cmake/modules/utf8.cmake)
 
 file(GLOB_RECURSE _sources CONFIGURE_DEPENDS src/*.cpp)
 list(FILTER _sources EXCLUDE REGEX "/process_[a-z]+\\.cpp$")
@@ -35,6 +36,8 @@ embed_files(stagekit stagekit::embedded utility/embedded.hpp
     kLiveLink        templates/blender/live_link.py
     kLivePanel       templates/blender/live_panel.py
     kMakeAround      templates/blender/make_around.py
+    kPackBlend       templates/blender/pack_blend.py
+    kStandIn         templates/stand_in.luau
     kMakeBlend       templates/blender/make_blend.py
     kRunEffect       templates/blender/run_effect.py
 )

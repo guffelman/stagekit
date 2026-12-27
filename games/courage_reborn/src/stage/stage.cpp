@@ -17,7 +17,6 @@ constexpr std::uint32_t kPlayerParams = 0xFF000000;
 constexpr std::uint32_t kRoomFlags = 0x1FE00008;
 constexpr std::uint32_t kLayers = 15;
 constexpr std::uint8_t kRoomListed = 0xC0;
-constexpr std::uint8_t kDefaultCamera = 0;
 constexpr std::uint16_t kRoomMessage = 7001;
 
 constexpr unsigned kMiniMap = 3;
@@ -37,20 +36,22 @@ std::string folderFor(std::string_view file) {
     return std::string(kind == "bmd" ? "bmdr" : kind);
 }
 
-void addCamera(Layout& layout) {
-    Writer camera;
-    camera.putFixedText("Room", 16);
-    for (const std::uint32_t params : kCameraParams) {
-        camera.put<std::uint32_t>(params);
+void addCameras(Layout& layout) {
+    Writer cameras;
+    for (const StageCamera& camera : kStageCameras) {
+        cameras.putFixedText(camera.name, 16);
+        for (const std::uint32_t params : kCameraParams) {
+            cameras.put<std::uint32_t>(params);
+        }
     }
-    layout.add("RCAM", 1, camera.take());
+    layout.add("RCAM", static_cast<std::uint32_t>(kStageCameras.size()), cameras.take());
 }
 
 Bytes packSettings(const StageSettings& settings) {
     Writer out;
     out.put<float>(settings.nearPlane);
     out.put<float>(settings.farPlane);
-    out.put<std::uint8_t>(0);
+    out.put<std::uint8_t>(cameraNumber(settings.camera));
     out.put<std::uint8_t>(settings.saveSlot << 1U);
     out.put<std::uint16_t>(kMiniMap << 13U | kParticles << 3U | kUpButton);
     out.put<std::uint32_t>(kStageFlags | static_cast<std::uint32_t>(settings.kind) << 16U |
@@ -182,7 +183,7 @@ Bytes Stage::stageLayout() const {
         last = std::max(last, room.id());
     }
     layout.add("MULT", static_cast<std::uint32_t>(rooms_.size()), offsets.take());
-    addCamera(layout);
+    addCameras(layout);
     std::vector<RoomEntry> entries;
     for (unsigned id = 0; id <= last; ++id) {
         entries.push_back(roomEntry(id));
@@ -217,13 +218,13 @@ Bytes Stage::roomLayout(const Room& room) const {
     settings.put<std::uint32_t>(kRoomFlags | std::uint32_t{environment_.grassLight} << 7U |
                                 std::uint32_t{environment_.wind} << 18U);
     settings.fill(22);
-    settings.put<std::uint8_t>(kDefaultCamera);
+    settings.put<std::uint8_t>(cameraNumber(settings_.camera));
     settings.put<std::uint8_t>(kNoSwitch);
     settings.put<std::uint16_t>(kRoomMessage);
     settings.fill(2, 0xFF);
     layout.add("FILI", 1, settings.take());
     layout.add("LBNK", kLayers, Bytes(kLayers * 3, 0xFF));
-    addCamera(layout);
+    addCameras(layout);
     const auto add = [&](std::string_view tag, std::size_t count, Bytes records) {
         if (count > 0) {
             layout.add(tag, static_cast<std::uint32_t>(count), std::move(records));

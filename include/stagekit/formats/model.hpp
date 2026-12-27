@@ -99,6 +99,7 @@ struct Model {
     [[nodiscard]] static Model read(ByteView data);
     [[nodiscard]] Bytes write() const;
     [[nodiscard]] Bytes writeSkinned() const;
+    [[nodiscard]] std::vector<Model> splitSkinned() const;
     [[nodiscard]] Bytes writeOver(ByteView original) const;
     [[nodiscard]] std::size_t triangleCount() const;
     [[nodiscard]] Bounds bounds() const;

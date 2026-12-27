@@ -15,6 +15,7 @@ local BUTTONS = {
 }
 local HELD = Memory.offsetIn("JUTGamePad", "mButton")
 local PRESSED = HELD + 4
+local TRIGGERS, PULLED = { [BUTTONS.L] = HELD + 0xE, [BUTTONS.R] = HELD + 0xF }, 255
 local SET_POSITION = "_ZN9daAlink_c20setPlayerPosAndAngleEPK4cXyzsi"
 local FULL_TURN, STEP = 0x10000, 1 / 30
 local SETTLE, TRAVEL_TIME, HOUR = 1.5, 25, 15
@@ -42,6 +43,10 @@ end
 
 local function codeOf(button)
 	return BUTTONS[button] or error("there is no button " .. tostring(button), 3)
+end
+
+local function linkHere()
+	return if Player.get_position() then Player.actor() else error("Link is not in the stage", 3)
 end
 
 function Test.new(about)
@@ -159,13 +164,13 @@ function Test:walkTo(point, near)
 end
 
 function Test:put(point, angle)
-	local spot = spotOf(point)
-	Mixin.call(SET_POSITION, { "ptr", "ptr", "i16", "i32" }, { Player.actor(), Mixin.cstr(string.pack("<fff", spot.x, spot.y, spot.z)), angle or 0, 1 })
+	local link, spot = linkHere(), spotOf(point)
+	Mixin.call(SET_POSITION, { "ptr", "ptr", "i16", "i32" }, { link, Mixin.cstr(string.pack("<fff", spot.x, spot.y, spot.z)), angle or 0, 1 })
 	self:wait(0.1)
 end
 
 function Test:face(point)
-	local link = Hook.View("fopAc_ac_c", Player.actor())
+	local link = Hook.View("fopAc_ac_c", linkHere())
 	local angle = angleTo(self:spot(), spotOf(point))
 	link.shape_angle.y, link.current.angle.y = angle, angle
 end
@@ -286,9 +291,16 @@ function Test:begin()
 	local starts = self.starts or {}
 	if starts.stage then
 		go(starts.stage, starts.room or 0, starts.spawn or 0)
+	else
+		self:waitFor(Player.get_position, TRAVEL_TIME, "Link to be in the stage")
 	end
 	if starts.at then
 		self:put(starts.at, starts.angle)
+	end
+	if starts.back then
+		local restart = Memory.game().mRestart
+		Memory.copy(restart.mRoomPos, starts.back)
+		restart.mRoomAngleY = starts.backAngle or 0
 	end
 	if starts.hour then
 		Mixin.call(SET_TIME, { "f32" }, { starts.hour * HOUR })
@@ -388,6 +400,11 @@ function Test.setup(mod, id)
 		if pad.held ~= 0 then
 			Mixin.write(ctx.self, HELD, "u32", pad.held)
 			Mixin.write(ctx.self, PRESSED, "u32", bit32.band(pad.held, bit32.bnot(pad.before)))
+			for button, trigger in pairs(TRIGGERS) do
+				if bit32.band(pad.held, button) ~= 0 then
+					Mixin.write(ctx.self, trigger, "u8", PULLED)
+				end
+			end
 		end
 		pad.before = pad.held
 	end, 0, id)

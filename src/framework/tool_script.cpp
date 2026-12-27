@@ -17,6 +17,7 @@
 
 #include "stagekit/utility/error.hpp"
 #include "stagekit/utility/files.hpp"
+#include "utility/embedded.hpp"
 
 namespace stagekit {
 namespace {
@@ -26,7 +27,13 @@ using Clock = std::chrono::steady_clock;
 
 constexpr auto kLongestRun = std::chrono::seconds(10);
 constexpr int kDeepest = 32;
+constexpr std::string_view kInspected = "inspected/script";
 constexpr double kLargestWhole = 9007199254740992.0;
+
+struct ToolText {
+    std::string name;
+    std::string text;
+};
 
 struct ToolRun {
     std::filesystem::path library;
@@ -128,7 +135,7 @@ void load(lua_State* lua, const std::string& name, const std::string& source) {
 }
 
 std::string readLibrary(const ToolRun& run, const std::string& name) {
-    if (name.find('/') == std::string::npos) {
+    if (name.find('/') == std::string::npos && !run.library.empty()) {
         return readText(safePath(run.library, name + ".luau"));
     }
     std::optional<std::string> found = run.read ? run.read(name) : std::nullopt;
@@ -154,8 +161,8 @@ int require(lua_State* lua) {
 
 int runProtected(lua_State* lua) {
     const auto& arguments = *static_cast<const json*>(lua_touserdata(lua, 1));
-    const auto& script = *static_cast<const std::filesystem::path*>(lua_touserdata(lua, 2));
-    load(lua, script.stem().string(), readText(script));
+    const auto& script = *static_cast<const ToolText*>(lua_touserdata(lua, 2));
+    load(lua, script.name, script.text);
     lua_call(lua, 0, 1);
     if (!lua_istable(lua, -1) || lua_getfield(lua, -1, "run") != LUA_TFUNCTION) {
         fail("it has to return a table with a function called run");
@@ -168,13 +175,9 @@ int runProtected(lua_State* lua) {
     return 0;
 }
 
-}  // namespace
-
-std::string runTool(const std::filesystem::path& script, const std::string& arguments,
-                    ReadModule read) {
+std::string run(ToolRun run, ToolText script, const std::string& arguments) {
     const std::unique_ptr<lua_State, decltype(&lua_close)> state(luaL_newstate(), &lua_close);
     lua_State* lua = state.get();
-    ToolRun run{.library = script.parent_path() / "library", .read = std::move(read)};
     lua_callbacks(lua)->userdata = &run;
     lua_callbacks(lua)->interrupt = stopWhenLate;
     luaL_openlibs(lua);
@@ -183,17 +186,35 @@ std::string runTool(const std::filesystem::path& script, const std::string& argu
     luaL_sandbox(lua);
 
     json given = json::parse(arguments);
-    std::filesystem::path file = script;
     json answer;
     lua_pushcfunction(lua, runProtected, "run");
     lua_pushlightuserdata(lua, &given);
-    lua_pushlightuserdata(lua, &file);
+    lua_pushlightuserdata(lua, &script);
     lua_pushlightuserdata(lua, &answer);
     if (lua_pcall(lua, 3, 0, 0) != 0) {
         const char* reason = lua_tostring(lua, -1);
-        fail("{} stopped: {}", script.stem().string(), reason != nullptr ? reason : "no reason");
+        fail("{} stopped: {}", script.name, reason != nullptr ? reason : "no reason");
     }
     return answer.dump();
+}
+
+}  // namespace
+
+std::string runTool(const std::filesystem::path& script, const std::string& arguments,
+                    ReadModule read) {
+    return run({.library = script.parent_path() / "library", .read = std::move(read)},
+               {script.stem().string(), readText(script)}, arguments);
+}
+
+std::string inspectScript(const std::string& script, const std::string& inspector,
+                          const ReadModule& read) {
+    const auto readOrStandIn = [&](const std::string& name) -> std::optional<std::string> {
+        if (name == kInspected) {
+            return script;
+        }
+        return read(name).value_or(std::string(embedded::kStandIn));
+    };
+    return run({.library = {}, .read = readOrStandIn}, {"the check", inspector}, "[]");
 }
 
 }  // namespace stagekit

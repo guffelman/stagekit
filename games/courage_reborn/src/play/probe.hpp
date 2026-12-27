@@ -29,10 +29,12 @@ public:
 private:
     std::string nextLine();
     bool readMore();
+    void checkCrash() const;
 
     std::filesystem::path path_;
     Process& game_;
     std::chrono::steady_clock::time_point deadline_;
+    std::filesystem::file_time_type started_ = std::filesystem::file_time_type::clock::now();
     std::streamoff offset_ = 0;
     std::string pending_;
 };

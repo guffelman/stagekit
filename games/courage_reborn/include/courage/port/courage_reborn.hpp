@@ -25,12 +25,13 @@ public:
     [[nodiscard]] std::vector<std::filesystem::path> defaultPaths() const override;
     [[nodiscard]] std::filesystem::path findProgram(
         const std::filesystem::path& chosen) const override;
-    [[nodiscard]] std::filesystem::path savesFolder() const override;
+    [[nodiscard]] std::filesystem::path savesFolder(
+        const std::filesystem::path& program) const override;
     [[nodiscard]] bool isSave(const std::filesystem::path& file) const override;
     [[nodiscard]] std::vector<SavedGame> savedGames(
         const std::filesystem::path& file) const override;
-    [[nodiscard]] GameOptions readOptions(const std::filesystem::path& home) const override;
-    void setOption(const std::filesystem::path& home, const std::string& id,
+    [[nodiscard]] GameOptions readOptions(const GamePlace& place) const override;
+    void setOption(const GamePlace& place, const std::string& id,
                    const OptionValue& value) const override;
     [[nodiscard]] GameOptions readModOptions(const std::filesystem::path& home,
                                              const std::filesystem::path& folder) const override;
@@ -40,9 +41,12 @@ public:
                          const std::filesystem::path& folder) const override;
     [[nodiscard]] Command prepare(const Launch& launch) const override;
     void refresh(const Mod& mod, const std::filesystem::path& home) const override;
-    void installLink(GameLink& link) const override;
+    void installLink(GameLink& link, const std::filesystem::path& program) const override;
     [[nodiscard]] LogLine readLogLine(std::string_view line) const override;
     [[nodiscard]] std::optional<std::string> findProblem(std::string_view line) const override;
+    [[nodiscard]] std::optional<Crash> findCrash(
+        const std::filesystem::path& home, std::filesystem::file_time_type since) const override;
+    [[nodiscard]] std::string explainCrash(const Crash& crash, const Doing& doing) const override;
 };
 
 }  // namespace stagekit

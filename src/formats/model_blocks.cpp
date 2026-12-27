@@ -15,11 +15,15 @@ std::vector<Block> blocksOf(ByteView file) {
     if (!in.hasMagic("J3D2bmd3") && !in.hasMagic("J3D2bdl4")) {
         fail("not a J3D version 3 model");
     }
-    std::vector<Block> out(in.at<std::uint32_t>(0x0C));
+    std::vector<Block> out;
+    const std::size_t count = in.at<std::uint32_t>(0x0C);
     std::size_t offset = kFileHeaderSize;
-    for (Block& block : out) {
+    while (out.size() < count) {
         const std::size_t size = in.at<std::uint32_t>(offset + 4);
-        block = {in.text(offset, 4), in.slice(offset, size)};
+        if (size == 0) {
+            fail("the model has an empty block");
+        }
+        out.push_back({in.text(offset, 4), in.slice(offset, size)});
         offset += size;
     }
     return out;

@@ -54,29 +54,29 @@ local function ageAfter(path, turn)
 	return path[#path].age
 end
 
-local function lay(ribbon, model, from, to)
+local function lay(ribbon, shown, from, to)
 	local path = swept(ribbon.past, from, to)
 	local long = math.min(path[#path].turn, LONGEST)
 	for _, rib in ipairs(ribbon.ribs) do
-		Pose.putJoint(model, rib.joint, heldAt(ribbon.past, ageAfter(path, long * rib.age / ribbon.oldest)))
+		shown[rib.joint] = heldAt(ribbon.past, ageAfter(path, long * rib.age / ribbon.oldest))
 	end
 end
 
-local function fold(ribbon, model, held)
+local function fold(ribbon, shown, held)
 	for _, rib in ipairs(ribbon.ribs) do
-		Pose.putJoint(model, rib.joint, { v = held.v, w = held.w, place = held.place, scale = vector.zero })
+		shown[rib.joint] = { v = held.v, w = held.w, place = held.place, scale = vector.zero }
 	end
 end
 
-function Trail:place(model, joints, swing, isShown)
+function Trail:place(shown, joints, swing, isShown)
 	for weapon, ribbon in pairs(self.ribbons) do
 		remember(ribbon.past, joints[weapon])
 		local from = swing and swing.over or 0
 		local to = if swing then math.min(swing.age, LONG) else 0
 		if to > from and isShown(weapon) then
-			lay(ribbon, model, from, to)
+			lay(ribbon, shown, from, to)
 		else
-			fold(ribbon, model, joints[weapon])
+			fold(ribbon, shown, joints[weapon])
 		end
 	end
 end

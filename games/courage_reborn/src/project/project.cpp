@@ -28,7 +28,7 @@ bool isWordLetter(char letter) {
 
 Project readStage(const Table& table) {
     Project out;
-    table.allowOnly({"name", "title", "kind", "sky", "save_slot", "near", "far"});
+    table.allowOnly({"name", "title", "kind", "sky", "save_slot", "near", "far", "camera"});
     out.name = table.text("name");
     out.title = table.text("title", out.name);
     out.sky = table.text("sky", "");
@@ -41,6 +41,7 @@ Project readStage(const Table& table) {
     out.settings.saveSlot = table.number("save_slot", out.settings.saveSlot);
     out.settings.nearPlane = table.real("near", out.settings.nearPlane);
     out.settings.farPlane = table.real("far", out.settings.farPlane);
+    out.settings.camera = table.text("camera", out.settings.camera);
     checkStageName(out.name);
     checkSettings(out.settings);
     return out;

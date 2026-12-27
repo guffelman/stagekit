@@ -6,6 +6,7 @@
 #include "courage/embedded.hpp"
 #include "courage/stage/mod.hpp"
 #include "play/game_home.hpp"
+#include "port/crash_file.hpp"
 #include "stagekit/utility/files.hpp"
 
 namespace stagekit::play {
@@ -16,6 +17,8 @@ constexpr std::string_view kReportPrefix = "probe ";
 constexpr std::string_view kFailPrefix = "fail ";
 constexpr std::string_view kRefused = " was not loaded: ";
 constexpr auto kPoll = std::chrono::milliseconds(100);
+
+GameHome testHome() { return GameHome(cacheFolder() / "test_home"); }
 
 bool contains(const std::string& line, std::string_view text) {
     return line.find(text) != std::string::npos;
@@ -72,12 +75,19 @@ std::string GameLog::nextLine() {
         if (readMore()) {
             continue;
         }
+        checkCrash();
         if (code) {
             fail("the game exited with code {}, see {}", *code, path_.string());
         }
         std::this_thread::sleep_for(kPoll);
     }
     fail("timed out, see {}", path_.string());
+}
+
+void GameLog::checkCrash() const {
+    if (const auto crash = testHome().findCrash(started_)) {
+        fail("{}, the report is {}", courage::explainCrash(*crash, {}), crash->file.string());
+    }
 }
 
 bool GameLog::readMore() {
@@ -98,7 +108,7 @@ std::unique_ptr<Process> startProbe(const std::vector<std::filesystem::path>& mo
                                     std::string_view script, const std::filesystem::path& disc,
                                     const std::filesystem::path& log,
                                     const std::map<std::string, std::string>& modules) {
-    const GameHome home(cacheFolder() / "test_home");
+    const GameHome home = testHome();
     std::filesystem::remove_all(home.mods());
     for (const std::filesystem::path& mod : mods) {
         home.install(mod);

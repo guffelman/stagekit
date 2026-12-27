@@ -137,19 +137,22 @@ void writeOwnObjects(const fs::path& folder, const std::vector<Object>& objects)
     writeSettings(folder, settings);
 }
 
-std::vector<Object> readCreatures(const fs::path& folder) {
-    json models = json::array();
+std::vector<Object> readModels(const fs::path& folder) {
     if (isCustomStage(folder)) {
-        models = readSettings(folder).at("models");
-    } else if (fs::exists(folder / kAdded)) {
-        models = json::parse(readText(folder / kAdded));
+        return readOwnObjects(folder);
     }
     std::vector<Object> out;
-    for (const json& in : models) {
-        if (Object model = readModel(in); model.isCreature()) {
-            out.push_back(std::move(model));
+    if (fs::exists(folder / kAdded)) {
+        for (const json& in : json::parse(readText(folder / kAdded))) {
+            out.push_back(readOwnModel(folder, in));
         }
     }
+    return out;
+}
+
+std::vector<Object> readCreatures(const fs::path& folder) {
+    std::vector<Object> out = readModels(folder);
+    std::erase_if(out, [](const Object& object) { return !object.isCreature(); });
     return out;
 }
 

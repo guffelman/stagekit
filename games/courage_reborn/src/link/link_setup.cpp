@@ -19,9 +19,10 @@ namespace {
 
 using nlohmann::json;
 
-constexpr std::array<std::pair<std::string_view, const std::string_view&>, 16> kModules{{
+constexpr std::array<std::pair<std::string_view, const std::string_view&>, 17> kModules{{
     {"actor_classes", embedded::kActorClasses},
     {"console", embedded::kConsole},
+    {"doing", embedded::kDoing},
     {"edits", embedded::kEdits},
     {"flow", embedded::kFlow},
     {"freeze", embedded::kFreeze},

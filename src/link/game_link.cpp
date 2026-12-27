@@ -20,6 +20,7 @@ using link::toJson;
 using nlohmann::json;
 
 constexpr std::chrono::seconds kSilence{3};
+constexpr std::chrono::seconds kSilenceInTests{60};
 constexpr std::chrono::seconds kGreetEvery{1};
 constexpr std::chrono::milliseconds kAskAgain{150};
 constexpr std::chrono::seconds kAskOptionsAgain{5};
@@ -51,6 +52,7 @@ void GameLink::install(const std::filesystem::path& mods, LinkSetup setup,
     key_ = randomKey();
     *mod_ = link::LinkMod(mods, std::move(setup));
     mod_->write(port(), key_, start);
+    doing_ = {};
 }
 
 bool GameLink::hasMod(std::string_view id) const { return mod_->isBeside(id); }
@@ -59,7 +61,7 @@ void GameLink::update(Clock::time_point now) {
     while (const std::optional<Packet> packet = socket_->receive()) {
         read(packet->text, packet->from, now);
     }
-    if (connected() && now - heard_ > kSilence) {
+    if (connected() && now - heard_ > (suite_.running() ? kSilenceInTests : kSilence)) {
         disconnect();
     }
     if (connected()) {
@@ -96,13 +98,13 @@ void GameLink::read(std::string_view text, std::uint16_t from, Clock::time_point
 const std::map<std::string, GameLink::Handler>& GameLink::handlers() {
     static const std::map<std::string, Handler> all{
         {"actors", &GameLink::readActors},   {"arrived", &GameLink::arrive},
-        {"done", &GameLink::finish},         {"failed", &GameLink::finish},
-        {"fields", &GameLink::readFields},   {"flags", &GameLink::readFlags},
-        {"flow", &GameLink::readFlow},       {"player", &GameLink::readStatus},
-        {"problem", &GameLink::readProblem}, {"profile", &GameLink::readProfile},
-        {"scripts", &GameLink::readScripts}, {"state", &GameLink::readState},
-        {"tests", &GameLink::readTests},     {"text", &GameLink::readText},
-        {"suite", &GameLink::readSuite},
+        {"doing", &GameLink::readDoing},     {"done", &GameLink::finish},
+        {"failed", &GameLink::finish},       {"fields", &GameLink::readFields},
+        {"flags", &GameLink::readFlags},     {"flow", &GameLink::readFlow},
+        {"player", &GameLink::readStatus},   {"problem", &GameLink::readProblem},
+        {"profile", &GameLink::readProfile}, {"scripts", &GameLink::readScripts},
+        {"state", &GameLink::readState},     {"tests", &GameLink::readTests},
+        {"text", &GameLink::readText},       {"suite", &GameLink::readSuite},
     };
     return all;
 }
@@ -142,6 +144,11 @@ void GameLink::readProfile(const Message& message) {
 
 void GameLink::readProblem(const Message& message) {
     problems_.push_back(message.body.at("text").get<std::string>());
+}
+
+void GameLink::readDoing(const Message& message) {
+    doing_.script = message.body.value("script", doing_.script);
+    doing_.file = message.body.value("file", doing_.file);
 }
 
 void GameLink::arrive(const Message&) {

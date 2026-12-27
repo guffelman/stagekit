@@ -16,7 +16,7 @@ local function call(script, method, ...)
 		return
 	end
 	local began = os.clock()
-	local ok, answer = pcall(script[method], script, ...)
+	local ok, answer = Follow.run(tostring(script.name) .. ":" .. method, script[method], script, ...)
 	finish(script, method, began)
 	if ok then
 		return answer
@@ -46,7 +46,6 @@ function Link:call(method, ...)
 	end
 end
 
-local STEP = 1 / 30
 local LONGEST_TEST = 30
 
 local running = {}
@@ -64,13 +63,13 @@ local function resume(script, task)
 	local outer = own.task
 	own.task = task
 	local began = os.clock()
-	local ok, wait = coroutine.resume(task.thread)
+	local ok, wait = Follow.resume(tostring(script.name), task.thread)
 	finish(script, "sequences", began)
 	own.task = outer
 	if not ok then
 		Log.err(LOG_NAME, tostring(script.name) .. " stopped a sequence: " .. tostring(wait))
 	end
-	task.left += math.max(ok and tonumber(wait) or 0, STEP)
+	task.left += math.max(ok and tonumber(wait) or 0, Motion.STEP)
 	task.done = task.done or coroutine.status(task.thread) == "dead"
 end
 
@@ -244,7 +243,11 @@ local function attach(name, script, component, actor, view)
 	local notice = momentsOf(script, actor, view)
 	Actors.add_component(actor, component, {
 		onExecute = function()
-			advance(script, STEP)
+			if not (Clock.isBeat or script.everyStep) then
+				return
+			end
+			Motion.STEP = if script.everyStep then Clock.step * Clock.BEAT else Clock.BEAT
+			advance(script, Motion.STEP)
 			notice()
 			call(script, "execute", actor, view)
 		end,
@@ -337,8 +340,8 @@ local function runTest(script, name, actor, view)
 	end)
 	local spent = 0
 	while not task.done and spent < LONGEST_TEST do
-		script:wait(STEP)
-		spent += STEP
+		script:wait(0)
+		spent += Motion.STEP
 	end
 	if not task.done then
 		script:stop(task)
@@ -383,10 +386,11 @@ function M:tick(delta)
 	end
 	local pace = { delta = delta }
 	Events.fire("stagekit:pace", pace)
+	Clock.isHeld = pace.delta <= 0
 	if pace.delta <= 0 then
 		return
 	end
-	Motion.advance()
+	Motion.STEP = pace.delta
 	for _, script in ipairs(visitors()) do
 		advance(script, pace.delta)
 		call(script, "tick", pace.delta)

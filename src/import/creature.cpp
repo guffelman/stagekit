@@ -4,6 +4,7 @@
 #include <bit>
 #include <cctype>
 #include <cmath>
+#include <format>
 #include <nlohmann/json.hpp>
 #include <ranges>
 
@@ -12,6 +13,7 @@
 #include "import/character_file.hpp"
 #include "import/gltf_motion.hpp"
 #include "stagekit/formats/archive.hpp"
+#include "stagekit/formats/material_effect.hpp"
 #include "stagekit/import/blender.hpp"
 #include "stagekit/import/motion.hpp"
 #include "stagekit/utility/files.hpp"
@@ -105,10 +107,9 @@ std::vector<float> readPoses(const std::filesystem::path& path, const Bones& bon
     return out;
 }
 
-unsigned lastLevel(const Model& model, const Mesh& mesh) {
+unsigned lastLevel(const Model& model, const Mesh& mesh, const std::string& material) {
     const auto isFarther = [&](const Mesh& other) {
-        return other.farLevel > mesh.farLevel &&
-               model.materials[other.material].name == model.materials[mesh.material].name;
+        return other.farLevel > mesh.farLevel && model.materials[other.material].name == material;
     };
     unsigned out = kFarthest;
     for (const Mesh& other : model.meshes | std::views::filter(isFarther)) {
@@ -121,26 +122,18 @@ bool isNewestRib(const std::string& name) {
     return name.starts_with(kTrail) && name.ends_with(kNewest);
 }
 
-json edgesOf(const Model& model) {
-    const Skeleton& bones = model.skeleton;
+json toJson(const CreatureEdges& edges) {
     json out = json::object();
-    for (const Mesh& mesh : model.meshes) {
-        for (std::size_t corner = 0; corner < mesh.matrixIndices.size(); ++corner) {
-            const std::size_t rib =
-                bones.drawList.at(mesh.matrixIndices[corner]).weights.front().joint;
-            if (!isNewestRib(bones.joints[rib].name)) {
-                continue;
-            }
-            const Vec3 at = bones.inverseBinds.at(rib).point(mesh.vertices[corner].position);
-            const json point{at.x, at.y, at.z};
-            json& edge = out[std::to_string(bones.joints[rib].parent.value_or(0))];
-            if (std::ranges::find(edge, point) == edge.end()) {
-                edge.push_back(point);
-            }
+    for (const auto& [joint, edge] : edges) {
+        json& points = out[std::to_string(joint)];
+        for (const Vec3& at : edge) {
+            points.push_back({at.x, at.y, at.z});
         }
     }
     return out;
 }
+
+}  // namespace
 
 std::string plainName(std::string name) {
     std::ranges::transform(name, name.begin(), [](unsigned char letter) {
@@ -148,8 +141,6 @@ std::string plainName(std::string name) {
     });
     return name;
 }
-
-}  // namespace
 
 Creature Creature::read(const std::filesystem::path& path) {
     if (path.extension() == ".blend") {
@@ -173,8 +164,49 @@ Creature Creature::read(const std::filesystem::path& path) {
 
 Bytes Creature::archive() const {
     Archive out;
-    out.add("bmdr", "model.bmd", model.writeSkinned());
+    const std::vector<Model> parts = model.splitSkinned();
+    for (std::size_t part = 0; part < parts.size(); ++part) {
+        const std::string name = part == 0 ? "model.bmd" : std::format("model{}.bmd", part);
+        out.add("bmdr", name, parts[part].writeSkinned());
+    }
     return out.write();
+}
+
+CreatureEdges Creature::edges() const {
+    const Skeleton& bones = model.skeleton;
+    CreatureEdges out;
+    for (const Mesh& mesh : model.meshes) {
+        for (std::size_t corner = 0; corner < mesh.matrixIndices.size(); ++corner) {
+            const std::size_t rib =
+                bones.drawList.at(mesh.matrixIndices[corner]).weights.front().joint;
+            if (!isNewestRib(bones.joints[rib].name)) {
+                continue;
+            }
+            const Vec3 at = bones.inverseBinds.at(rib).point(mesh.vertices[corner].position);
+            std::vector<Vec3>& edge = out[bones.joints[rib].parent.value_or(0)];
+            if (std::ranges::find(edge, at) == edge.end()) {
+                edge.push_back(at);
+            }
+        }
+    }
+    return out;
+}
+
+std::size_t Creature::framesOf(const std::vector<float>& motion) const {
+    return motion.size() / (kPoseSize * (model.skeleton.joints.size() - 1));
+}
+
+std::vector<Matrix> Creature::jointsAt(const std::vector<float>& motion, std::size_t frame) const {
+    const std::vector<Joint>& joints = model.skeleton.joints;
+    std::vector<Matrix> out(joints.size());
+    const float* pose = &motion.at(frame * kPoseSize * (joints.size() - 1));
+    for (std::size_t joint = 1; joint < joints.size(); ++joint, pose += kPoseSize) {
+        const NodePose held{{pose[4], pose[5], pose[6]},
+                            {pose[0], pose[1], pose[2], pose[3]},
+                            {pose[7], pose[8], pose[9]}};
+        out[joint] = out[joints[joint].parent.value_or(0)] * held.matrix();
+    }
+    return out;
 }
 
 Bytes Creature::poses() const {
@@ -184,18 +216,24 @@ Bytes Creature::poses() const {
                {"height", bounds.high.y},
                {"joints", json::array()},
                {"motions", json::object()},
-               {"edges", edgesOf(model)},
-               {"farLevels", json::array()}};
-    for (const Mesh& mesh : model.meshes) {
-        about["farLevels"].push_back({mesh.farLevel, lastLevel(model, mesh)});
+               {"edges", toJson(edges())},
+               {"farLevels", json::array()},
+               {"effects", json::array()}};
+    const std::vector<Model> parts = model.splitSkinned();
+    about["parts"] = parts.size();
+    for (const Model& part : parts) {
+        for (const Mesh& mesh : part.meshes) {
+            const std::string& material = part.materials[mesh.material].name;
+            about["farLevels"].push_back({mesh.farLevel, lastLevel(model, mesh, material)});
+            about["effects"].push_back(effectName(material));
+        }
     }
     for (const Joint& joint : model.skeleton.joints | std::views::drop(1)) {
         about["joints"].push_back({{"name", joint.name}, {"parent", joint.parent.value_or(0)}});
     }
-    const std::size_t frameSize = kPoseSize * (model.skeleton.joints.size() - 1);
     std::size_t start = 0;
     for (const auto& [name, values] : motions) {
-        about["motions"][name] = {{"start", start}, {"frames", values.size() / frameSize}};
+        about["motions"][name] = {{"start", start}, {"frames", framesOf(values)}};
         start += values.size();
     }
     const std::string text = about.dump() + "\n";

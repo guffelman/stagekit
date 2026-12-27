@@ -39,6 +39,11 @@ const StageLight* bakedLight(const std::vector<Object>& objects) {
     return found != objects.end() ? found->light.get() : nullptr;
 }
 
+std::string cameraOf(const std::vector<Object>& objects) {
+    const auto found = std::ranges::find_if(objects, &Object::isLight);
+    return found != objects.end() ? found->light->camera : std::string(kUsualCamera);
+}
+
 void measureWaters(const std::vector<Object>& objects, CustomStage& stage) {
     for (const Object& object : objects) {
         const auto model = stage.models.find(modelKey(object));
@@ -54,6 +59,19 @@ void measureWaters(const std::vector<Object>& objects, CustomStage& stage) {
         }
         stage.waters.push_back({object.position, measureWater(stage.collision(), area)});
     }
+}
+
+Bytes withObjects(ByteView built, ByteView patched) {
+    Layout out;
+    for (const bool isObjects : {false, true}) {
+        const Layout source = Layout::read(isObjects ? patched : built);
+        for (const Layout::Chunk& chunk : source.chunks()) {
+            if ((recordSize(chunk.tag) != 0) == isObjects) {
+                out.add(chunk.tag, chunk.count, chunk.data);
+            }
+        }
+    }
+    return out.write();
 }
 
 std::string stageFolder(const std::string& stage) { return "res/Stage/" + stage + "/"; }
@@ -93,7 +111,8 @@ CustomStage buildStage(const fs::path& folder, const std::vector<Object>& object
                        StageCache& cache, StageUse use) {
     const std::string name = folder.filename().string();
     CustomStage out{.stage = Stage(name, stageTitle(folder)), .times = modelTimes(folder, objects)};
-    out.stage.setSettings({.kind = StageKind::Field, .saveSlot = saveSlot(folder)});
+    out.stage.setSettings(
+        {.kind = StageKind::Field, .saveSlot = saveSlot(folder), .camera = cameraOf(objects)});
     Room& room = out.stage.room(0);
     const StageLight* const baked = use == StageUse::Play ? bakedLight(objects) : nullptr;
     if (baked != nullptr) {
@@ -157,7 +176,9 @@ void setLayout(StageFiles& files, const Scene& scene) {
     Archive patched(built.root());
     for (const auto& [group, files] : built.folders()) {
         for (const auto& [member, data] : files) {
-            patched.add(group, member, member == kLayout ? patchLayout(scene, kRoomFile) : data);
+            patched.add(
+                group, member,
+                member == kLayout ? withObjects(data, patchLayout(scene, kRoomFile)) : data);
         }
     }
     room = patched.write();
