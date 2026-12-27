@@ -25,9 +25,9 @@ stagekit is meant to work for any game, not only GameCube ones. It isn't there y
 
 | | |
 | --- | --- |
-| Works today | Courage Rebirthed, the GameCube formats it uses, and [plugins](docs/plugins.md) that add a file format of any game |
-| Kept apart | the code for one game is in its own folder under `games/`, behind the `IFramework` interface. The shared description of a mod still follows Courage Rebirthed |
-| Still missing | adding a whole game as a plugin. For now a new game is compiled in |
+| Works today | Courage Rebirthed, the GameCube formats it uses, and [plugins](docs/plugins.md) that add a file format, a whole game or the places of its map |
+| Kept apart | the code for one game is in its own folder under `games/`, behind the `IGame` interface. The shared description of a mod still follows Courage Rebirthed |
+| Still missing | changing or removing what another game already has in a place. You can only add to it |
 
 The commands and guides below are for Courage Rebirthed.
 

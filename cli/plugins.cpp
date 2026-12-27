@@ -19,7 +19,7 @@ std::string joined(const std::vector<std::string>& endings) {
 
 std::string stateOf(const InstalledPlugin& plugin) {
     switch (plugin.state) {
-        case PluginState::Ready: return "ready";
+        case PluginState::Ready: return plugin.bundled ? "built in" : "ready";
         case PluginState::NeedsConsent: return "waits for your yes";
         case PluginState::Failed: return "does not work: " + plugin.problem;
     }
@@ -27,14 +27,16 @@ std::string stateOf(const InstalledPlugin& plugin) {
 }
 
 int show(const PluginStore& store) {
-    Formats formats;
-    const std::vector<InstalledPlugin> plugins = store.load(formats);
+    const auto loaded = loadPlugins(store);
     std::cout << "plugins are in " << pluginsFolder().string() << '\n';
-    for (const InstalledPlugin& plugin : plugins) {
+    for (const InstalledPlugin& plugin : loaded->plugins) {
         std::cout << std::format("  {}  {} {}  {}\n", plugin.name, plugin.title, plugin.version,
                                  stateOf(plugin));
     }
-    for (const KnownFormat& known : formats.all()) {
+    for (const auto& game : loaded->games) {
+        std::cout << std::format("  game: {}\n", game->title());
+    }
+    for (const KnownFormat& known : loaded->formats.all()) {
         const FormatInfo& info = known.info;
         std::cout << std::format("  {}: reads {}, writes {}\n", info.title, joined(info.reads),
                                  joined(info.writes));
@@ -63,7 +65,7 @@ int allow(const PluginStore& store, const std::string& name) {
 }  // namespace
 
 int plugins(const std::vector<std::string>& arguments) {
-    const PluginStore store(pluginsFolder());
+    const PluginStore store = installedPlugins();
     if (arguments.empty()) {
         return show(store);
     }

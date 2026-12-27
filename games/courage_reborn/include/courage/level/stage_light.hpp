@@ -6,7 +6,7 @@
 #include "courage/stage/baked_light.hpp"
 #include "courage/stage/daylight.hpp"
 #include "courage/stage/stage_camera.hpp"
-#include "stagekit/framework/screen_look.hpp"
+#include "courage/mod/screen_look.hpp"
 
 namespace stagekit::level {
 

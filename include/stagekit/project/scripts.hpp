@@ -6,7 +6,7 @@
 #include <string_view>
 #include <vector>
 
-#include "stagekit/framework/mod.hpp"
+#include "stagekit/framework/script_place.hpp"
 
 namespace stagekit {
 

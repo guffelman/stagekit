@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-#include "stagekit/framework/mod.hpp"
+#include "courage/mod/mod.hpp"
 #include "stagekit/project/extensions.hpp"
 
 namespace stagekit::level {

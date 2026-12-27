@@ -116,7 +116,7 @@ stagekit plugins allow triangles
 stagekit convert shape.tri shape.blend
 ```
 
-The yes is for that exact library. If the file changes, stagekit asks again. It doesn't cover other libraries or programs
+The yes is for that exact library in that place. If the file changes, stagekit asks again. It doesn't cover other libraries or programs
 the plugin uses. Only allow plugins you trust.
 
 ## What a model looks like
@@ -142,6 +142,60 @@ If your format needs another program, run it with `stagekit::run`. `PluginHost::
 
 If two formats read the same ending, `recognises` gets the first 256 bytes of the file and says whether it is yours.
 If two formats write the same ending, the built-in one does it, then the first plugin by name.
+
+## Adding a game
+
+A plugin can bring a whole game. Override `games()` too:
+
+```cpp
+class Village final : public stagekit::IGame {
+public:
+    std::string id() const override { return "village"; }
+    std::string title() const override { return "Village"; }
+};
+```
+
+```cpp
+stagekit::Games games() const override { return {std::make_shared<Village>()}; }
+```
+
+That is a whole game, and Stageforge lists it. Everything else is a part you add when you have it. Stageforge hides what a
+game doesn't have.
+
+| Part | Gives you |
+| --- | --- |
+| `mods()` | saving, reading and packing mods |
+| `scripting()` | scripts, templates, and help while writing |
+| `launcher()` | the Play button |
+| `saves()` | starting from a save |
+| `options()` | the settings of the game and its mods |
+| `log()` | the console and script errors |
+| `worlds()` | opening places of the game, looking around and changing them |
+
+Each part is a small class in `include/stagekit/plugin/`. [Courage Rebirthed](../games/courage_reborn/src/port) has the first six.
+
+Positions are in metres with Y up. `write()` gets what the user added, changed and removed. A changed or removed object
+keeps the `id` that `open()` gave it, so give each object an `id` that stays the same. Objects with the same `whole`
+belong together, such as the walls and windows of a building, and Stageforge can pick them together.
+
+Stageforge lights a place itself. To make it look like your game, fill in `lamps` for each model and return the weathers of
+the game from `weathers()`. Each weather has samples over the day, and the hours between them are blended. A game without
+weathers gets plain daylight. The first weather in the list is the one a place opens with.
+
+| Value | Means |
+| --- | --- |
+| `light`, `lightTint`, `skyTint`, `shade`, `haze` | how much stronger than usual, so 1 is a plain clear day |
+| `clouds`, `rain` | 0 to 1 |
+| `fog` | how much light is lost per metre |
+| `fogHeight`, `fogFade` | metres |
+| `PlaceLamp::position`, `reach` | metres, from the origin of the model |
+| `PlaceLamp::color` | candela for each colour |
+| `PlaceLamp::innerCone`, `outerCone` | degrees from the middle of the beam to its edge, 180 shines every way |
+| `AssetMaterial::glow` | how bright it shines, about 1 to 500. A glow of 1 only shows at night |
+| `PlaceLamp::hours` | one bit for each hour it is on, the lowest bit is midnight to one |
+
+The `id` is saved in projects, so don't change it later. Use letters, numbers, `-` and `_`, for places too. When
+something goes wrong, throw a `std::exception`, for example with `stagekit::fail`. Its text is shown to the user.
 
 ## Versions
 

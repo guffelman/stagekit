@@ -221,7 +221,7 @@ std::size_t recordSize(std::string_view tag) {
 }
 
 bool hasScale(std::string_view tag) {
-    return tag == kModelList || recordSize(tag) == kScaledActorSize;
+    return tag == kModelList || tag == kPropList || recordSize(tag) == kScaledActorSize;
 }
 
 bool nameFits(const Object& object) {
@@ -231,7 +231,7 @@ bool nameFits(const Object& object) {
 
 Vec3 fitScale(const Object& object, const Vec3& scale) {
     const auto fit = [&](float size) {
-        if (object.isModel()) {
+        if (object.isModel() || object.isProp()) {
             return std::clamp(size, kScaleStep, kMaxModelScale);
         }
         return std::clamp(std::round(size / kScaleStep) * kScaleStep, kScaleStep, kMaxScale);

@@ -1,10 +1,11 @@
 file(GLOB_RECURSE _sources CONFIGURE_DEPENDS src/*.cpp)
 list(FILTER _sources EXCLUDE REGEX "/src/(cli|play)/|/home_[a-z]+\\.cpp$")
-add_library(stagekit_courage STATIC
+add_library(stagekit_courage SHARED
     ${_sources}
     src/port/home_$<IF:$<BOOL:${WIN32}>,windows,posix>.cpp
 )
 add_library(stagekit::courage ALIAS stagekit_courage)
+stagekit_bundle_plugin(stagekit_courage courage-reborn)
 embed_files(stagekit_courage stagekit::courage::embedded courage/embedded.hpp
     kActorClasses    templates/actor_classes.luau
     kActorList       templates/actor_list.luau

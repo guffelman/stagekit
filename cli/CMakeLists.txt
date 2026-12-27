@@ -8,5 +8,5 @@ set_target_properties(stagekit_cli PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}"
     BUILD_RPATH $<IF:$<PLATFORM_ID:Darwin>,@loader_path,$ORIGIN>
 )
-target_link_libraries(stagekit_cli PRIVATE stagekit_game_commands stagekit::games)
+target_link_libraries(stagekit_cli PRIVATE stagekit_game_commands)
 stagekit_use_utf8(stagekit_cli)

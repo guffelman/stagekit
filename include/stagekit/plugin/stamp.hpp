@@ -2,7 +2,7 @@
 
 #include <version>
 
-#define STAGEKIT_SDK_VERSION 1
+#define STAGEKIT_SDK_VERSION 2
 
 #define STAGEKIT_TEXT_OF(value) #value
 #define STAGEKIT_TEXT(value) STAGEKIT_TEXT_OF(value)

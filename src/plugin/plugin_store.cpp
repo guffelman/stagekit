@@ -6,9 +6,11 @@
 #include <nlohmann/json.hpp>
 
 #include "stagekit/framework/plugin.hpp"
+#include "stagekit/plugin/gltf_format.hpp"
 #include "stagekit/plugin/open_plugin.hpp"
 #include "stagekit/utility/error.hpp"
 #include "stagekit/utility/files.hpp"
+#include "stagekit/utility/process.hpp"
 #include "stagekit/utility/sha256.hpp"
 
 namespace stagekit {
@@ -18,6 +20,7 @@ namespace fs = std::filesystem;
 using Allowed = std::map<std::string, std::string>;
 
 constexpr std::string_view kAllowedFile = "allowed.json";
+constexpr std::string_view kBundled = "bundled";
 
 #if defined(_WIN32)
 constexpr std::string_view kPlatform = "windows";
@@ -37,17 +40,20 @@ fs::path placeCalled(const char* variable) {
 
 fs::path userData() {
 #if defined(_WIN32)
-    return placeCalled("LOCALAPPDATA");
+    const fs::path data = placeCalled("LOCALAPPDATA");
 #elif defined(__APPLE__)
-    return placeCalled("HOME") / "Library/Application Support";
+    const fs::path data = placeCalled("HOME") / "Library/Application Support";
 #else
-    const fs::path data = placeCalled("XDG_DATA_HOME");
-    return !data.empty() ? data : placeCalled("HOME") / ".local/share";
+    const fs::path chosen = placeCalled("XDG_DATA_HOME");
+    const fs::path data = !chosen.empty() ? chosen : placeCalled("HOME") / ".local/share";
 #endif
+    if (!data.is_absolute()) {
+        fail("there is no folder for your settings, plugins need one");
+    }
+    return data / "stagekit";
 }
 
-Allowed readAllowed(const fs::path& folder) {
-    const fs::path file = folder / kAllowedFile;
+Allowed readAllowed(const fs::path& file) {
     if (!fs::exists(file)) {
         return {};
     }
@@ -58,7 +64,7 @@ Allowed readAllowed(const fs::path& folder) {
     }
 }
 
-void readAbout(InstalledPlugin& plugin, const fs::path& folder) {
+void readAbout(InstalledPlugin& plugin, const fs::path& folder, const fs::path& libraries) {
     try {
         const auto about = nlohmann::json::parse(readText(folder / kPluginFile));
         plugin.title = about.at("title").get<std::string>();
@@ -67,7 +73,7 @@ void readAbout(InstalledPlugin& plugin, const fs::path& folder) {
         if (library.empty() || library.find_first_of("/\\:") != std::string::npos) {
             fail("the library has to be a plain name, not {}", library);
         }
-        plugin.library = folder / kPlatform / (library + std::string(kEnding));
+        plugin.library = libraries / (library + std::string(kEnding));
     } catch (const nlohmann::json::exception& error) {
         fail("{} is not complete: {}", kPluginFile, error.what());
     }
@@ -76,13 +82,25 @@ void readAbout(InstalledPlugin& plugin, const fs::path& folder) {
     }
 }
 
-bool isAllowed(const InstalledPlugin& plugin, const fs::path& folder) {
-    const Allowed allowed = readAllowed(folder);
-    const auto known = allowed.find(plugin.name);
-    return known != allowed.end() && known->second == sha256(readFile(plugin.library));
+std::string keyOf(const InstalledPlugin& plugin) {
+    return fs::canonical(plugin.library).generic_string();
 }
 
 }  // namespace
+
+PluginStore::PluginStore(fs::path bundled) : folder_(std::move(bundled)) {}
+
+PluginStore::PluginStore(fs::path folder, fs::path allowed)
+    : folder_(std::move(folder)), allowed_(std::move(allowed)) {}
+
+bool PluginStore::isAllowed(const InstalledPlugin& plugin) const {
+    if (!allowed_) {
+        return true;
+    }
+    const Allowed allowed = readAllowed(*allowed_);
+    const auto known = allowed.find(keyOf(plugin));
+    return known != allowed.end() && known->second == sha256(readFile(plugin.library));
+}
 
 std::vector<InstalledPlugin> PluginStore::list() const {
     std::vector<InstalledPlugin> out;
@@ -97,10 +115,11 @@ std::vector<InstalledPlugin> PluginStore::list() const {
         }
         InstalledPlugin& plugin = out.emplace_back();
         plugin.name = entry.path().filename().string();
+        plugin.bundled = !allowed_;
         try {
-            readAbout(plugin, entry.path());
-            plugin.state =
-                isAllowed(plugin, folder_) ? PluginState::Ready : PluginState::NeedsConsent;
+            readAbout(plugin, entry.path(),
+                      plugin.bundled ? folder_.parent_path() : entry.path() / kPlatform);
+            plugin.state = isAllowed(plugin) ? PluginState::Ready : PluginState::NeedsConsent;
         } catch (const std::exception& error) {
             plugin.problem = error.what();
         }
@@ -109,35 +128,91 @@ std::vector<InstalledPlugin> PluginStore::list() const {
     return out;
 }
 
-std::vector<InstalledPlugin> PluginStore::load(Formats& formats) const {
-    std::vector<InstalledPlugin> out = list();
-    for (InstalledPlugin& plugin : out) {
-        if (plugin.state != PluginState::Ready) {
-            continue;
+void PluginStore::open(const InstalledPlugin& plugin, Loaded& loaded) const {
+    const auto isBundled = [&](const InstalledPlugin& other) {
+        return other.bundled && other.name == plugin.name;
+    };
+    if (!plugin.bundled && std::ranges::any_of(loaded.plugins, isBundled)) {
+        fail("{} is built in already", plugin.title);
+    }
+    const IPlugin& code = openPlugin(plugin.library, {folder_ / plugin.name});
+    const Games games = code.games();
+    for (const auto& game : games) {
+        if (game == nullptr) {
+            fail("it gave a game that is not there");
         }
+        if (!isFolderName(game->id())) {
+            fail("{} cannot be the id of a game, use letters, numbers, - and _", game->id());
+        }
+        if (std::ranges::any_of(loaded.games,
+                                [&](const auto& other) { return other->id() == game->id(); })) {
+            fail("another plugin already brings {}", game->title());
+        }
+    }
+    ModelPicture drawer = code.drawer();
+    loaded.formats.add(code.formats());
+    loaded.games.insert(loaded.games.end(), games.begin(), games.end());
+    if (!loaded.drawer) {
+        loaded.drawer = std::move(drawer);
+    }
+}
+
+void PluginStore::load(Loaded& loaded) const {
+    for (InstalledPlugin& plugin : list()) {
         try {
-            if (isAllowed(plugin, folder_)) {
-                formats.add(openPlugin(plugin.library, {folder_ / plugin.name}).formats());
-            } else {
+            if (plugin.state == PluginState::Ready && !isAllowed(plugin)) {
                 plugin.state = PluginState::NeedsConsent;
+            }
+            if (plugin.state == PluginState::Ready) {
+                open(plugin, loaded);
             }
         } catch (const std::exception& error) {
             plugin.state = PluginState::Failed;
             plugin.problem = error.what();
         }
+        loaded.plugins.push_back(std::move(plugin));
     }
-    return out;
 }
 
 void PluginStore::allow(const InstalledPlugin& plugin) const {
-    Allowed allowed = readAllowed(folder_);
-    allowed[plugin.name] = sha256(readFile(plugin.library));
-    replaceText(folder_ / kAllowedFile, nlohmann::json(allowed).dump(2) + "\n");
+    if (!allowed_) {
+        return;
+    }
+    Allowed allowed = readAllowed(*allowed_);
+    allowed[keyOf(plugin)] = sha256(readFile(plugin.library));
+    fs::create_directories(allowed_->parent_path());
+    replaceText(*allowed_, nlohmann::json(allowed).dump(2) + "\n");
 }
 
 fs::path pluginsFolder() {
     const fs::path chosen = placeCalled("STAGEKIT_PLUGINS");
-    return !chosen.empty() ? chosen : userData() / "stagekit/plugins";
+    return !chosen.empty() ? fs::absolute(chosen) : userData() / "plugins";
+}
+
+PluginStore installedPlugins() { return {pluginsFolder(), userData() / kAllowedFile}; }
+
+std::shared_ptr<const Loaded> loadPlugins(const PluginStore& installed) {
+    const auto out = std::make_shared<Loaded>();
+    const auto draw = [loaded = out.get()](const Asset& asset, const OptionValues& options) {
+        if (!loaded->drawer) {
+            fail("no plugin can draw a model");
+        }
+        return loaded->drawer(asset, options);
+    };
+    out->formats.add({gltfFormat(), pictureFormat(draw)});
+    PluginStore(programFolder() / kBundled).load(*out);
+    installed.load(*out);
+    return out;
+}
+
+std::string notUsed(const InstalledPlugin& plugin) {
+    switch (plugin.state) {
+        case PluginState::Ready: return {};
+        case PluginState::NeedsConsent:
+            return plugin.name + " waits for \"stagekit plugins allow " + plugin.name + "\"";
+        case PluginState::Failed: return plugin.name + ", " + plugin.problem;
+    }
+    return {};
 }
 
 }  // namespace stagekit

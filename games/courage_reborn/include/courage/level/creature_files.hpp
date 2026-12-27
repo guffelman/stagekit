@@ -7,7 +7,7 @@
 #include <vector>
 
 #include "courage/level/scene.hpp"
-#include "stagekit/framework/mod.hpp"
+#include "courage/mod/mod.hpp"
 
 namespace stagekit::level {
 

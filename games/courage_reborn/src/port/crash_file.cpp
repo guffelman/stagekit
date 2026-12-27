@@ -6,8 +6,8 @@
 #include <string>
 #include <vector>
 
-#include "stagekit/utility/files.hpp"
 #include "stagekit/utility/demangle.hpp"
+#include "stagekit/utility/files.hpp"
 
 namespace stagekit::courage {
 namespace {

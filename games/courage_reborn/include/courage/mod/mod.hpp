@@ -8,30 +8,16 @@
 #include <string_view>
 #include <vector>
 
+#include "courage/mod/screen_look.hpp"
 #include "stagekit/framework/mod_info.hpp"
-#include "stagekit/framework/screen_look.hpp"
-#include "stagekit/framework/script_info.hpp"
+#include "stagekit/framework/script_modules.hpp"
+#include "stagekit/framework/script_place.hpp"
 #include "stagekit/utility/bytes.hpp"
 #include "stagekit/utility/math.hpp"
 
 namespace stagekit {
 
 inline constexpr std::string_view kModOverrides = "assets/overrides";
-
-struct PlaceLink {
-    std::string name;
-    std::string method;
-    Vec3 target;
-    bool operator==(const PlaceLink&) const = default;
-};
-
-struct ScriptPlace {
-    std::string script;
-    Vec3 position;
-    ScriptValues values;
-    std::vector<PlaceLink> links;
-    bool operator==(const ScriptPlace&) const = default;
-};
 
 struct PlacedCreature {
     std::string name;
@@ -53,12 +39,6 @@ struct StageMod {
     ScreenLook look;
     float lampShare = 1;
     std::string music;
-};
-
-struct ModSystem {
-    std::string script;
-    ScriptValues values;
-    bool operator==(const ModSystem&) const = default;
 };
 
 struct Mod {
@@ -84,5 +64,8 @@ struct Mod {
     std::map<std::string, std::string> rigs;
     std::vector<std::filesystem::path> texturePacks;
 };
+
+[[nodiscard]] std::string cueList(const std::set<std::string>& cues);
+void addModules(Mod& mod, const ReadModule& read);
 
 }  // namespace stagekit

@@ -68,10 +68,10 @@ int pack(const std::vector<std::string>& arguments) {
         fail("name one mod folder");
     }
     const std::filesystem::path folder = options.positional()[0];
-    const CourageReborn framework;
-    const std::string name = framework.readMod(folder).id + "." + framework.modFileType();
+    const CourageReborn game;
+    const std::string name = game.mods()->readMod(folder).id + "." + game.mods()->modFileType();
     const std::string file = options.text("--output", name);
-    framework.packMod(folder, file);
+    game.mods()->packMod(folder, file);
     std::cout << file << '\n';
     return 0;
 }

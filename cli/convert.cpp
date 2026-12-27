@@ -3,7 +3,6 @@
 #include <iterator>
 
 #include "cli/tool_commands.hpp"
-#include "games/built_in.hpp"
 #include "stagekit/plugin/plugin_store.hpp"
 #include "stagekit/utility/error.hpp"
 
@@ -12,11 +11,8 @@ namespace {
 
 void warnAbout(const std::vector<InstalledPlugin>& plugins) {
     for (const InstalledPlugin& plugin : plugins) {
-        if (plugin.state == PluginState::NeedsConsent) {
-            std::cerr << "not used: " << plugin.name << " waits for \"stagekit plugins allow "
-                      << plugin.name << "\"\n";
-        } else if (plugin.state == PluginState::Failed) {
-            std::cerr << "not used: " << plugin.name << ", " << plugin.problem << '\n';
+        if (const std::string problem = notUsed(plugin); !problem.empty()) {
+            std::cerr << "not used: " << problem << '\n';
         }
     }
 }
@@ -37,8 +33,9 @@ bool takes(const KnownFormat& known, const std::string& option) {
 }  // namespace
 
 int convert(const std::vector<std::string>& arguments) {
-    Formats formats = builtInFormats();
-    warnAbout(PluginStore(pluginsFolder()).load(formats));
+    const auto loaded = loadPlugins(installedPlugins());
+    const Formats& formats = loaded->formats;
+    warnAbout(loaded->plugins);
 
     std::vector<std::string> names;
     for (const KnownFormat& known : formats.all()) {

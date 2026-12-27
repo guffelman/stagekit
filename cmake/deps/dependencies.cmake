@@ -48,7 +48,7 @@ FetchContent_Declare(siphon
 )
 FetchContent_MakeAvailable(siphon)
 
-foreach(_target Luau.Ast Luau.Bytecode Luau.Common Luau.Compiler Luau.VM siphon gc_disc gc_dol gc_util)
+foreach(_target Luau.Analysis Luau.Ast Luau.Bytecode Luau.Common Luau.Compiler Luau.VM siphon gc_disc gc_dol gc_util)
     set_target_properties(${_target} PROPERTIES
         C_VISIBILITY_PRESET hidden
         CXX_VISIBILITY_PRESET hidden

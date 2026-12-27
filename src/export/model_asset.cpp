@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cmath>
 #include <numeric>
 
@@ -13,6 +14,10 @@ namespace {
 using exporter::GlbFile;
 using exporter::Json;
 using Target = GlbFile::Target;
+
+constexpr const char* kBrightGlow = "KHR_materials_emissive_strength";
+
+bool isBright(const AssetMaterial& material) { return std::ranges::max(material.glow) > 1; }
 
 Json number(float value) {
     constexpr float kLargestWhole = 1 << 24;
@@ -63,6 +68,9 @@ public:
         for (const AssetMaterial& material : model_.materials) {
             file_.add("materials", materialJson(material));
         }
+        if (std::ranges::any_of(model_.materials, isBright)) {
+            file_.root()["extensionsUsed"] = {kBrightGlow};
+        }
         for (const AssetPart& part : model_.parts) {
             addPart(part);
         }
@@ -92,7 +100,13 @@ private:
                  {"alphaMode", kModes.at(static_cast<std::size_t>(material.alpha))},
                  {"pbrMetallicRoughness", shading}};
         if (material.glow != std::array<float, 3>{}) {
-            out["emissiveFactor"] = material.glow;
+            const float brightness = std::max(1.0F, std::ranges::max(material.glow));
+            std::array<float, 3> glow = material.glow;
+            std::ranges::for_each(glow, [&](float& channel) { channel /= brightness; });
+            out["emissiveFactor"] = glow;
+            if (isBright(material)) {
+                out["extensions"][kBrightGlow] = {{"emissiveStrength", brightness}};
+            }
         }
         addPicture(out, "normalTexture", material.normalPicture);
         addPicture(out, "emissiveTexture", material.glowPicture);

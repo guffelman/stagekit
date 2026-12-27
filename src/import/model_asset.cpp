@@ -15,7 +15,9 @@ using namespace importer;
 
 constexpr std::size_t kMaxDepth = 256;
 constexpr float kUsualCutoff = 0.5F;
-constexpr std::array<std::string_view, 2> kKept{"KHR_texture_transform", "KHR_mesh_quantization"};
+constexpr const char* kBrightGlow = "KHR_materials_emissive_strength";
+constexpr std::array<std::string_view, 3> kKept{"KHR_texture_transform", "KHR_mesh_quantization",
+                                                kBrightGlow};
 
 constexpr std::array<std::string_view, 3> kKeptSettings{"draw", "solid", "distance"};
 
@@ -155,6 +157,10 @@ private:
         out.name = entry.value("name", std::format("material{}", index));
         out.color = base.value("baseColorFactor", out.color);
         out.glow = entry.value("emissiveFactor", out.glow);
+        const float brightness = entry.value("extensions", Json::object())
+                                     .value(kBrightGlow, Json::object())
+                                     .value("emissiveStrength", 1.0F);
+        std::ranges::for_each(out.glow, [&](float& channel) { channel *= brightness; });
         out.rough = base.value("roughnessFactor", 1.0F);
         out.metal = base.value("metallicFactor", 1.0F);
         out.alpha = alphaModeOf(entry.value("alphaMode", "OPAQUE"));

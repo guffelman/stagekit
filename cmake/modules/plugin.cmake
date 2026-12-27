@@ -15,3 +15,18 @@ function(stagekit_add_plugin name)
         configure_file("${_plugin_ABOUT}" "${_folder}/plugin.json" COPYONLY)
     endif()
 endfunction()
+
+function(stagekit_bundle_plugin target name)
+    set_target_properties(${target} PROPERTIES
+        OUTPUT_NAME ${name}
+        PREFIX ""
+        WINDOWS_EXPORT_ALL_SYMBOLS ON
+        LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}"
+        RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}"
+        BUILD_RPATH $<IF:$<PLATFORM_ID:Darwin>,@loader_path,$ORIGIN>
+    )
+    if(MINGW)
+        target_link_options(${target} PRIVATE LINKER:--export-all-symbols)
+    endif()
+    configure_file(plugin.json "${CMAKE_BINARY_DIR}/bundled/${name}/plugin.json" @ONLY)
+endfunction()
