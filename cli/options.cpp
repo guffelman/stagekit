@@ -7,8 +7,7 @@
 
 namespace stagekit::cli {
 
-Options::Options(const std::vector<std::string>& arguments,
-                 std::initializer_list<std::string_view> names) {
+Options::Options(const std::vector<std::string>& arguments, const std::vector<std::string>& names) {
     for (std::size_t index = 0; index < arguments.size(); ++index) {
         const std::string& argument = arguments[index];
         if (!argument.starts_with("--")) {

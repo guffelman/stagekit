@@ -72,11 +72,6 @@ Json detailPicture(const Json& material) {
     return {};
 }
 
-bool shareUvs(const Json& one, const Json& other) {
-    return one.value("texCoord", 0) == other.value("texCoord", 0) &&
-           one.value("extensions", Json::object()) == other.value("extensions", Json::object());
-}
-
 Paint paintOf(const Json& material) {
     const Json base = material.value("pbrMetallicRoughness", Json::object());
     const Json light = material.value("emissiveTexture", Json());
@@ -133,25 +128,6 @@ void addFlatNormals(std::vector<Vertex>& corners) {
     }
 }
 
-std::vector<std::size_t> triangles(std::vector<std::size_t> in, int mode) {
-    if (mode == gltf::kTriangles) {
-        in.resize(in.size() / 3 * 3);
-        return in;
-    }
-    if (mode != gltf::kTriangleStrip && mode != gltf::kTriangleFan) {
-        fail("a mesh is made of points or lines, only faces can be used");
-    }
-    std::vector<std::size_t> out;
-    for (std::size_t at = 0; at + 2 < in.size(); ++at) {
-        if (mode == gltf::kTriangleFan) {
-            out.insert(out.end(), {in[0], in[at + 1], in[at + 2]});
-        } else {
-            out.insert(out.end(), {in[at + at % 2], in[at + 1 - at % 2], in[at + 2]});
-        }
-    }
-    return out;
-}
-
 }  // namespace
 
 const Json& GltfMeshes::textureOf(const Json& reference) const {
@@ -206,17 +182,7 @@ GltfMeshes::TextureRef GltfMeshes::readTextureRef(const Json& reference, const I
     TextureRef out;
     out.picture = source;
     out.texture = encodeTexture(name, image, sampling);
-    int uvSet = reference.value("texCoord", 0);
-    const Json extensions = reference.value("extensions", Json::object());
-    if (const auto found = extensions.find("KHR_texture_transform"); found != extensions.end()) {
-        const auto offset = found->value("offset", std::array<float, 2>{0, 0});
-        const auto scale = found->value("scale", std::array<float, 2>{1, 1});
-        out.offset = {offset[0], offset[1]};
-        out.scale = {scale[0], scale[1]};
-        out.rotation = found->value("rotation", 0.0F);
-        uvSet = found->value("texCoord", uvSet);
-    }
-    out.uvs = std::format("TEXCOORD_{}", uvSet);
+    out.uvs = uvPlaceOf(reference);
     return out;
 }
 
@@ -247,7 +213,7 @@ GltfMeshes::MeshMaterial GltfMeshes::readMaterial(std::size_t index) const {
     if (picture.is_null()) {
         out.texture.texture = whiteTexture();
         if (isShaded) {
-            out.texture.uvs = "TEXCOORD_0";
+            out.texture.uvs = {};
             addStrands(out.material, layer);
         }
         return out;
@@ -282,31 +248,6 @@ const GltfMeshes::MeshMaterial& GltfMeshes::material(const Json& primitive) {
     return materials_.emplace(index, readMaterial(index)).first->second;
 }
 
-void GltfMeshes::addShapeKeys(std::vector<Vertex>& vertices, const Json& primitive,
-                              const std::vector<float>& amounts) const {
-    const Json& targets = list(primitive, "targets");
-    for (std::size_t key = 0; key < std::min(amounts.size(), targets.size()); ++key) {
-        if (amounts[key] == 0) {
-            continue;
-        }
-        const auto add = [&](const char* name, Vec3 Vertex::* field) {
-            if (!targets[key].contains(name)) {
-                return;
-            }
-            const auto moves = file_.vectors(targets[key][name].get<std::size_t>());
-            if (moves.size() != vertices.size()) {
-                fail("a shape key has another number of points than its mesh");
-            }
-            for (std::size_t index = 0; index < moves.size(); ++index) {
-                vertices[index].*field =
-                    vertices[index].*field + toVec3(moves[index]) * amounts[key];
-            }
-        };
-        add("POSITION", &Vertex::position);
-        add("NORMAL", &Vertex::normal);
-    }
-}
-
 std::vector<Vertex> GltfMeshes::readVertices(const Json& attributes,
                                              const MeshMaterial& material) const {
     const auto rows = [&](const std::string& name) {
@@ -316,7 +257,7 @@ std::vector<Vertex> GltfMeshes::readVertices(const Json& attributes,
     const std::vector<Vec4> positions = rows("POSITION");
     const std::vector<Vec4> normals = rows("NORMAL");
     const std::vector<Vec4> colors = rows("COLOR_0");
-    const std::vector<Vec4> uvs = rows(material.texture.uvs);
+    const std::vector<Vec4> uvs = rows(material.texture.uvs.name);
     for (const std::vector<Vec4>* list : {&normals, &colors, &uvs}) {
         if (!list->empty() && list->size() != positions.size()) {
             fail("a mesh has lists of different lengths");
@@ -332,64 +273,13 @@ std::vector<Vertex> GltfMeshes::readVertices(const Json& attributes,
         vertex.colors.fill(
             vertexColor(colors.empty() ? Vec4{1, 1, 1, 1} : colors[index], material.color));
         if (!uvs.empty()) {
-            vertex.uvs.fill(roundedUv(transformUv(uvs[index], material.texture)));
+            vertex.uvs.fill(roundedUv(material.texture.uvs.moved(uvs[index])));
         }
     }
     for (std::size_t set = 1; set < kUvSets; ++set) {
         const std::vector<Vec4> more = rows(std::format("TEXCOORD_{}", set));
         for (std::size_t index = 0; index < std::min(more.size(), out.size()); ++index) {
             out[index].uvs[set] = {more[index][0], more[index][1]};
-        }
-    }
-    return out;
-}
-
-Vec2 GltfMeshes::transformUv(const Vec4& uv, const TextureRef& texture) {
-    const float sine = std::sin(texture.rotation);
-    const float cosine = std::cos(texture.rotation);
-    const float u = uv[0] * texture.scale.u;
-    const float v = uv[1] * texture.scale.v;
-    return {cosine * u + sine * v + texture.offset.u, cosine * v - sine * u + texture.offset.v};
-}
-
-std::vector<std::size_t> GltfMeshes::cornersOf(const Json& primitive, std::size_t count) const {
-    std::vector<std::size_t> order;
-    if (primitive.contains("indices")) {
-        order = file_.indices(primitive["indices"].get<std::size_t>());
-    } else {
-        order.resize(count);
-        std::iota(order.begin(), order.end(), std::size_t{0});
-    }
-    order = triangles(std::move(order), primitive.value("mode", gltf::kTriangles));
-    for (std::size_t at = 0; at < order.size(); at += 3) {
-        std::swap(order[at + 1], order[at + 2]);
-    }
-    for (const std::size_t vertex : order) {
-        if (vertex >= count) {
-            fail("a mesh uses vertex {} of {}", vertex, count);
-        }
-    }
-    return order;
-}
-
-std::vector<Influence> GltfMeshes::readInfluences(const Json& attributes, std::size_t count) const {
-    std::vector<Influence> out(count);
-    if (!attributes.contains("JOINTS_0") || !attributes.contains("WEIGHTS_0")) {
-        return out;
-    }
-    const auto joints = file_.vectors(attributes["JOINTS_0"].get<std::size_t>());
-    const auto amounts = file_.vectors(attributes["WEIGHTS_0"].get<std::size_t>());
-    if (joints.size() != count || amounts.size() != count) {
-        fail("a mesh has lists of different lengths");
-    }
-    for (std::size_t index = 0; index < count; ++index) {
-        const float total = std::reduce(amounts[index].begin(), amounts[index].end());
-        if (total <= 0) {
-            continue;
-        }
-        for (std::size_t slot = 0; slot < joints[index].size(); ++slot) {
-            out[index].joints[slot] = static_cast<std::uint16_t>(joints[index][slot]);
-            out[index].amounts[slot] = amounts[index][slot] / total;
         }
     }
     return out;
@@ -413,12 +303,16 @@ MeshParts GltfMeshes::read(std::size_t mesh) {
         out.surfaces.push_back(source.surface);
         const Json& attributes = primitive.at("attributes");
         std::vector<Vertex> vertices = readVertices(attributes, source);
-        addShapeKeys(vertices, primitive, shapes);
-        const std::vector<std::size_t> corners = cornersOf(primitive, vertices.size());
+        addShapeKeys(file_, vertices, primitive, shapes);
+        std::vector<std::size_t> corners = cornersOf(file_, primitive, vertices.size());
         if (corners.empty()) {
             continue;
         }
-        const std::vector<Influence> influences = readInfluences(attributes, vertices.size());
+        for (std::size_t at = 0; at < corners.size(); at += 3) {
+            std::swap(corners[at + 1], corners[at + 2]);
+        }
+        const std::vector<Influence> influences =
+            readInfluences(file_, attributes, vertices.size());
         Mesh part;
         part.material = out.model.materials.size() - 1;
         part.hasNormals = true;

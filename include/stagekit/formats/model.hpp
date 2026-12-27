@@ -10,23 +10,12 @@
 #include "stagekit/formats/skeleton.hpp"
 #include "stagekit/utility/bytes.hpp"
 #include "stagekit/utility/math.hpp"
+#include "stagekit/utility/vertex.hpp"
 
 namespace stagekit {
 
-using Color = std::array<std::uint8_t, 4>;
-
-inline constexpr std::size_t kColorSets = 2;
-inline constexpr std::size_t kUvSets = 8;
 inline constexpr std::size_t kTextureSlots = 8;
 inline constexpr std::size_t kMaterialRecordSize = 0x14C;
-
-struct Vertex {
-    Vec3 position;
-    Vec3 normal;
-    std::array<Color, kColorSets> colors{};
-    std::array<Vec2, kUvSets> uvs{};
-    bool operator==(const Vertex&) const = default;
-};
 
 enum class TextureFormat : std::uint8_t {
     I4 = 0,

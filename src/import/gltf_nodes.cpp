@@ -6,6 +6,7 @@ namespace stagekit::importer {
 namespace {
 
 constexpr std::string_view kFarSuffix = "_lod";
+constexpr std::string_view kSolidSuffix = "_solid";
 
 }  // namespace
 
@@ -41,6 +42,10 @@ std::uint8_t farLevelOf(const std::string& object) {
     }
     const char level = name.back();
     return level >= '0' && level <= '9' ? static_cast<std::uint8_t>(level - '0') : 0;
+}
+
+bool isSolidName(const std::string& object) {
+    return lower(stripCopySuffix(object)).ends_with(kSolidSuffix);
 }
 
 }  // namespace stagekit::importer

@@ -5,6 +5,7 @@
 #include <string>
 
 #include "stagekit/formats/image.hpp"
+#include "stagekit/formats/model.hpp"
 
 namespace stagekit {
 

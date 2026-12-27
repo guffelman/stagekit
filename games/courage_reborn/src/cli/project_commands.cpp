@@ -1,8 +1,7 @@
 #include <iostream>
 #include <memory>
 
-#include "cli/options.hpp"
-#include "courage/import/convert.hpp"
+#include "cli/commands.hpp"
 #include "courage/mod/itemkit.hpp"
 #include "courage/port/courage_reborn.hpp"
 #include "courage/preview/views.hpp"
@@ -63,20 +62,6 @@ int items(const std::vector<std::string>& arguments) {
     return 0;
 }
 
-int convert(const std::vector<std::string>& arguments) {
-    const Options options(arguments, {"--size", "--pixels", "--format"});
-    if (options.positional().size() != 2) {
-        fail("name the file to convert and the file to make");
-    }
-    const std::string& target = options.positional()[1];
-    convertFile(options.positional()[0], target,
-                {.size = static_cast<float>(options.number("--size", 0)),
-                 .pixels = options.number("--pixels", 0),
-                 .format = options.text("--format")});
-    std::cout << "made " << target << '\n';
-    return 0;
-}
-
 int pack(const std::vector<std::string>& arguments) {
     const Options options(arguments, {"--output"});
     if (options.positional().size() != 1) {
@@ -122,8 +107,6 @@ std::vector<Command> projectCommands() {
             {"effect", "SCRIPT FOLDER", "build an effect with a Blender script", 2, effect},
             {"items", "MOD [--name NAME]", "build the items of a mod, --name starts a new mod", 1,
              items},
-            {"convert", "FILE OUT [--size UNITS] [--pixels N] [--format FORMAT]",
-             "turn a model or picture into one the game reads, or back", 2, convert},
             {"pack", "MOD [--output FILE]", "put a built mod in one file to share", 1, pack}};
 }
 

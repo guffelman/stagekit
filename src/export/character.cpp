@@ -6,6 +6,7 @@
 #include <numbers>
 
 #include "export/glb_file.hpp"
+#include "export/linear_color.hpp"
 
 namespace stagekit {
 namespace {
@@ -32,17 +33,6 @@ std::array<float, 4> toQuaternion(const std::array<std::int16_t, 3>& angle) {
 std::array<float, 3> toArray(const Vec3& v) { return {v.x, v.y, v.z}; }
 
 std::array<float, 3> toMeters(const Vec3& position) { return toArray(position * kMetersPerUnit); }
-
-std::array<float, 4> toLinear(const Color& color) {
-    std::array<float, 4> out{};
-    for (std::size_t channel = 0; channel < 3; ++channel) {
-        const float value = static_cast<float>(color[channel]) / 255;
-        out[channel] =
-            value <= 0.04045F ? value / 12.92F : std::pow((value + 0.055F) / 1.055F, 2.4F);
-    }
-    out[3] = static_cast<float>(color[3]) / 255;
-    return out;
-}
 
 // The game winds its faces the other way round from glTF.
 std::size_t cornerFor(std::size_t corner) {

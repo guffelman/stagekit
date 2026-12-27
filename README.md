@@ -25,9 +25,9 @@ stagekit is meant to work for any game, not only GameCube ones. It isn't there y
 
 | | |
 | --- | --- |
-| Works today | Courage Rebirthed, and the GameCube formats it uses |
+| Works today | Courage Rebirthed, the GameCube formats it uses, and [plugins](docs/plugins.md) that add a file format of any game |
 | Kept apart | the code for one game is in its own folder under `games/`, behind the `IFramework` interface. The shared description of a mod still follows Courage Rebirthed |
-| Still missing | adding a game or a file format as a plugin. For now a new game is compiled in |
+| Still missing | adding a whole game as a plugin. For now a new game is compiled in |
 
 The commands and guides below are for Courage Rebirthed.
 
@@ -83,7 +83,8 @@ stagekit pack build/MyCave
 | `build FOLDER` | build it into `build/<mod id>` |
 | `check MOD` | validate a built mod |
 | `items MOD` | build the items of a mod, `--name NAME` starts a new one |
-| `convert FILE OUT` | turn a model or picture into one the game reads, or back |
+| `convert FILE OUT` | turn a model or picture into another kind of file |
+| `plugins` | show the installed plugins and every format. `plugins allow NAME` lets one run |
 | `pack MOD` | put a mod into a single `.crm` file |
 | `play FOLDER` | build it and start the game |
 | `test FOLDER` | stand on every spawn and walk out of every exit |
@@ -152,6 +153,9 @@ stagekit convert model.arc model.blend
 `--size` scales a model so its longest side is that many units, `--pixels` sets the size of the picture of a model, and
 `--format` picks the texture format: `CMPR`, `RGB5A3`, `RGBA8`, `IA8` or `I8`. Everything but `.glb`, `.gltf`, `.bmd` and
 `.arc` needs Blender.
+
+If something can't be kept, `convert` says so in a line that starts with `lost:`. [Plugins](docs/plugins.md) add more
+formats.
 
 ## Making rooms
 

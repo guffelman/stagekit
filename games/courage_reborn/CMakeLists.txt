@@ -156,19 +156,9 @@ target_compile_options(stagekit_courage PRIVATE
     $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -Wconversion>
 )
 
-add_executable(stagekit_cli
-    src/cli/disc_commands.cpp
-    src/cli/main.cpp
-    src/cli/options.cpp
-    src/cli/project_commands.cpp
-)
-set_target_properties(stagekit_cli PROPERTIES
-    OUTPUT_NAME stagekit
-    RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}"
-)
-target_include_directories(stagekit_cli PRIVATE src)
-target_link_libraries(stagekit_cli PRIVATE stagekit::courage)
-stagekit_use_utf8(stagekit_cli)
+add_library(stagekit_courage_cli STATIC src/cli/disc_commands.cpp src/cli/project_commands.cpp)
+target_include_directories(stagekit_courage_cli PUBLIC src)
+target_link_libraries(stagekit_courage_cli PUBLIC stagekit_options PRIVATE stagekit::courage)
 
 foreach(_tool read_steps fit_moves open_in_blender)
     add_executable(stagekit_${_tool} EXCLUDE_FROM_ALL tools/link_moves/${_tool}.cpp)
@@ -183,6 +173,6 @@ if(APPLE)
         PUBLIC stagekit::courage
         PRIVATE nlohmann_json::nlohmann_json "-framework ApplicationServices"
     )
-    target_sources(stagekit_cli PRIVATE src/cli/game_commands.cpp)
-    target_link_libraries(stagekit_cli PRIVATE stagekit_play)
+    target_sources(stagekit_courage_cli PRIVATE src/cli/game_commands.cpp)
+    target_link_libraries(stagekit_courage_cli PRIVATE stagekit_play)
 endif()
