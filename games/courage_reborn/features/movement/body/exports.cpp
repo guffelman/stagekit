@@ -38,6 +38,7 @@ void bodyGround(int body, float x, float y, float z, float upX, float upY, float
 void bodyHit(int body, float x, float y, float z, float pushX, float pushY, float pushZ) {
     s_bodies[body].hit({{x, y, z}, {pushX, pushY, pushZ}});
 }
-void bodyCarry(int body, float x, float y, float z, float share, float poise, float tiltX, float tiltY, float tiltZ) {
+void bodyCarry(int body, float x, float y, float z, float share, float poise, float tiltX,
+               float tiltY, float tiltZ) {
     s_bodies[body].carry({x, y, z}, share, poise, {tiltX, tiltY, tiltZ});
 }

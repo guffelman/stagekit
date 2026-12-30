@@ -29,8 +29,10 @@ constexpr Vec3 cross(Vec3 a, Vec3 b) {
 inline float length(Vec3 v) { return __builtin_sqrtf(dot(v, v)); }
 
 constexpr Quat operator*(Quat a, Quat b) {
-    return {a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y, a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,
-            a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w, a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z};
+    return {a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
+            a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,
+            a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w,
+            a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z};
 }
 constexpr Quat conjugate(Quat q) { return {-q.x, -q.y, -q.z, q.w}; }
 
@@ -47,7 +49,8 @@ inline Quat normalize(Quat q) {
 
 inline Quat turn(Quat q, Vec3 angle) {
     const Quat step = Quat{angle.x, angle.y, angle.z, 0} * q;
-    return normalize({q.x + step.x * 0.5F, q.y + step.y * 0.5F, q.z + step.z * 0.5F, q.w + step.w * 0.5F});
+    return normalize(
+        {q.x + step.x * 0.5F, q.y + step.y * 0.5F, q.z + step.z * 0.5F, q.w + step.w * 0.5F});
 }
 
 constexpr Vec3 between(Quat from, Quat to) {
@@ -57,10 +60,11 @@ constexpr Vec3 between(Quat from, Quat to) {
 }
 
 inline Quat blend(Quat from, Quat to, float amount) {
-    const float side = from.x * to.x + from.y * to.y + from.z * to.z + from.w * to.w < 0 ? -amount : amount;
+    const float side =
+        from.x * to.x + from.y * to.y + from.z * to.z + from.w * to.w < 0 ? -amount : amount;
     const float rest = 1 - amount;
-    return normalize({from.x * rest + to.x * side, from.y * rest + to.y * side, from.z * rest + to.z * side,
-                      from.w * rest + to.w * side});
+    return normalize({from.x * rest + to.x * side, from.y * rest + to.y * side,
+                      from.z * rest + to.z * side, from.w * rest + to.w * side});
 }
 
 constexpr Vec3 position(const Matrix& a) { return {a.m[0][3], a.m[1][3], a.m[2][3]}; }

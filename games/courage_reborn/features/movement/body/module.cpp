@@ -55,8 +55,8 @@ int joint(lua_State* L) {
         luaL_error(L, "bad joint %d with parent %d", index, parent);
     }
     bodyParents(body)[index] = parent;
-    bodyFlesh(body)[index] = {number(L, 4), number(L, 5), number(L, 6), number(L, 7),
-                               number(L, 8), number(L, 9)};
+    bodyFlesh(body)[index] = {number(L, 4), number(L, 5), number(L, 6),
+                              number(L, 7), number(L, 8), number(L, 9)};
     return 0;
 }
 
@@ -79,7 +79,8 @@ int ease(lua_State* L) {
 }
 
 int lean(lua_State* L) {
-    bodyLean(checkBody(L).body, number(L, 2), number(L, 3), number(L, 4), number(L, 5), number(L, 6), number(L, 7));
+    bodyLean(checkBody(L).body, number(L, 2), number(L, 3), number(L, 4), number(L, 5),
+             number(L, 6), number(L, 7));
     return 0;
 }
 
@@ -99,27 +100,28 @@ int rise(lua_State* L) {
 }
 
 int ground(lua_State* L) {
-    bodyGround(checkBody(L).body, number(L, 2), number(L, 3), number(L, 4), number(L, 5), number(L, 6), number(L, 7));
+    bodyGround(checkBody(L).body, number(L, 2), number(L, 3), number(L, 4), number(L, 5),
+               number(L, 6), number(L, 7));
     return 0;
 }
 
 int hit(lua_State* L) {
-    bodyHit(checkBody(L).body, number(L, 2), number(L, 3), number(L, 4), number(L, 5), number(L, 6), number(L, 7));
+    bodyHit(checkBody(L).body, number(L, 2), number(L, 3), number(L, 4), number(L, 5), number(L, 6),
+            number(L, 7));
     return 0;
 }
 
 int carry(lua_State* L) {
-    bodyCarry(checkBody(L).body, number(L, 2), number(L, 3), number(L, 4), number(L, 5), number(L, 6),
-              number(L, 7), number(L, 8), number(L, 9));
+    bodyCarry(checkBody(L).body, number(L, 2), number(L, 3), number(L, 4), number(L, 5),
+              number(L, 6), number(L, 7), number(L, 8), number(L, 9));
     return 0;
 }
 
 int open(lua_State* L) {
-    constexpr luaL_Reg kFunctions[] = {{"create", create}, {"release", release}, {"joint", joint},
-                                       {"step", step},     {"hit", hit},         {"reel", reel},
-                                       {"ease", ease},         {"lean", lean},
-                                       {"collapse", collapse}, {"rise", rise}, {"ground", ground},
-                                       {"carry", carry}};
+    constexpr luaL_Reg kFunctions[] = {
+        {"create", create},     {"release", release}, {"joint", joint},   {"step", step},
+        {"hit", hit},           {"reel", reel},       {"ease", ease},     {"lean", lean},
+        {"collapse", collapse}, {"rise", rise},       {"ground", ground}, {"carry", carry}};
     lua_createtable(L, 0, std::size(kFunctions));
     for (const luaL_Reg& function : kFunctions) {
         lua_pushcfunction(L, function.func, function.name);

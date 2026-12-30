@@ -56,7 +56,6 @@ private:
     [[nodiscard]] Quat goalOf(int joint, Quat animated) const;
     [[nodiscard]] Pose pose() const;
 
-
     int joints_ = 0;
     Mode mode_ = Mode::Animated;
     float lying_ = 0;

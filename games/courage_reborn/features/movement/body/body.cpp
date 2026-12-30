@@ -58,7 +58,8 @@ Pose Body::pose() const { return {joints_, parents_, flesh_, input_}; }
 
 void Body::loosen(Mode mode) {
     if (lastStep_ > 0) {
-        ragdoll_.begin(pose(), output_, before_, lastStep_, mode == Mode::Reeling ? kReel : kCollapse);
+        ragdoll_.begin(pose(), output_, before_, lastStep_,
+                       mode == Mode::Reeling ? kReel : kCollapse);
         mode_ = mode;
         lying_ = 1;
         for (int joint = 0; joint < joints_; ++joint) {
@@ -147,10 +148,12 @@ void Body::smooth(float seconds) {
         const int parent = parents_[joint];
         const Vec3 scale = scaleOf(input_[joint]);
         const Quat own = rotationOf(input_[joint], scale);
-        const Quat held = parent < 0 ? Quat{0, 0, 0, 1} : rotationOf(input_[parent], scaleOf(input_[parent]));
+        const Quat held =
+            parent < 0 ? Quat{0, 0, 0, 1} : rotationOf(input_[parent], scaleOf(input_[parent]));
         const Quat local = conjugate(held) * own;
         if (changed) {
-            state.offset = limited(between(local, turn(state.shown, state.pace * seconds)), kMostOffset);
+            state.offset =
+                limited(between(local, turn(state.shown, state.pace * seconds)), kMostOffset);
             state.drift = {};
         }
         Quat shown = local;
@@ -158,11 +161,13 @@ void Body::smooth(float seconds) {
             decay(state.offset, state.drift, decayFor(seconds, halfTime_));
             shown = turn(local, state.offset);
         }
-        state.pace = lastStep_ > 0 ? limited(between(state.shown, shown) * (1 / seconds), kMostPace) : Vec3{};
+        state.pace = lastStep_ > 0 ? limited(between(state.shown, shown) * (1 / seconds), kMostPace)
+                                   : Vec3{};
         state.shown = shown;
         turns[joint] = parent < 0 ? shown : turns[parent] * shown;
-        const Vec3 at = parent < 0 ? rootShown_
-                                   : transform(eased[parent], toLocal(input_[parent], position(input_[joint])));
+        const Vec3 at =
+            parent < 0 ? rootShown_
+                       : transform(eased[parent], toLocal(input_[parent], position(input_[joint])));
         eased[joint] = compose(turns[joint], scale, at);
     }
     for (int joint = 0; active && joint < joints_; ++joint) {
@@ -224,7 +229,8 @@ void Body::step(float seconds) {
         }
         const Vec3 scale = scaleOf(input_[joint]);
         states_[joint].turn = goalOf(joint, rotationOf(input_[joint], scale));
-        const Vec3 at = transform(output_[parent], toLocal(input_[parent], position(input_[joint])));
+        const Vec3 at =
+            transform(output_[parent], toLocal(input_[parent], position(input_[joint])));
         output_[joint] = compose(states_[joint].turn, scale, at);
     }
     lastStep_ = seconds;
