@@ -3,7 +3,7 @@
 #include <iterator>
 #include <thread>
 
-#include "cli/options.hpp"
+#include "cli/commands.hpp"
 #include "play/engine.hpp"
 #include "play/game_home.hpp"
 #include "play/ingame.hpp"

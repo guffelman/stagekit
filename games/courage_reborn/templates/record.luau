@@ -91,12 +91,16 @@ function M.start()
 		end)
 	end
 	local link = Hook.View("fopAc_ac_c", Player.actor())
+	local restart = Memory.game().mRestart
+	local back = restart.mRoomPos
 	starts = {
 		stage = World.current_stage(),
 		room = World.current_room(),
 		spawn = math.max(Memory.startPoint(), 0),
 		at = placeOf(Player.get_position()),
 		angle = link.shape_angle.y,
+		back = placeOf(back.x, back.y, back.z),
+		backAngle = restart.mRoomAngleY,
 		hour = Memory.game().mSavedata.mPlayer.mPlayerStatusB.mTime / HOUR,
 		hearts = Player.get_hearts() / 4,
 	}
@@ -113,8 +117,8 @@ function M.stop()
 		rows[index] = string.format("\t{ %d, 0x%X, %d, %g },", step.count, step.buttons, step.angle, step.push)
 	end
 	local start = string.format(
-		"{ stage = %q, room = %d, spawn = %d, at = %s, angle = %d, hour = %.1f, hearts = %g }",
-		starts.stage, starts.room, starts.spawn, starts.at, starts.angle, starts.hour, starts.hearts
+		"{ stage = %q, room = %d, spawn = %d, at = %s, angle = %d, back = %s, backAngle = %d, hour = %.1f, hearts = %g }",
+		starts.stage, starts.room, starts.spawn, starts.at, starts.angle, starts.back, starts.backAngle, starts.hour, starts.hearts
 	)
 	local limit = math.ceil(total / STEPS * SPARE) + SETTLES
 	local stage, place = World.current_stage(), placeOf(Player.get_position())

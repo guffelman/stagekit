@@ -32,6 +32,7 @@ public:
     [[nodiscard]] const StageLight& firstLight() const { return firstLight_; }
 
     void setMod(const ModInfo& mod);
+    void setGame(const std::string& game);
     void add(const std::string& stage);
     void leaveOut(const std::string& stage);
 

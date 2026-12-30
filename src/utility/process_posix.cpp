@@ -187,7 +187,11 @@ int run(const Command& command) { return Process(command).wait(); }
 
 void stopChildrenOnExit() {
     for (const int signal : {SIGINT, SIGTERM, SIGHUP}) {
-        std::signal(signal, forwardSignal);
+        struct sigaction current{};
+        sigaction(signal, nullptr, &current);
+        if (current.sa_handler != SIG_IGN) {
+            std::signal(signal, forwardSignal);
+        }
     }
 }
 

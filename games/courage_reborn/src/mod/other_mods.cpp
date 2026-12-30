@@ -21,6 +21,10 @@ bool isSkipped(const fs::path& path) {
     return name.starts_with('.') || name == "node_modules";
 }
 
+bool isFileName(std::string_view id) {
+    return id != "." && id != ".." && id.find_first_of("/\\:") == id.npos;
+}
+
 void claimFiles(const fs::path& folder, std::vector<std::string>& out) {
     if (!fs::is_directory(folder)) {
         return;
@@ -58,6 +62,9 @@ ModInfo readMod(const fs::path& folder) {
         fail("{} does not name the mod", about.string());
     }
     ModInfo out{.id = id->get<std::string>()};
+    if (!isFileName(out.id)) {
+        fail("{} has the id \"{}\", which cannot be a file name", about.string(), out.id);
+    }
     out.name = in.value("name", out.id);
     out.version = in.value("version", out.version);
     out.author = in.value("author", out.author);

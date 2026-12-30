@@ -42,8 +42,8 @@ std::size_t GlbFile::add(const char* list, Json item) {
 std::size_t GlbFile::addBufferView(ByteView data, Target target) {
     data_.resize((data_.size() + 3) / 4 * 4);
     Json view{{"buffer", 0}, {"byteOffset", data_.size()}, {"byteLength", data.size()}};
-    if (target == Target::Vertices) {
-        view["target"] = gltf::kArrayBuffer;
+    if (target != Target::None) {
+        view["target"] = target == Target::Indices ? gltf::kElementArrayBuffer : gltf::kArrayBuffer;
     }
     data_.insert(data_.end(), data.begin(), data.end());
     return add("bufferViews", std::move(view));
@@ -77,6 +77,17 @@ std::size_t GlbFile::addJoints(std::span<const std::uint16_t> values) {
                              {"componentType", gltf::kUnsignedShort},
                              {"count", values.size() / 4},
                              {"type", "VEC4"}});
+}
+
+std::size_t GlbFile::addIndices(std::span<const std::uint32_t> values) {
+    Writer data;
+    for (const std::uint32_t value : values) {
+        putLittle<std::uint32_t>(data, value);
+    }
+    return add("accessors", {{"bufferView", addBufferView(data.view(), Target::Indices)},
+                             {"componentType", gltf::kUnsignedInt},
+                             {"count", values.size()},
+                             {"type", "SCALAR"}});
 }
 
 std::size_t GlbFile::addImage(const Image& image) {

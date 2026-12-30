@@ -11,7 +11,6 @@
 namespace stagekit::model {
 namespace {
 
-constexpr std::size_t kMaxIndex = 0xFFFF;
 constexpr std::size_t kMaxListVertices = 65532;
 constexpr unsigned kFirstUvMatrix = 30;
 
@@ -20,6 +19,24 @@ VertexPool::Value toValue(const Vec3& v, std::uint16_t matrix) {
              std::bit_cast<std::uint32_t>(v.z), matrix},
             3};
 }
+
+bool isMatrixIndex(std::uint32_t id) { return id < attribute::kPosition; }
+
+std::vector<std::uint32_t> usedAttributes(const Mesh& mesh, bool skinned) {
+    std::vector<std::uint32_t> ids;
+    if (skinned) {
+        ids.push_back(attribute::kMatrixIndex);
+        for (std::uint32_t set = 0; set < kUvSets; ++set) {
+            if (mesh.hasUvMatrices[set]) {
+                ids.push_back(attribute::kUvMatrix0 + set);
+            }
+        }
+    }
+    std::ranges::copy(vertexAttributes(mesh), std::back_inserter(ids));
+    return ids;
+}
+
+}  // namespace
 
 VertexPool::Value attributeValue(const Vertex& vertex, std::uint16_t matrix, std::uint32_t id) {
     if (id == attribute::kPosition) {
@@ -35,19 +52,8 @@ VertexPool::Value attributeValue(const Vertex& vertex, std::uint16_t matrix, std
     return {{std::bit_cast<std::uint32_t>(uv.u), std::bit_cast<std::uint32_t>(uv.v)}, 2};
 }
 
-bool isMatrixIndex(std::uint32_t id) { return id < attribute::kPosition; }
-
-std::vector<std::uint32_t> usedAttributes(const Mesh& mesh, bool skinned) {
-    std::vector<std::uint32_t> ids;
-    if (skinned) {
-        ids.push_back(attribute::kMatrixIndex);
-        for (std::uint32_t set = 0; set < kUvSets; ++set) {
-            if (mesh.hasUvMatrices[set]) {
-                ids.push_back(attribute::kUvMatrix0 + set);
-            }
-        }
-    }
-    ids.push_back(attribute::kPosition);
+std::vector<std::uint32_t> vertexAttributes(const Mesh& mesh) {
+    std::vector<std::uint32_t> ids{attribute::kPosition};
     if (mesh.hasNormals) {
         ids.push_back(attribute::kNormal);
     }
@@ -63,8 +69,6 @@ std::vector<std::uint32_t> usedAttributes(const Mesh& mesh, bool skinned) {
     }
     return ids;
 }
-
-}  // namespace
 
 std::size_t MatrixGroup::missing(const MatrixSet& wanted) const {
     return static_cast<std::size_t>(std::ranges::count_if(wanted, [this](std::uint16_t matrix) {
@@ -105,8 +109,8 @@ std::size_t VertexPool::Hash::operator()(const Words& words) const {
 std::size_t VertexPool::add(const Value& value) {
     const auto [found, added] = known_.try_emplace(value.words, known_.size());
     if (added) {
-        if (found->second > kMaxIndex) {
-            fail("the model has more than {} distinct vertices", kMaxIndex + 1);
+        if (found->second >= kMost) {
+            fail("the model has more than {} distinct vertices", kMost);
         }
         for (std::size_t index = 0; index < value.count; ++index) {
             data_.put<std::uint32_t>(value.words[index]);

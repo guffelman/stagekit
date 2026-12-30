@@ -2,7 +2,7 @@
 
 #include <string>
 
-#include "stagekit/framework/mod.hpp"
+#include "courage/mod/mod.hpp"
 
 namespace stagekit::courage {
 

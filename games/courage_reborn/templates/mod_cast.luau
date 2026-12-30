@@ -2,6 +2,7 @@
 local ActorClass = require("Courage.ActorClass")
 local ActorList = require("stagekit_actor_list")
 local Anim = require("Courage.Anim")
+local Clock = require("stagekit_clock")
 local Hook = require("Augment.Hook")
 local Json = require("Petrichor.Json")
 local Log = require("Petrichor.Log")
@@ -28,7 +29,6 @@ local SKIPPED = "$0"
 local NEVER_PAUSES, NOT_DRAWN = bit32.lshift(1, 17), bit32.lshift(1, 24)
 local NEAR = 200
 local HALF_TURN = 0x8000
-local STEP = 1 / 30
 local BODIES = { daNpcT_c = "mpMorf", daNpcF_c = "mAnm_p" }
 local MODEL = Memory.offsetIn("fopAc_ac_c", "model")
 local BODY_MODEL = Memory.offsetIn("mDoExt_morf_c", "mpModel")
@@ -154,10 +154,11 @@ local function act(part)
 end
 
 local function closeMouth()
-	if gapes then
-		gapes = false
-		Mixin.call(RESET_FACE, { "ptr" }, { Player.actor() })
+	local link = Player.actor()
+	if gapes and link then
+		Mixin.call(RESET_FACE, { "ptr" }, { link })
 	end
+	gapes = false
 end
 
 local function holdMouthOpen()
@@ -197,7 +198,7 @@ local function startCue(part)
 end
 
 local function advanceCues()
-	clock += STEP
+	clock += Clock.step * Clock.BEAT
 	for index = #due, 1, -1 do
 		if due[index].at <= clock then
 			startCue(table.remove(due, index))
@@ -247,7 +248,7 @@ end
 local function walk(role)
 	local way = role.goal - role.spot
 	local left = vector.magnitude(vector.create(way.x, 0, way.z))
-	local step = role.pace * STEP
+	local step = role.pace * Clock.step * Clock.BEAT
 	if left <= step then
 		arrive(role)
 	else
@@ -347,7 +348,7 @@ local function follow()
 			end
 		end
 	end
-	if gapes then
+	if gapes and Player.actor() then
 		holdMouthOpen()
 	end
 	eachRole(hold)

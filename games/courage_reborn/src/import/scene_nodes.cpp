@@ -75,18 +75,18 @@ public:
         if (root.contains("scenes")) {
             const Json& scene = file_.item("scenes", root.value("scene", std::size_t{0}));
             for (const Json& node : list(scene, "nodes")) {
-                visit(node.get<std::size_t>(), units);
+                visit(node.get<std::size_t>(), units, 1);
             }
         }
         return std::move(out_);
     }
 
 private:
-    void visit(std::size_t index, const Matrix& parent) {
-        if (!visiting_.insert(index).second) {
-            fail("the scene has an object that is its own parent");
+    void visit(std::size_t index, const Matrix& parent, std::size_t depth) {
+        if (!visited_.insert(index).second) {
+            fail("the scene has an object with more than one parent");
         }
-        if (visiting_.size() > kMaxDepth) {
+        if (depth > kMaxDepth) {
             fail("the scene has more than {} objects inside each other", kMaxDepth);
         }
         const Json& node = file_.item("nodes", index);
@@ -103,9 +103,8 @@ private:
             addLamp(light->at("light").get<std::size_t>(), extras, matrix);
         }
         for (const Json& child : list(node, "children")) {
-            visit(child.get<std::size_t>(), matrix);
+            visit(child.get<std::size_t>(), matrix, depth + 1);
         }
-        visiting_.erase(index);
     }
 
     void addObject(std::size_t mesh, const std::string& name, const Json& extras,
@@ -174,7 +173,7 @@ private:
 
     const GltfFile& file_;
     GltfMeshes meshes_;
-    std::set<std::size_t> visiting_;
+    std::set<std::size_t> visited_;
     Scene out_;
 };
 

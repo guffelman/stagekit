@@ -28,9 +28,11 @@ struct Plugin {
     std::string author;
     std::vector<PluginNeed> needs;
     std::vector<std::string> libraries;
+    std::vector<std::string> games;
     bool operator==(const Plugin&) const = default;
 };
 
+[[nodiscard]] bool worksWith(const Plugin& plugin, std::string_view game);
 [[nodiscard]] Plugin readPlugin(const std::filesystem::path& folder);
 [[nodiscard]] std::map<std::string, Bytes> readLibraries(const std::filesystem::path& folder,
                                                          const Plugin& plugin);

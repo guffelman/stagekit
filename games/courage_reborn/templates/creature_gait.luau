@@ -2,7 +2,7 @@
 local Pose = require("stagekit_creature_pose")
 
 local SIDES = { "L", "R" }
-local WAYS = { "walk", "stalk", "run", "runhigh", "strafeleft", "straferight" }
+local WAYS = { "walk", "stalk", "prowl", "run", "runhigh", "strafeleft", "straferight" }
 local STILL, HURRIES, QUICKEST = 0.5, 1.25, 2.2
 local SETTLES, LEAST = 0.18, 0.05
 local ROOT = Pose.rootOf(vector.zero, 0, 1)

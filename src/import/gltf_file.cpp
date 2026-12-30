@@ -4,6 +4,7 @@
 #include <bit>
 #include <charconv>
 #include <cmath>
+#include <utility>
 
 #include "formats/gltf.hpp"
 #include "stagekit/import/image_file.hpp"
@@ -133,12 +134,20 @@ std::vector<std::filesystem::path> modelParts(const std::filesystem::path& path)
     return out;
 }
 
-GltfFile::GltfFile(const std::filesystem::path& path) : path_(path) {
-    const Bytes data = readFile(path);
-    if (data.size() >= 12 && readLittle<std::uint32_t>(data, 0) == gltf::kMagic) {
-        readBinary(data);
+GltfFile::GltfFile(const std::filesystem::path& path) : path_(path), data_(readFile(path)) {
+    read();
+}
+
+GltfFile::GltfFile(Bytes data, const std::string& name)
+    : path_(name), isAlone_(true), data_(std::move(data)) {
+    read();
+}
+
+void GltfFile::read() {
+    if (data_.size() >= 12 && readLittle<std::uint32_t>(data_, 0) == gltf::kMagic) {
+        readBinary();
     } else {
-        root_ = Json::parse(data.begin(), data.end());
+        root_ = Json::parse(data_.begin(), data_.end());
     }
     if (!root_.is_object()) {
         fail("this is not a glTF scene");
@@ -148,14 +157,16 @@ GltfFile::GltfFile(const std::filesystem::path& path) : path_(path) {
     for (std::size_t index = 0; index < buffers.size(); ++index) {
         if (buffers[index].contains("uri")) {
             buffers_.resize(std::max(buffers_.size(), index + 1));
-            buffers_[index] = readUri(buffers[index]["uri"].get_ref<const std::string&>());
+            buffers_[index] =
+                parts_.emplace_back(readUri(buffers[index]["uri"].get_ref<const std::string&>()));
         } else if (index >= buffers_.size()) {
-            fail("{} has no data for buffer {}", path.string(), index);
+            fail("{} has no data for buffer {}", path_.string(), index);
         }
     }
 }
 
-void GltfFile::readBinary(ByteView data) {
+void GltfFile::readBinary() {
+    const ByteView data = data_;
     std::size_t at = 12;
     while (at + 8 <= data.size()) {
         const std::size_t size = readLittle<std::uint32_t>(data, at);
@@ -167,7 +178,7 @@ void GltfFile::readBinary(ByteView data) {
         if (kind == gltf::kJsonChunk) {
             root_ = Json::parse(chunk.begin(), chunk.end());
         } else if (kind == gltf::kBinChunk) {
-            buffers_.emplace_back(chunk.begin(), chunk.end());
+            buffers_.push_back(chunk);
         }
         at += 8 + size;
     }
@@ -186,6 +197,9 @@ void GltfFile::checkExtensions() const {
 Bytes GltfFile::readUri(const std::string& text) const {
     if (text.starts_with("data:")) {
         return decodeBase64(std::string_view(text).substr(text.find(',') + 1));
+    }
+    if (isAlone_) {
+        fail("{} uses {}, but a scene from memory must hold everything", path_.string(), text);
     }
     const std::filesystem::path relative = partPath(text);
     if (relative.has_root_path()) {
@@ -211,13 +225,13 @@ const Json& GltfFile::item(const char* name, std::size_t index) const {
 
 ByteView GltfFile::bufferView(std::size_t index) const {
     const Json& entry = item("bufferViews", index);
-    const Bytes& buffer = buffers_.at(entry.at("buffer").get<std::size_t>());
+    const ByteView buffer = buffers_.at(entry.at("buffer").get<std::size_t>());
     const auto offset = entry.value("byteOffset", std::size_t{0});
     const auto size = entry.at("byteLength").get<std::size_t>();
     if (offset > buffer.size() || size > buffer.size() - offset) {
         fail("{} is cut short", path_.string());
     }
-    return ByteView(buffer).subspan(offset, size);
+    return buffer.subspan(offset, size);
 }
 
 GltfFile::AccessorView GltfFile::readAccessor(std::size_t accessor) const {

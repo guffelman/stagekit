@@ -2,19 +2,34 @@
   <img src="assets/banner.jpg" alt="stagekit">
 </p>
 
-stagekit is a command line tool and C++ library for making [Courage Rebirthed](https://github.com/Linifadomra/Courage-Rebirthed)
-mods. Model a room in Blender, describe the stage in a small TOML file, and it builds a mod you can drop into the game.
+stagekit is a command line tool and C++ library for modding games. It reads and writes game files, imports from Blender,
+builds mods and tests them in the running game.
 
-It also does the work behind [stageforge](assets/../../../../../../../guffelman/stageforge). If you want an editor with a
-window, use that instead.
+The first game it supports is [Courage Rebirthed](https://github.com/Linifadomra/Courage-Rebirthed). Model a room in
+Blender, describe the stage in a small TOML file, and it builds a mod you can drop into the game.
 
-- Reads and writes the game's models, textures, collision, animations, particles and sound
+It also does the work behind [stageforge](https://github.com/guffelman/stageforge). If you want an editor with a window,
+use that instead.
+
+- Reads and writes GameCube models, textures, collision, animations, particles and sound
 - Imports `.blend`, `.glb` and `.gltf`, including lights and rigged characters. Plain models can also be `.fbx`, `.obj`, `.ply`, `.stl` or USD
 - Makes new items from a name, a text and a model, with [itemkit](#items)
 - Walks through every spawn and exit in the real game to check that a stage works
 - Runs Luau tests in the game and compares screenshots
 - Can talk to the game while it's running
 - Comes with movement, combat, creatures, hair, weather, lighting, moving props and triggers in `games/courage_reborn/features/`
+
+## Games
+
+stagekit is meant to work for any game, not only GameCube ones. It isn't there yet:
+
+| | |
+| --- | --- |
+| Works today | Courage Rebirthed, the GameCube formats it uses, and [plugins](docs/plugins.md) that add a file format, a whole game or the places of its map |
+| Kept apart | the code for one game is in its own folder under `games/`, behind the `IGame` interface. The shared description of a mod still follows Courage Rebirthed |
+| Still missing | changing or removing what another game already has in a place. You can only add to it |
+
+The commands and guides below are for Courage Rebirthed.
 
 ## Building
 
@@ -68,7 +83,8 @@ stagekit pack build/MyCave
 | `build FOLDER` | build it into `build/<mod id>` |
 | `check MOD` | validate a built mod |
 | `items MOD` | build the items of a mod, `--name NAME` starts a new one |
-| `convert FILE OUT` | turn a model or picture into one the game reads, or back |
+| `convert FILE OUT` | turn a model or picture into another kind of file |
+| `plugins` | show the installed plugins and every format. `plugins allow NAME` lets one run |
 | `pack MOD` | put a mod into a single `.crm` file |
 | `play FOLDER` | build it and start the game |
 | `test FOLDER` | stand on every spawn and walk out of every exit |
@@ -138,6 +154,9 @@ stagekit convert model.arc model.blend
 `--format` picks the texture format: `CMPR`, `RGB5A3`, `RGBA8`, `IA8` or `I8`. Everything but `.glb`, `.gltf`, `.bmd` and
 `.arc` needs Blender.
 
+If something can't be kept, `convert` says so in a line that starts with `lost:`. [Plugins](docs/plugins.md) add more
+formats.
+
 ## Making rooms
 
 Each room is one Blender or glTF file. One metre is 100 game units. Meshes are drawn and solid by default, and the rest
@@ -205,7 +224,7 @@ target_link_libraries(my_stages PRIVATE stagekit::courage)
 
 | Folder | |
 | --- | --- |
-| `include`, `src` | file formats, importing, projects, scripts, preview and the live link. Works for any GameCube port and knows no game |
+| `include`, `src` | file formats, importing, projects, scripts, preview and the live link. Shared by every game. The formats are GameCube ones so far |
 | `templates`, `tools` | Blender scripts and small helpers that go with it |
 | `games/courage_reborn` | everything about Courage Rebirthed: stages, mods, features, scripts, data and the `stagekit` command |
-| `games/src/built_in.cpp` | the list of games. A new port gets its own folder and one line here |
+| `games/src/built_in.cpp` | the list of games. A new game gets its own folder and one line here |

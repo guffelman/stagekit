@@ -7,15 +7,11 @@
 #include <vector>
 
 #include "stagekit/import/gltf_file.hpp"
+#include "stagekit/import/gltf_shapes.hpp"
 #include "stagekit/import/painted_detail.hpp"
 #include "stagekit/import/scene_object.hpp"
 
 namespace stagekit::importer {
-
-struct Influence {
-    std::array<std::uint16_t, 4> joints{};
-    std::array<float, 4> amounts{1, 0, 0, 0};
-};
 
 struct MeshParts {
     Model model;
@@ -34,10 +30,7 @@ private:
     struct TextureRef {
         Texture texture;
         std::optional<std::size_t> picture;
-        std::string uvs = "TEXCOORD_0";
-        Vec2 offset{0, 0};
-        Vec2 scale{1, 1};
-        float rotation = 0;
+        UvPlace uvs;
     };
 
     struct MeshMaterial {
@@ -56,15 +49,8 @@ private:
     [[nodiscard]] SurfaceDetail readDetail(const Json& material, const Json& reference) const;
     [[nodiscard]] TextureRef readTextureRef(const Json& reference, const Image& image,
                                             TextureFormat format) const;
-    void addShapeKeys(std::vector<Vertex>& vertices, const Json& primitive,
-                      const std::vector<float>& amounts) const;
-    [[nodiscard]] std::vector<std::size_t> cornersOf(const Json& primitive,
-                                                     std::size_t count) const;
-    [[nodiscard]] std::vector<Influence> readInfluences(const Json& attributes,
-                                                        std::size_t count) const;
     [[nodiscard]] std::vector<Vertex> readVertices(const Json& attributes,
                                                    const MeshMaterial& material) const;
-    [[nodiscard]] static Vec2 transformUv(const Vec4& uv, const TextureRef& texture);
 
     const GltfFile& file_;
     Lighting lighting_;

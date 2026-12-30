@@ -2,6 +2,7 @@ local Motion = require("stagekit_motion")
 
 local Mover = {}
 
+Mover.everyStep = true
 Mover.events = { "arrived", "returned" }
 Mover.properties = {
 	right = 0,

@@ -1,4 +1,6 @@
 --!nocheck
+local Clock = require("stagekit_clock")
+local Fires = require("stagekit_fires")
 local Json = require("Petrichor.Json")
 local Memory = require("stagekit_memory")
 local Mixin = require("Augment.Mixin")
@@ -135,6 +137,15 @@ local function litHere()
 	return stage and Player.get_position() and stage[tostring(room)], room
 end
 
+local function eachFlame(visit)
+	local lit, room = litHere()
+	for _, lamp in ipairs(lit and lit.lamps or {}) do
+		if lamp.flame ~= 0 and fires.now > 0 and (lamp.switch == ALWAYS or Memory.isSwitch(lamp.switch, room)) then
+			visit(vector.create(table.unpack(lamp.position)))
+		end
+	end
+end
+
 local function setFires(share, seconds)
 	fires.goal = share
 	fires.pace = math.abs(share - fires.now) / math.max(1, (seconds or 0) * SECOND)
@@ -215,7 +226,7 @@ local function dimFlames(room)
 end
 
 local function update(sky)
-	clock += 1
+	clock += Clock.step
 	burn()
 	local lit, room = litHere()
 	if not lit then
@@ -246,6 +257,7 @@ end
 return {
 	setFires = setFires,
 	start = function(owner)
+		Fires.addSource(eachFlame)
 		Shaders.register_vertex(owner .. " flame shape", FLAME_VERTEX)
 		Shaders.register_fragment(owner .. " flame color", FLAME_PIXEL)
 		Shaders.apply()

@@ -12,6 +12,7 @@ local BLAST, BLAST_AT, QUAKE = 1.2, 0.33, 2
 
 local Boss = setmetatable({}, Fighter)
 Boss.__index = Boss
+Boss.lockRange = "far"
 
 function Boss.new()
 	return setmetatable({}, Boss)

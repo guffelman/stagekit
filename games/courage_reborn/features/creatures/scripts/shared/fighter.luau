@@ -16,7 +16,7 @@ local HOLD_TIME, HOLD_PACE, HOLD_EASE, LATE = { 0.15, 0.5 }, 0.15, 0.4, 0.6
 local PATIENCE = 0.4
 local FORGETS = 2
 local FLOW, LONGEST_STRING = 8, 5
-local STANDS, BACKS, HASTE, TRACKS, LUNGES = 0.62, -9, 1.35, 0.05, 0.5
+local BACKS, HASTE, TRACKS, LUNGES = -9, 1.35, 0.05, 0.5
 local LEAD = 12
 local CHARGE_PACE, LONGEST_CHARGE = 0.06, 2.2
 local WITS, PRESSES, WEAK = 0.3, 0.75, 0.35
@@ -40,12 +40,14 @@ Fighter.__index = Fighter
 
 Fighter.sounds = {}
 Fighter.voice = {}
+Fighter.stands = 0.62
 Fighter.moves = {
 	attack = { from = 0.44, to = 0.58, reach = 1, width = 0.8, power = 1 },
 	sweep = { from = 0.4, to = 0.58, reach = 0.95, width = 1.4, power = 1 },
 	slam = { from = 0.48, to = 0.54, reach = 1.4, width = math.pi, power = 2, heavy = true, pounds = 1.6 },
 }
 Fighter.force = 1
+Fighter.lockRange = "near"
 Fighter.skill = { guard = 0, dodge = 0, chain = 0, feint = 0, mix = 0, punish = 0, read = 0, poise = 1 }
 
 local function between(range)
@@ -76,7 +78,7 @@ function Fighter:create(actor)
 		self.body:remove()
 		return
 	end
-	self.body:beFoe()
+	self.body:beFoe(self.lockRange)
 	self:decide(self.think)
 end
 
@@ -259,14 +261,14 @@ end
 
 function Fighter:approach(move, left)
 	local _, far = self.body:wayTo(self.body:linkSoon(math.min(left, LEAD)) or self.body.home)
-	local gap = far - (move.stands or STANDS) * self.reach
+	local gap = far - (move.stands or self.stands) * self.reach
 	local speed = math.clamp(gap / math.max(left, 1) * HASTE, BACKS, move.closes)
 	self.body.isStriding = true
 	self.body:move(self.body:forward(), speed)
 end
 
 function Fighter:lunge(move)
-	local gap = (self:farFromLink() - (move.stands or STANDS)) * self.reach
+	local gap = (self:farFromLink() - (move.stands or self.stands)) * self.reach
 	if gap > 0 then
 		self.body.isStriding = move.runs == true
 		self.body:move(self.body:forward(), math.min(move.lunge, gap), LUNGES)

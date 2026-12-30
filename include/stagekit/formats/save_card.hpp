@@ -1,17 +1,11 @@
 #pragma once
 
-#include <string>
 #include <vector>
 
+#include "stagekit/plugin/saves.hpp"
 #include "stagekit/utility/bytes.hpp"
 
 namespace stagekit {
-
-struct SavedGame {
-    unsigned slot = 0;
-    std::string player;
-    std::string stage;
-};
 
 class SaveCard {
 public:

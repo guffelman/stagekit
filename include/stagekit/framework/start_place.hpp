@@ -37,6 +37,7 @@ struct StartPlace {
     std::int16_t angle = 0;
     CameraPose camera;
     float hour = 12;
+    std::string weather;
     std::optional<StartSave> save;
     std::string memory;
     std::vector<StageBit> bits;

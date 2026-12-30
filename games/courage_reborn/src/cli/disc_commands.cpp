@@ -1,6 +1,6 @@
 #include <iostream>
 
-#include "cli/options.hpp"
+#include "cli/commands.hpp"
 #include "courage/game/catalogue.hpp"
 #include "courage/stage/parts.hpp"
 #include "courage/stage/shapes.hpp"

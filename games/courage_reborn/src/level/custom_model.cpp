@@ -16,7 +16,10 @@ namespace {
 
 constexpr unsigned kWallWithoutClimbing = 2;
 
-Collision solidsOf(const stagekit::Scene& scene) {
+Collision solidsOf(stagekit::Scene scene) {
+    for (SceneObject& object : scene.objects) {
+        object.drawn = false;
+    }
     Room room(0);
     scene.addTo(room);
     return room.collision();

@@ -7,6 +7,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "courage/level/model_use.hpp"
@@ -14,6 +15,7 @@
 #include "courage/stage/room_shape.hpp"
 #include "stagekit/formats/layout.hpp"
 #include "stagekit/framework/script_info.hpp"
+#include "stagekit/plugin/worlds.hpp"
 #include "stagekit/utility/bytes.hpp"
 #include "stagekit/utility/math.hpp"
 
@@ -27,6 +29,7 @@ using ObjectId = std::uint32_t;
 inline constexpr std::string_view kModelList = "MODL";
 inline constexpr std::string_view kLightList = "LIGHT";
 inline constexpr std::string_view kLampList = "LAMP";
+inline constexpr std::string_view kPropList = "PROP";
 inline constexpr std::string_view kExitList = "SCLS";
 inline constexpr std::string_view kSpawnList = "PLYR";
 inline constexpr std::string_view kActorList = "ACTR";
@@ -99,6 +102,7 @@ struct Object {
     std::optional<ExitRecord> exit;
     std::optional<PathSpot> path;
     std::optional<SavedPlace> saved;
+    std::shared_ptr<const PlacedObject> prop;
     bool onlyInGame = false;
 
     void setScript(const std::string& name);
@@ -106,15 +110,17 @@ struct Object {
     [[nodiscard]] bool isModel() const { return tag == kModelList; }
     [[nodiscard]] bool isLight() const { return tag == kLightList; }
     [[nodiscard]] bool isLamp() const { return tag == kLampList; }
+    [[nodiscard]] bool isProp() const { return prop != nullptr; }
     [[nodiscard]] bool isExitRow() const { return tag == kExitList; }
     [[nodiscard]] bool isPathPoint() const {
         return tag == kRoomPointList || tag == kStagePointList;
     }
-    [[nodiscard]] bool isOwn() const { return isModel() || isLight() || isLamp(); }
+    [[nodiscard]] bool isOwn() const { return isModel() || isLight() || isLamp() || isProp(); }
     [[nodiscard]] bool isActor() const { return !isOwn() && !isExitRow() && !isPathPoint(); }
     [[nodiscard]] bool isCreature() const { return isModel() && use == ModelUse::Creature; }
     [[nodiscard]] bool takesScript() const { return isActor() || isCreature(); }
     [[nodiscard]] bool isFixed() const { return isExitRow() || isLight(); }
+    [[nodiscard]] bool isStockProp() const { return isProp() && !prop->id.empty(); }
     [[nodiscard]] Placement placement() const;
     [[nodiscard]] Object asSaved() const;
     bool operator==(const Object&) const = default;

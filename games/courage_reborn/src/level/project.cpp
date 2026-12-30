@@ -125,6 +125,14 @@ void Project::setMod(const ModInfo& mod) {
     update([&](ProjectInfo& info) { info.mod = mod; });
 }
 
+void Project::setGame(const std::string& game) {
+    if (!isSaved()) {
+        info_.game = game;
+        return;
+    }
+    update([&](ProjectInfo& info) { info.game = game; });
+}
+
 void Project::add(const std::string& stage) {
     update([&](ProjectInfo& info) {
         if (std::ranges::find(info.stages, stage) == info.stages.end()) {

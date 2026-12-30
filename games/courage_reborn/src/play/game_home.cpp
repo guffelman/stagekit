@@ -7,6 +7,7 @@
 #include <nlohmann/json.hpp>
 
 #include "game/stage_files.hpp"
+#include "port/crash_file.hpp"
 #include "port/home.hpp"
 #include "stagekit/utility/files.hpp"
 
@@ -49,6 +50,10 @@ void removeStage(const std::filesystem::path& mods, const std::filesystem::path&
 
 GameHome::GameHome(const std::filesystem::path& root)
     : root_(std::filesystem::absolute(root)), data_(courage::dataIn(root_)) {}
+
+std::optional<Crash> GameHome::findCrash(std::filesystem::file_time_type since) const {
+    return courage::findCrash(data_, since);
+}
 
 void GameHome::install(const std::filesystem::path& mod) const {
     const std::filesystem::path source = std::filesystem::canonical(mod);

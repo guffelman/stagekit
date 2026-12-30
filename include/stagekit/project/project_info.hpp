@@ -5,7 +5,7 @@
 #include <string_view>
 #include <vector>
 
-#include "stagekit/framework/mod.hpp"
+#include "stagekit/framework/mod_info.hpp"
 
 namespace stagekit {
 
@@ -17,6 +17,7 @@ struct ProjectInfo {
     ModInfo mod;
     std::vector<std::string> stages;
     std::string open;
+    std::string game;
 };
 
 [[nodiscard]] ProjectInfo newProjectInfo(const std::string& name);

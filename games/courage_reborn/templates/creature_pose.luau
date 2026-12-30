@@ -25,6 +25,10 @@ function M.read(archive)
 	return known[archive]
 end
 
+function M.forget(archive)
+	known[archive] = nil
+end
+
 function M.multiply(av, aw, bv, bw)
 	return av * bw + bv * aw + vector.cross(av, bv), aw * bw - vector.dot(av, bv)
 end
@@ -225,14 +229,16 @@ local function bodyOf(about)
 end
 
 function M.swayOf(about, name)
-	local out, body = {}, bodyOf(about)
+	local out, body, chains = {}, bodyOf(about), {}
 	for index, joint in ipairs(about.joints) do
 		if string.find(joint.name, name) then
 			local depth = tonumber(string.match(joint.name, "%d+$")) or 0
 			local isHair = string.find(joint.name, HAIR) ~= nil
+			local chain = string.gsub(joint.name, "%d+$", "")
+			chains[chain] = chains[chain] or {}
 			out[index] = {
 				child = restOf(about, index),
-				strand = Strands.new(if isHair then Strands.HAIR else Strands.CLOTH, depth, index),
+				strand = Strands.new(if isHair then Strands.HAIR else Strands.CLOTH, depth, index, chains[chain]),
 				guards = if isHair then body else {},
 			}
 		end
@@ -259,17 +265,17 @@ local function guardsOf(part, world)
 	return out
 end
 
-function M.show(about, model, pose, at, yaw, size, sway, wind)
-	local root = rootOf(at, yaw, size)
-	local world = { [0] = root }
+function M.putBase(model, root)
 	write(Model.base_mtx(model), root.v, root.w, root.place, root.scale)
-	write(Model.joint_mtx(model, 0), root.v, root.w, root.place, root.scale)
+end
+
+function M.worldOf(about, pose, root, sway, wind)
+	local world = { [0] = root }
 	for index, joint in ipairs(about.joints) do
 		world[index] = attach(world[joint.parent], pose[index])
 		if sway[index] then
 			swing(sway[index], world[index], pose[index], pose, wind, guardsOf(sway[index], world))
 		end
-		M.putJoint(model, index, world[index])
 	end
 	return world
 end

@@ -13,6 +13,7 @@ void writeFile(const std::filesystem::path& path, ByteView data);
 void writeText(const std::filesystem::path& path, std::string_view text);
 void replaceFile(const std::filesystem::path& path, ByteView data);
 void replaceText(const std::filesystem::path& path, std::string_view text);
+[[nodiscard]] bool isFolderName(std::string_view name);
 [[nodiscard]] std::filesystem::path safePath(const std::filesystem::path& folder,
                                              const std::filesystem::path& name);
 void requireNoLinks(const std::filesystem::path& folder);

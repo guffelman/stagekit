@@ -1,9 +1,12 @@
 --!nocheck
 local ActorClass = require("Courage.ActorClass")
 local ActorList = require("stagekit_actor_list")
+local Clock = require("stagekit_clock")
+local Follow = require("stagekit_follow")
 local Log = require("Petrichor.Log")
 local Memory = require("stagekit_memory")
 local Mixin = require("Augment.Mixin")
+local Motion = require("stagekit_motion")
 local Player = require("Courage.Player")
 local Save = require("Courage.Save")
 local Use = require("@modules@.item_use")
@@ -14,7 +17,6 @@ local REFRESH_BUTTON = "_Z22dComIfGp_setSelectItemi"
 local BUTTONS, SLOTS, EMPTY = 2, 24, 0xFF
 local CHANGES_ITEM = 12
 local ROW = 4 * 4
-local STEP = 1 / 30
 
 local M = {}
 local running = {}
@@ -26,7 +28,7 @@ local WHEEL = Memory.offsetIn("dSv_info_c", "mSavedata")
 	- Memory.EVENTS
 
 local function close(use)
-	local ok, problem = pcall(use.close, use)
+	local ok, problem = Follow.run(use.item.name .. ":close", use.close, use)
 	if not ok then
 		Log.err("item", use.item.name .. ": " .. tostring(problem))
 	end
@@ -34,22 +36,26 @@ local function close(use)
 end
 
 local function advance(use)
-	use.left -= STEP
-	if use.left > STEP / 2 then
+	use.left -= Clock.BEAT
+	if use.left > Clock.BEAT / 2 then
 		return
 	end
-	local ok, wait = coroutine.resume(use.thread, use)
+	local ok, wait = Follow.resume(use.item.name, use.thread, use)
 	if not ok then
 		Log.err("item", use.item.name .. " stopped: " .. tostring(wait))
 	end
 	if coroutine.status(use.thread) == "dead" then
 		close(use)
 	else
-		use.left += math.max(tonumber(wait) or 0, STEP)
+		use.left += math.max(tonumber(wait) or 0, Clock.BEAT)
 	end
 end
 
 local function advanceAll()
+	if not Clock.isBeat then
+		return
+	end
+	Motion.STEP = Clock.BEAT
 	local link = ActorClass.id_of(Player.actor())
 	for _, use in pairs(table.clone(running)) do
 		if use.link == link then
@@ -173,7 +179,7 @@ local function start(item, button, script, tools)
 	})
 	use.item, use.button, use.left, use.kept = item, button, 0, {}
 	use.link = ActorClass.id_of(Player.actor())
-	use.eachActor = ActorList.each
+	use.eachActor, use.nameOf = ActorList.each, ActorList.nameOf
 	for name, tool in pairs(tools) do
 		use[name] = tool
 	end

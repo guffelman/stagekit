@@ -1,5 +1,6 @@
 #include "stagekit/import/blender.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cstdlib>
 #include <nlohmann/json.hpp>
@@ -12,9 +13,8 @@
 namespace stagekit {
 namespace {
 
-constexpr std::array<const char*, 2> kBlenderPaths{
-    "/Applications/Blender.app/Contents/MacOS/Blender",
-    "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe"};
+constexpr const char* kMacBlender = "/Applications/Blender.app/Contents/MacOS/Blender";
+constexpr const char* kWindowsBlenders = "C:/Program Files/Blender Foundation";
 
 void runScript(std::string_view script, const std::filesystem::path& source,
                const std::filesystem::path& target) {
@@ -34,18 +34,29 @@ void runOnModels(std::string_view script, std::span<const PlacedModel> models,
     runScript(script, exported, target);
 }
 
+std::filesystem::path newestOnWindows() {
+    std::filesystem::path newest;
+    std::error_code missing;
+    for (const auto& entry : std::filesystem::directory_iterator(kWindowsBlenders, missing)) {
+        const auto program = entry.path() / "blender.exe";
+        if (std::filesystem::is_regular_file(program)) {
+            newest = std::max(newest, program);
+        }
+    }
+    return newest;
+}
+
 }  // namespace
 
 std::string blenderProgram() {
     if (const char* chosen = std::getenv("STAGEKIT_BLENDER"); chosen != nullptr) {
         return chosen;
     }
-    for (const char* path : kBlenderPaths) {
-        if (std::filesystem::is_regular_file(path)) {
-            return path;
-        }
+    if (std::filesystem::is_regular_file(kMacBlender)) {
+        return kMacBlender;
     }
-    return "blender";
+    const std::filesystem::path newest = newestOnWindows();
+    return newest.empty() ? "blender" : newest.string();
 }
 
 std::vector<std::string> liveBlender(const std::filesystem::path& blend,
@@ -96,6 +107,10 @@ void convertToBlend(const std::filesystem::path& source, const std::filesystem::
 
 void convertToBlend(std::span<const PlacedModel> models, const std::filesystem::path& target) {
     runOnModels(embedded::kConvertBlend, models, target);
+}
+
+void packBlend(const std::filesystem::path& source, const std::filesystem::path& target) {
+    runScript(embedded::kPackBlend, source, target);
 }
 
 void showAround(const std::filesystem::path& blend, std::span<const PlacedModel> models) {

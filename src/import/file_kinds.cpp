@@ -34,6 +34,10 @@ bool isPictureFile(const std::filesystem::path& file) {
     return std::ranges::find(kPictures, lowerExtension(file)) != kPictures.end();
 }
 
+std::vector<std::string> modelEndings() { return {kModels.begin(), kModels.end()}; }
+
+std::vector<std::string> pictureEndings() { return {kPictures.begin(), kPictures.end()}; }
+
 std::string modelKinds() { return listed(kModels); }
 
 std::string pictureKinds() { return listed(kPictures); }

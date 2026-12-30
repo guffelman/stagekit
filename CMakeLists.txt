@@ -5,20 +5,33 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 find_package(Threads REQUIRED)
 set(STAGEKIT_CACHE "${PROJECT_SOURCE_DIR}/.cache" CACHE PATH "Folder for the game and unpacked discs")
 
 include(cmake/deps/dependencies.cmake)
 include(cmake/modules/embed.cmake)
+include(cmake/modules/plugin.cmake)
+include(cmake/modules/sdk_sum.cmake)
+include(cmake/modules/utf8.cmake)
+
+stagekit_check_sdk("${PROJECT_SOURCE_DIR}/include")
 
 file(GLOB_RECURSE _sources CONFIGURE_DEPENDS src/*.cpp)
-list(FILTER _sources EXCLUDE REGEX "/process_[a-z]+\\.cpp$")
-add_library(stagekit STATIC
+list(FILTER _sources EXCLUDE REGEX "/(process|library)_[a-z]+\\.cpp$")
+set(_platform $<IF:$<BOOL:${WIN32}>,windows,posix>)
+add_library(stagekit SHARED
     ${_sources}
-    src/utility/process_$<IF:$<BOOL:${WIN32}>,windows,posix>.cpp
+    src/plugin/library_${_platform}.cpp
+    src/utility/process_${_platform}.cpp
 )
 add_library(stagekit::stagekit ALIAS stagekit)
+set_target_properties(stagekit PROPERTIES
+    WINDOWS_EXPORT_ALL_SYMBOLS ON
+    LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}"
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}"
+)
 embed_files(stagekit stagekit::embedded utility/embedded.hpp
     kBakeColors      templates/blender/bake_colors.py
     kBlenderWorker   templates/blender/worker.py
@@ -35,6 +48,8 @@ embed_files(stagekit stagekit::embedded utility/embedded.hpp
     kLiveLink        templates/blender/live_link.py
     kLivePanel       templates/blender/live_panel.py
     kMakeAround      templates/blender/make_around.py
+    kPackBlend       templates/blender/pack_blend.py
+    kStandIn         templates/stand_in.luau
     kMakeBlend       templates/blender/make_blend.py
     kRunEffect       templates/blender/run_effect.py
 )
@@ -51,6 +66,7 @@ target_link_libraries(stagekit PRIVATE
     $<BUILD_INTERFACE:Luau.VM>
     siphon
     $<$<BOOL:${WIN32}>:ws2_32>
+    ${CMAKE_DL_LIBS}
 )
 target_compile_options(stagekit PRIVATE
     $<$<CXX_COMPILER_ID:MSVC>:/W4>
@@ -58,3 +74,4 @@ target_compile_options(stagekit PRIVATE
 )
 
 add_subdirectory(games)
+add_subdirectory(cli)

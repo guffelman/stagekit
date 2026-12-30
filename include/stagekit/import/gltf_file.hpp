@@ -26,6 +26,9 @@ inline Vec3 toVec3(const Vec4& v) { return {v[0], v[1], v[2]}; }
 class GltfFile {
 public:
     explicit GltfFile(const std::filesystem::path& path);
+    GltfFile(Bytes data, const std::string& name);
+    GltfFile(const GltfFile&) = delete;
+    GltfFile& operator=(const GltfFile&) = delete;
 
     [[nodiscard]] const Json& root() const { return root_; }
     [[nodiscard]] const Json& item(const char* name, std::size_t index) const;
@@ -44,7 +47,8 @@ private:
         bool normalized = false;
     };
 
-    void readBinary(ByteView data);
+    void read();
+    void readBinary();
     void checkExtensions() const;
     [[nodiscard]] Bytes readUri(const std::string& text) const;
     [[nodiscard]] ByteView bufferView(std::size_t index) const;
@@ -58,8 +62,11 @@ private:
     void replaceSome(std::vector<Vec4>& out, const Json& accessor) const;
 
     std::filesystem::path path_;
+    bool isAlone_ = false;
     Json root_;
-    std::vector<Bytes> buffers_;
+    Bytes data_;
+    std::vector<Bytes> parts_;
+    std::vector<ByteView> buffers_;
 };
 
 }  // namespace stagekit::importer

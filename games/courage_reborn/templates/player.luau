@@ -226,15 +226,40 @@ end
 
 local STAGE_BITS = offsetIn("dSv_info_c", "mMemory") + offsetIn("dSv_memory_c", "mBit")
 local SET_BIT = {
-	chest = { on = "_ZN12dSv_memBit_c6onTboxEi", off = "_ZN12dSv_memBit_c7offTboxEi" },
-	taken = { on = "_ZN10dSv_info_c6onItemEii", off = "_ZN10dSv_info_c7offItemEii" },
+	chest = { at = STAGE_BITS, on = "_ZN12dSv_memBit_c6onTboxEi", off = "_ZN12dSv_memBit_c7offTboxEi" },
+	taken = { on = "_ZN10dSv_info_c6onItemEii" },
 	switch = { on = "_ZN10dSv_info_c8onSwitchEii", off = "_ZN10dSv_info_c9offSwitchEii" },
 }
+local GIVE_BACK = {
+	{ count = 128, symbol = "_ZN12dSv_danBit_c7offItemEi", at = offsetIn("dSv_info_c", "mDan") },
+	{ count = 32, symbol = "_ZN12dSv_memBit_c7offItemEi", at = STAGE_BITS },
+	{ count = 32, symbol = "_Z20dComIfGs_offZoneItemii" },
+	{ count = 16, symbol = "_Z23dComIfGs_offOneZoneItemii" },
+}
+
+local function giveBack(number, room)
+	for _, part in ipairs(GIVE_BACK) do
+		if number >= part.count then
+			number -= part.count
+		elseif part.at then
+			Mixin.call(part.symbol, { "u64", "i32" }, { Memory.save() + part.at, number })
+			return
+		else
+			Mixin.call(part.symbol, { "i32", "i32" }, { number, room })
+			return
+		end
+	end
+end
 
 function M.setStageBit(bit, room)
-	local symbol = if bit.on then SET_BIT[bit.kind].on else SET_BIT[bit.kind].off
-	if bit.kind == "chest" then
-		Mixin.call(symbol, { "u64", "i32" }, { Memory.save() + STAGE_BITS, bit.number })
+	if bit.kind == "taken" and not bit.on then
+		giveBack(bit.number, room)
+		return
+	end
+	local set = SET_BIT[bit.kind]
+	local symbol = if bit.on then set.on else set.off
+	if set.at then
+		Mixin.call(symbol, { "u64", "i32" }, { Memory.save() + set.at, bit.number })
 	else
 		Mixin.call(symbol, { "u64", "i32", "i32" }, { Memory.save(), bit.number, room })
 	end

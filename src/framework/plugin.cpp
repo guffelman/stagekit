@@ -50,6 +50,10 @@ std::vector<std::string> readLibraryNames(const json& in, const std::filesystem:
 
 }  // namespace
 
+bool worksWith(const Plugin& plugin, std::string_view game) {
+    return plugin.games.empty() || std::ranges::find(plugin.games, game) != plugin.games.end();
+}
+
 Plugin readPlugin(const std::filesystem::path& folder) {
     const bool isFeature = std::filesystem::is_regular_file(folder / kFeatureFile);
     const std::filesystem::path file = folder / (isFeature ? kFeatureFile : kPluginFile);
@@ -65,7 +69,8 @@ Plugin readPlugin(const std::filesystem::path& folder) {
                    text("version"),
                    text("author"),
                    readNeeds(in, file),
-                   readLibraryNames(in, file)};
+                   readLibraryNames(in, file),
+                   in.value("games", std::vector<std::string>())};
         if (!isPlain(out.name)) {
             fail("the name in {} may only have small letters, digits and _", file.string());
         }

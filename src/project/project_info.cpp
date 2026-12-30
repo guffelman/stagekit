@@ -53,6 +53,7 @@ ProjectInfo fromJson(const json& in) {
     out.mod.version = mod.at("version").get<std::string>();
     std::ranges::transform(in.at("stages"), std::back_inserter(out.stages), readName);
     out.open = in.at("open").get<std::string>();
+    out.game = in.value("game", std::string());
     return out;
 }
 
@@ -84,7 +85,8 @@ void writeProjectInfo(const std::filesystem::path& file, const ProjectInfo& info
         {"name", info.mod.name},
         {"mod", {{"id", info.mod.id}, {"author", info.mod.author}, {"version", info.mod.version}}},
         {"stages", info.stages},
-        {"open", info.open}};
+        {"open", info.open},
+        {"game", info.game}};
     replaceText(file, out.dump(2) + "\n");
 }
 
