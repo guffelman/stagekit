@@ -7,8 +7,8 @@
 #include <utility>
 
 #include "courage/embedded.hpp"
-#include "mod/shader_code.hpp"
 #include "courage/mod/screen_look.hpp"
+#include "mod/shader_code.hpp"
 #include "stagekit/utility/files.hpp"
 
 namespace stagekit {

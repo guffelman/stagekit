@@ -7,10 +7,10 @@
 #include <nlohmann/json.hpp>
 #include <optional>
 
+#include "courage/embedded.hpp"
 #include "stagekit/framework/script_tokens.hpp"
 #include "stagekit/framework/tool_script.hpp"
 #include "stagekit/utility/error.hpp"
-#include "courage/embedded.hpp"
 
 namespace stagekit {
 namespace {
@@ -141,7 +141,8 @@ std::string without(std::string script, const Entry& entry) {
 }  // namespace
 
 std::vector<SoundMoment> readSounds(const std::string& script, const ReadModule& read) {
-    const json in = json::parse(inspectScript(script, std::string(courage::embedded::kReadSounds), read));
+    const json in =
+        json::parse(inspectScript(script, std::string(courage::embedded::kReadSounds), read));
     std::vector<SoundMoment> out;
     for (const json& moment : in.at("moments")) {
         out.push_back({moment.at("name"), moment.at("isVoice"), moment.at("sounds")});

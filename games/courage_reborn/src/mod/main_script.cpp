@@ -265,15 +265,15 @@ std::string lifecycle(const Mod& mod, const Extras& extras) {
 }  // namespace
 
 std::string mainScript(const Mod& mod) {
-    const Extras extras{.scripted = hasScripts(mod),
-                        .lamps = !manyLamps(mod).empty(),
-                        .probes = !lightProbes(mod).empty(),
-                        .rooms = hasLargeRoom(mod),
-                        .screens = !screensOf(mod).empty(),
-                        .music = !musicPlaces(mod).empty(),
-                        .creatures = !creaturesOf(mod).empty(),
-                        .followed = hasScripts(mod) || !mod.items.empty() ||
-                                    !creaturesOf(mod).empty()};
+    const Extras extras{
+        .scripted = hasScripts(mod),
+        .lamps = !manyLamps(mod).empty(),
+        .probes = !lightProbes(mod).empty(),
+        .rooms = hasLargeRoom(mod),
+        .screens = !screensOf(mod).empty(),
+        .music = !musicPlaces(mod).empty(),
+        .creatures = !creaturesOf(mod).empty(),
+        .followed = hasScripts(mod) || !mod.items.empty() || !creaturesOf(mod).empty()};
     std::string out = "--!nocheck\n";
     if (extras.scripted) {
         out += embedded::kModules;

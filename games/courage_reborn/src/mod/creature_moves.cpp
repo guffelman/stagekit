@@ -4,10 +4,10 @@
 #include <format>
 #include <nlohmann/json.hpp>
 
+#include "courage/embedded.hpp"
 #include "stagekit/framework/script_tokens.hpp"
 #include "stagekit/framework/tool_script.hpp"
 #include "stagekit/utility/error.hpp"
-#include "courage/embedded.hpp"
 
 namespace stagekit {
 namespace {
@@ -99,7 +99,8 @@ private:
 }  // namespace
 
 CreatureMoves readMoves(const std::string& script, const ReadModule& read) {
-    const json in = json::parse(inspectScript(script, std::string(courage::embedded::kReadMoves), read));
+    const json in =
+        json::parse(inspectScript(script, std::string(courage::embedded::kReadMoves), read));
     CreatureMoves out{in.at("reach"), {}};
     for (const json& move : in.at("moves")) {
         CreatureMove& one = out.moves.emplace_back(move.at("name"), move.at("stands"));
