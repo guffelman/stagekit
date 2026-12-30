@@ -48,7 +48,7 @@ local clock, seconds, seen = 0, 0, -1
 local function lookAround()
 	bodies = {}
 	local now = {}
-	ActorList.each(function(actor)
+	local function see(actor)
 		local view = Hook.View("fopAc_ac_c", actor)
 		local id = ActorClass.id_of(actor)
 		local at = M.spotOf(view)
@@ -58,7 +58,9 @@ local function lookAround()
 			table.insert(bodies, { id = id, group = view.group, at = at, speed = vector.zero })
 		end
 		now[id] = at
-	end)
+	end
+	see(Player.actor())
+	ActorList.each(see)
 	places = now
 end
 
