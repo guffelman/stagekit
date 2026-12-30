@@ -5,8 +5,6 @@
 
 #include "formats/blend.hpp"
 #include "formats/model_blocks.hpp"
-#include "stagekit/utility/files.hpp"
-#include "utility/crc32.hpp"
 
 namespace stagekit {
 namespace {
@@ -158,42 +156,6 @@ private:
     Image image_;
 };
 
-void addPngChunk(Writer& out, std::string_view tag, ByteView data) {
-    Writer body;
-    body.putText(tag);
-    body.putBytes(data);
-    out.put<std::uint32_t>(data.size());
-    out.putBytes(body.view());
-    out.put<std::uint32_t>(crc32(body.view()));
-}
-
-Bytes storedDeflate(ByteView data) {
-    constexpr std::size_t kMaxBlock = 0xFFFF;
-    constexpr std::uint64_t kAdlerPrime = 65521;
-    Writer out;
-    out.put<std::uint16_t>(0x7801);
-    std::uint64_t a = 1, b = 0;
-    for (std::size_t at = 0; at < data.size(); at += kMaxBlock) {
-        const ByteView block = data.subspan(at, std::min(kMaxBlock, data.size() - at));
-        const std::size_t low = block.size() & 0xFFU;
-        const std::size_t high = block.size() >> 8U;
-        out.put<std::uint8_t>(at + block.size() == data.size() ? 1 : 0);
-        out.put<std::uint8_t>(low);
-        out.put<std::uint8_t>(high);
-        out.put<std::uint8_t>(0xFF - low);
-        out.put<std::uint8_t>(0xFF - high);
-        out.putBytes(block);
-        for (const std::uint8_t byte : block) {
-            a += byte;
-            b += a;
-        }
-        a %= kAdlerPrime;
-        b %= kAdlerPrime;
-    }
-    out.put<std::uint32_t>(b << 16U | a);
-    return out.take();
-}
-
 }  // namespace
 
 Image::Image(int w, int h, const Color& fill)
@@ -226,7 +188,7 @@ Color Image::average(int left, int top, int right, int bottom) const {
         static_cast<std::uint64_t>(bottom - top) * static_cast<std::uint64_t>(right - left);
     Color out{};
     for (std::size_t channel = 0; channel < 4; ++channel) {
-        out[channel] = static_cast<std::uint8_t>(sum[channel] / count);
+        out[channel] = static_cast<std::uint8_t>((sum[channel] + count / 2) / count);
     }
     return out;
 }
@@ -246,34 +208,6 @@ Image Image::scaled(int toWidth, int toHeight) const {
         }
     }
     return out;
-}
-
-Bytes Image::png(PngFormat format) const {
-    const bool alpha = format == PngFormat::Rgba;
-    Writer rows;
-    for (int y = 0; y < height; ++y) {
-        rows.put<std::uint8_t>(0);
-        for (int x = 0; x < width; ++x) {
-            rows.putBytes(ByteView(at(x, y)).first(alpha ? 4 : 3));
-        }
-    }
-    Writer header;
-    header.put<std::uint32_t>(width);
-    header.put<std::uint32_t>(height);
-    header.put<std::uint8_t>(8);
-    header.put<std::uint8_t>(alpha ? 6 : 2);
-    header.fill(3);
-    Writer out;
-    out.put<std::uint32_t>(0x89504E47);
-    out.put<std::uint32_t>(0x0D0A1A0A);
-    addPngChunk(out, "IHDR", header.view());
-    addPngChunk(out, "IDAT", storedDeflate(rows.view()));
-    addPngChunk(out, "IEND", {});
-    return out.take();
-}
-
-void Image::savePng(const std::filesystem::path& path) const {
-    writeFile(path, png(PngFormat::Rgb));
 }
 
 }  // namespace stagekit

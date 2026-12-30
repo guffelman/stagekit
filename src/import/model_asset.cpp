@@ -1,7 +1,10 @@
 #include <algorithm>
 #include <map>
 #include <set>
+#include <utility>
 
+#include "formats/finish_name.hpp"
+#include "formats/surface_layers_json.hpp"
 #include "stagekit/import/gltf_nodes.hpp"
 #include "stagekit/import/gltf_shapes.hpp"
 #include "stagekit/plugin/gltf_format.hpp"
@@ -20,12 +23,19 @@ constexpr std::array<std::string_view, 3> kKept{"KHR_texture_transform", "KHR_me
                                                 kBrightGlow};
 
 constexpr std::array<std::string_view, 3> kKeptSettings{"draw", "solid", "distance"};
+constexpr std::array<std::string_view, 9> kKeptMaterialSettings{
+    "finish",        "palette", "layers",  "dirt",   "fade",
+    "fadesByVertex", "leafCut", "recolor", "through"};
 
 AlphaMode alphaModeOf(const std::string& mode) {
     if (mode == "BLEND") {
         return AlphaMode::Blend;
     }
     return mode == "MASK" ? AlphaMode::Mask : AlphaMode::Opaque;
+}
+
+Color bytesOf(const Vec4& color) {
+    return {toByte(color[0]), toByte(color[1]), toByte(color[2]), toByte(color[3])};
 }
 
 class AssetReader {
@@ -126,6 +136,15 @@ private:
         }
     }
 
+    bool setsRepeat(const Json& use) const {
+        const Json& texture = file_.item("textures", use.at("index").get<std::size_t>());
+        if (!texture.contains("sampler")) {
+            return false;
+        }
+        const Json& sampler = file_.item("samplers", texture["sampler"].get<std::size_t>());
+        return sampler.contains("wrapS") || sampler.contains("wrapT");
+    }
+
     std::optional<std::size_t> pictureOf(const Json& owner, const char* name) {
         const auto found = owner.find(name);
         if (found == owner.end()) {
@@ -136,17 +155,16 @@ private:
             lose("pictures that are not PNG or JPEG");
             return std::nullopt;
         }
-        if (texture.contains("sampler")) {
-            const Json& sampler = file_.item("samplers", texture["sampler"].get<std::size_t>());
-            if (sampler.contains("wrapS") || sampler.contains("wrapT")) {
-                lose("how pictures repeat at their edges");
-            }
-        }
         const auto source = texture["source"].get<std::size_t>();
         const auto [known, isNew] = pictures_.emplace(source, out_.pictures.size());
         if (isNew) {
             const Json& entry = file_.item("images", source);
-            out_.pictures.push_back({entry.value("name", ""), file_.image(source)});
+            const auto key = entry.value("extras", Json::object()).value("key", "");
+            const bool isElsewhere =
+                !key.empty() && !entry.contains("bufferView") && !entry.contains("uri");
+            out_.pictures.push_back({.name = entry.value("name", ""),
+                                     .image = isElsewhere ? Image{} : file_.image(source),
+                                     .key = key});
         }
         return known->second;
     }
@@ -177,6 +195,9 @@ private:
                 lose("pictures with a layout of their own");
                 return std::nullopt;
             }
+            if (setsRepeat(owner[name])) {
+                lose("how pictures repeat at their edges");
+            }
             return pictureOf(owner, name);
         };
         out.colorPicture = read(base, "baseColorTexture");
@@ -192,8 +213,41 @@ private:
         if (entry.contains("occlusionTexture")) {
             lose("pictures of crevices");
         }
-        if (!entry.value("extras", Json::object()).empty()) {
-            lose("settings of materials");
+        const Json extras = entry.value("extras", Json::object());
+        for (const auto& [name, value] : extras.items()) {
+            if (std::ranges::find(kKeptMaterialSettings, name) == kKeptMaterialSettings.end()) {
+                lose("settings of materials");
+            }
+        }
+        if (const auto finish = extras.find("finish"); finish != extras.end()) {
+            out.finish = finishNamed(finish->get<std::string>());
+        }
+        if (const auto palette = extras.find("palette"); palette != extras.end()) {
+            if (const auto picture = pictureOf(*palette, "picture")) {
+                out.palette = {.picture = *picture,
+                               .channel = palette->at("channel").get<std::size_t>(),
+                               .mask = read(*palette, "mask")};
+                if (out.palette->channel >= kColorChannels) {
+                    fail("a palette reads color channel {} of {}", out.palette->channel,
+                         kColorChannels);
+                }
+            }
+        }
+        const auto find = [this](const Json& owner, const char* name) {
+            return pictureOf(owner, name);
+        };
+        if (const auto layers = extras.find("layers"); layers != extras.end()) {
+            out.layers = layersIn(*layers, find);
+        }
+        if (const auto dirt = extras.find("dirt"); dirt != extras.end()) {
+            out.dirt = dirtIn(*dirt, find);
+        }
+        out.fade = fadeIn(extras.value("fade", Json::object()), find);
+        out.fadesByVertex = extras.value("fadesByVertex", false);
+        out.recolor = recolorIn(extras.value("recolor", Json::object()));
+        out.through = throughIn(extras.value("through", Json::object()));
+        if (const auto cut = extras.find("leafCut"); cut != extras.end()) {
+            out.leafCut = leafCutIn(*cut);
         }
         uvs_.push_back(first.is_null() ? UvPlace() : uvPlaceOf(first));
         out_.materials.push_back(std::move(out));
@@ -280,23 +334,32 @@ private:
         const Json& attributes = primitive.at("attributes");
         AssetMesh out;
         out.material = materialOf(primitive);
+        const AssetMaterial& material = out_.materials[out.material];
+        const bool hasLayers = material.layers.has_value();
+        const bool keepsNumbers = hasLayers || material.palette.has_value();
         const auto positions = file_.vectors(attributes.at("POSITION").get<std::size_t>());
         const std::size_t count = positions.size();
         const auto normals = rows(attributes, "NORMAL", count);
         const auto colors = rows(attributes, "COLOR_0", count);
-        if (attributes.contains("COLOR_1")) {
+        const bool hasSecond = hasLayers || material.dirt.has_value();
+        const auto weights = hasSecond ? rows(attributes, "COLOR_1", count) : std::vector<Vec4>{};
+        if (!hasSecond && attributes.contains("COLOR_1")) {
             lose("all colors of corners but the first set");
         }
         out.hasNormals = !normals.empty();
-        out.hasColors = !colors.empty();
+        out.hasColors = {!colors.empty(), !weights.empty()};
         out.vertices.resize(count);
         for (std::size_t index = 0; index < count; ++index) {
             Vertex& vertex = out.vertices[index];
             vertex.position = toVec3(positions[index]);
             vertex.normal = out.hasNormals ? toVec3(normals[index]) : Vec3{};
-            const Vec4 color = out.hasColors ? colors[index] : Vec4{1, 1, 1, 1};
-            vertex.colors.fill(
-                {toSrgb(color[0]), toSrgb(color[1]), toSrgb(color[2]), toByte(color[3])});
+            const Vec4 color = out.hasColors[0] ? colors[index] : Vec4{1, 1, 1, 1};
+            vertex.colors.fill(keepsNumbers ? bytesOf(color)
+                                            : Color{toSrgb(color[0]), toSrgb(color[1]),
+                                                    toSrgb(color[2]), toByte(color[3])});
+            if (out.hasColors[1]) {
+                vertex.colors[1] = bytesOf(weights[index]);
+            }
         }
         readUvs(out, attributes);
         addShapeKeys(file_, out.vertices, primitive, shapes);
@@ -365,6 +428,17 @@ ModelAsset readGltf(const std::filesystem::path& file, std::vector<std::string>&
         fail("{} is not a usable glTF file: {}", file.string(), error.what());
     } catch (const Error& error) {
         fail("{}: {}", file.filename().string(), error.what());
+    }
+}
+
+ModelAsset readGltf(Bytes data, const std::string& name, std::vector<std::string>& lost) {
+    try {
+        const GltfFile gltf(std::move(data), name);
+        return AssetReader(gltf, lost).read();
+    } catch (const nlohmann::json::exception& error) {
+        fail("{} is not a usable glTF scene: {}", name, error.what());
+    } catch (const Error& error) {
+        fail("{}: {}", name, error.what());
     }
 }
 

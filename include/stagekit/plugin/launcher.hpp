@@ -22,6 +22,7 @@ struct Launch {
     std::filesystem::path disc;
     std::filesystem::path home;
     std::filesystem::path gameFiles;
+    std::filesystem::path projectFiles;
     std::optional<SaveChoice> save;
     GameLink* link = nullptr;
 };

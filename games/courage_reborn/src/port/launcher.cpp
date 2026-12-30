@@ -57,7 +57,7 @@ std::vector<fs::path> Launcher::defaultPaths() const {
 fs::path Launcher::findProgram(const fs::path& chosen) const {
     const fs::path program = fs::is_directory(chosen) ? chosen / kBundleProgram : chosen;
     if (!fs::is_regular_file(program)) {
-        fail("{} is not Courage Reborn", chosen.string());
+        fail("{} is not Courage Rebirthed", chosen.string());
     }
     return fs::absolute(program);
 }
@@ -68,7 +68,7 @@ Command Launcher::prepare(const Launch& launch) const {
     command.environment = gameEnvironment(home);
     const fs::path data = dataIn(home);
     if (launch.disc.empty() && !fs::is_directory(launch.gameFiles)) {
-        fail("Courage Reborn needs the files of your game disc, choose the disc once");
+        fail("Courage Rebirthed needs the files of your game disc, choose the disc once");
     }
     const fs::path mods = data / "mods";
     fs::remove_all(mods);
@@ -105,7 +105,7 @@ void Launcher::refresh(const IMod& mod, const fs::path& home) const {
 void Launcher::installLink(GameLink& link, const fs::path& program) const {
     const fs::path file = userSettings(program);
     if (!fs::exists(file)) {
-        fail("start Courage Reborn once by itself first, then connect");
+        fail("start Courage Rebirthed once by itself first, then connect");
     }
     link.install(chosenData(readGameSettings(file)) / "mods", linkSetup());
 }

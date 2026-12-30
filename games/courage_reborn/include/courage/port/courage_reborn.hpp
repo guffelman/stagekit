@@ -7,7 +7,7 @@ namespace stagekit {
 class CourageReborn final : public IGame {
 public:
     [[nodiscard]] std::string id() const override { return "courage-reborn"; }
-    [[nodiscard]] std::string title() const override { return "Courage Reborn"; }
+    [[nodiscard]] std::string title() const override { return "Courage Rebirthed"; }
     [[nodiscard]] const IModBuilder* mods() const override;
     [[nodiscard]] const IScripting* scripting() const override;
     [[nodiscard]] const ILauncher* launcher() const override;

@@ -17,10 +17,12 @@ enum class PluginState { Ready, NeedsConsent, Failed };
 struct InstalledPlugin {
     std::string name;
     std::string title;
+    std::string about;
     std::string version;
     std::filesystem::path library;
     PluginState state = PluginState::Failed;
     std::string problem;
+    std::vector<std::string> games;
     bool bundled = false;
 };
 
@@ -42,7 +44,7 @@ public:
 
 private:
     [[nodiscard]] bool isAllowed(const InstalledPlugin& plugin) const;
-    void open(const InstalledPlugin& plugin, Loaded& loaded) const;
+    void open(InstalledPlugin& plugin, Loaded& loaded) const;
 
     std::filesystem::path folder_;
     std::optional<std::filesystem::path> allowed_;

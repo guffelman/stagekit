@@ -11,6 +11,7 @@ namespace stagekit {
 using Color = std::array<std::uint8_t, 4>;
 
 inline constexpr std::size_t kColorSets = 2;
+inline constexpr std::size_t kColorChannels = 4;
 inline constexpr std::size_t kUvSets = 8;
 
 struct Vertex {

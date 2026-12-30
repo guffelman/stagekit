@@ -1,7 +1,9 @@
 #include "stagekit/plugin/open_plugin.hpp"
 
 #include <algorithm>
+#include <charconv>
 #include <exception>
+#include <optional>
 
 #include "plugin/library.hpp"
 #include "stagekit/plugin/stamp.hpp"
@@ -24,6 +26,30 @@ std::string stampIn(const std::filesystem::path& file) {
     return {mark.end(), std::ranges::find(mark.end(), data.end(), std::uint8_t{0})};
 }
 
+std::optional<int> versionIn(std::string_view stamp) {
+    constexpr std::string_view kStart = "stagekit ";
+    int version = 0;
+    if (!stamp.starts_with(kStart) ||
+        std::from_chars(stamp.data() + kStart.size(), stamp.data() + stamp.size(), version).ec !=
+            std::errc()) {
+        return std::nullopt;
+    }
+    return version;
+}
+
+void requireStamp(const std::filesystem::path& file) {
+    const std::string stamp = stampIn(file);
+    if (stamp == hostStamp()) {
+        return;
+    }
+    if (const auto version = versionIn(stamp); version && *version < STAGEKIT_SDK_VERSION) {
+        fail("it was made for an older Stageforge. Update the plugin");
+    } else if (version && *version > STAGEKIT_SDK_VERSION) {
+        fail("it was made for a newer Stageforge. Update Stageforge");
+    }
+    fail("{} was built for \"{}\", this is \"{}\"", file.filename().string(), stamp, hostStamp());
+}
+
 const IPlugin* start(const Library& library, const PluginHost& host,
                      const std::filesystem::path& file) {
     const auto call = reinterpret_cast<PluginCall>(library.find("stagekit_plugin"));
@@ -42,11 +68,7 @@ const IPlugin* start(const Library& library, const PluginHost& host,
 std::string_view hostStamp() { return STAGEKIT_STAMP; }
 
 const IPlugin& openPlugin(const std::filesystem::path& file, const PluginHost& host) {
-    const std::string stamp = stampIn(file);
-    if (stamp != hostStamp()) {
-        fail("{} was built for \"{}\", this is \"{}\"", file.filename().string(), stamp,
-             hostStamp());
-    }
+    requireStamp(file);
     const Library library(file);
     const IPlugin* plugin = start(library, host, file);
     if (plugin == nullptr) {

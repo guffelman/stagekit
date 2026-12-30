@@ -4,6 +4,8 @@
 
 #include "export/glb_file.hpp"
 #include "export/linear_color.hpp"
+#include "formats/finish_name.hpp"
+#include "formats/surface_layers_json.hpp"
 #include "stagekit/import/gltf_nodes.hpp"
 #include "stagekit/plugin/gltf_format.hpp"
 #include "stagekit/utility/error.hpp"
@@ -51,6 +53,15 @@ bool countsUp(const std::vector<std::uint32_t>& triangles, std::size_t vertices)
     std::vector<std::uint32_t> order(vertices);
     std::iota(order.begin(), order.end(), 0U);
     return triangles == order;
+}
+
+std::array<float, 4> unscaled(const Color& color) {
+    constexpr float kFull = 255;
+    std::array<float, 4> out{};
+    std::ranges::transform(color, out.begin(), [](std::uint8_t channel) {
+        return static_cast<float>(channel) / kFull;
+    });
+    return out;
 }
 
 class ModelWriter {
@@ -110,6 +121,36 @@ private:
         }
         addPicture(out, "normalTexture", material.normalPicture);
         addPicture(out, "emissiveTexture", material.glowPicture);
+        if (material.finish != Finish::Plain) {
+            out["extras"]["finish"] = finishName(material.finish);
+        }
+        if (material.palette) {
+            Json palette{{"channel", material.palette->channel}};
+            addPicture(palette, "picture", material.palette->picture);
+            addPicture(palette, "mask", material.palette->mask);
+            out["extras"]["palette"] = std::move(palette);
+        }
+        if (material.layers) {
+            out["extras"]["layers"] = layersJson(*material.layers);
+        }
+        if (material.dirt) {
+            out["extras"]["dirt"] = dirtJson(*material.dirt);
+        }
+        if (material.fade != SurfaceFade{}) {
+            out["extras"]["fade"] = fadeJson(material.fade);
+        }
+        if (material.leafCut) {
+            out["extras"]["leafCut"] = leafCutJson(*material.leafCut);
+        }
+        if (material.recolor != SurfaceRecolor{}) {
+            out["extras"]["recolor"] = recolorJson(material.recolor);
+        }
+        if (material.through != SurfaceThrough{}) {
+            out["extras"]["through"] = throughJson(material.through);
+        }
+        if (material.fadesByVertex) {
+            out["extras"]["fadesByVertex"] = true;
+        }
         return out;
     }
 
@@ -144,6 +185,8 @@ private:
         if (mesh.material >= model_.materials.size()) {
             fail("a mesh uses material {} of {}", mesh.material, model_.materials.size());
         }
+        const AssetMaterial& material = model_.materials[mesh.material];
+        const bool keepsNumbers = material.palette || material.layers;
         std::vector<float> positions;
         std::vector<float> normals;
         std::vector<float> colors;
@@ -151,7 +194,8 @@ private:
             const auto& [x, y, z] = vertex.position;
             positions.insert(positions.end(), {x, y, z});
             normals.insert(normals.end(), {vertex.normal.x, vertex.normal.y, vertex.normal.z});
-            const std::array<float, 4> color = toLinear(vertex.colors[0]);
+            const std::array<float, 4> color =
+                keepsNumbers ? unscaled(vertex.colors[0]) : toLinear(vertex.colors[0]);
             colors.insert(colors.end(), color.begin(), color.end());
         }
         Json attributes{{"POSITION", file_.addFloats(positions, 3, Target::Vertices)}};
@@ -171,8 +215,16 @@ private:
         for (std::size_t set = 1; set < mesh.uvSets; ++set) {
             addUvs(set);
         }
-        if (mesh.hasColors) {
+        if (mesh.hasColors[0]) {
             attributes["COLOR_0"] = file_.addFloats(colors, 4, Target::Vertices);
+        }
+        if (mesh.hasColors[1] && (material.layers || material.dirt)) {
+            std::vector<float> weights;
+            for (const Vertex& vertex : mesh.vertices) {
+                const std::array<float, 4> weight = unscaled(vertex.colors[1]);
+                weights.insert(weights.end(), weight.begin(), weight.end());
+            }
+            attributes["COLOR_1"] = file_.addFloats(weights, 4, Target::Vertices);
         }
         Json out{{"attributes", attributes}, {"material", mesh.material}};
         if (!countsUp(mesh.triangles, mesh.vertices.size())) {

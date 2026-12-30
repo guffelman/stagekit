@@ -1,7 +1,10 @@
 function(stagekit_add_plugin name)
-    cmake_parse_arguments(_plugin "" "ABOUT" "SOURCES" ${ARGN})
+    cmake_parse_arguments(_plugin "" "ABOUT;FOLDER" "SOURCES" ${ARGN})
     set(_system $<IF:$<PLATFORM_ID:Windows>,windows,$<IF:$<PLATFORM_ID:Darwin>,macos,linux>>)
-    set(_folder "${CMAKE_CURRENT_BINARY_DIR}/plugins/${name}")
+    if(NOT _plugin_FOLDER)
+        set(_plugin_FOLDER "${CMAKE_CURRENT_BINARY_DIR}/plugins")
+    endif()
+    set(_folder "${_plugin_FOLDER}/${name}")
     add_library(${name} MODULE ${_plugin_SOURCES})
     target_link_libraries(${name} PRIVATE stagekit::stagekit)
     set_target_properties(${name} PROPERTIES

@@ -26,7 +26,7 @@ function M.offsetIn(struct, name)
 			offsets[struct][field.name] = field.offset
 		end
 	end
-	return offsets[struct][name] or error(`this version of Courage Reborn cannot run mods from stagekit, its symbol list lacks {struct}.{name}`)
+	return offsets[struct][name] or error(`this version of Courage Rebirthed cannot run mods from stagekit, its symbol list lacks {struct}.{name}`)
 end
 
 M.EVENTS = M.offsetIn("dSv_info_c", "mSavedata") + M.offsetIn("dSv_save_c", "mEvent")

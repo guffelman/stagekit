@@ -79,7 +79,7 @@ AssetMesh assetMesh(const Mesh& mesh, const std::vector<Matrix>& bones) {
     AssetMesh out;
     out.material = mesh.material;
     out.hasNormals = mesh.hasNormals;
-    out.hasColors = mesh.hasColors[0];
+    out.hasColors[0] = mesh.hasColors[0];
     out.uvSets = mesh.hasUvs[1] ? 2 : 1;
     out.vertices = mesh.vertices;
     for (std::size_t index = 0; index < out.vertices.size(); ++index) {

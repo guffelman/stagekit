@@ -17,6 +17,7 @@ struct ProjectInfo {
     ModInfo mod;
     std::vector<std::string> stages;
     std::string open;
+    std::string game;
 };
 
 [[nodiscard]] ProjectInfo newProjectInfo(const std::string& name);

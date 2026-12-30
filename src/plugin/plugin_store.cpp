@@ -68,6 +68,7 @@ void readAbout(InstalledPlugin& plugin, const fs::path& folder, const fs::path& 
     try {
         const auto about = nlohmann::json::parse(readText(folder / kPluginFile));
         plugin.title = about.at("title").get<std::string>();
+        plugin.about = about.value("about", std::string());
         plugin.version = about.at("version").get<std::string>();
         const std::string library = about.at("library").get<std::string>();
         if (library.empty() || library.find_first_of("/\\:") != std::string::npos) {
@@ -128,7 +129,7 @@ std::vector<InstalledPlugin> PluginStore::list() const {
     return out;
 }
 
-void PluginStore::open(const InstalledPlugin& plugin, Loaded& loaded) const {
+void PluginStore::open(InstalledPlugin& plugin, Loaded& loaded) const {
     const auto isBundled = [&](const InstalledPlugin& other) {
         return other.bundled && other.name == plugin.name;
     };
@@ -150,6 +151,9 @@ void PluginStore::open(const InstalledPlugin& plugin, Loaded& loaded) const {
         }
     }
     ModelPicture drawer = code.drawer();
+    for (const auto& game : games) {
+        plugin.games.push_back(game->id());
+    }
     loaded.formats.add(code.formats());
     loaded.games.insert(loaded.games.end(), games.begin(), games.end());
     if (!loaded.drawer) {

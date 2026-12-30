@@ -8,6 +8,7 @@
 #include "stagekit/plugin/game_options.hpp"
 #include "stagekit/plugin/launcher.hpp"
 #include "stagekit/plugin/mod_builder.hpp"
+#include "stagekit/plugin/running_game.hpp"
 #include "stagekit/plugin/saves.hpp"
 #include "stagekit/plugin/scripting.hpp"
 #include "stagekit/plugin/worlds.hpp"
@@ -15,12 +16,19 @@
 
 namespace stagekit {
 
+struct PlaceWord {
+    std::string one = "stage";
+    std::string many = "stages";
+};
+
 class IGame {
 public:
     virtual ~IGame() = default;
 
     [[nodiscard]] virtual std::string id() const = 0;
     [[nodiscard]] virtual std::string title() const = 0;
+    [[nodiscard]] virtual std::string missing() const { return {}; }
+    [[nodiscard]] virtual PlaceWord placeWord() const { return {}; }
     [[nodiscard]] virtual const IModBuilder* mods() const { return nullptr; }
     [[nodiscard]] virtual const IScripting* scripting() const { return nullptr; }
     [[nodiscard]] virtual const ILauncher* launcher() const { return nullptr; }
@@ -28,6 +36,7 @@ public:
     [[nodiscard]] virtual const IGameOptions* options() const { return nullptr; }
     [[nodiscard]] virtual const IGameLog* log() const { return nullptr; }
     [[nodiscard]] virtual const IWorlds* worlds() const { return nullptr; }
+    [[nodiscard]] virtual const IRunningGames* running() const { return nullptr; }
 };
 
 using Games = std::vector<std::shared_ptr<const IGame>>;
