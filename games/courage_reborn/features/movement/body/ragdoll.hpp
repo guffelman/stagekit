@@ -74,7 +74,8 @@ private:
         Quat nextTurn;
     };
 
-    void addPart(const Pose& pose, const Matrix* now, const Matrix* before, int joint, float seconds);
+    void addPart(const Pose& pose, const Matrix* now, const Matrix* before, int joint,
+                 float seconds);
     void steady();
     void aim(const Pose& pose);
     void move(float time, float share);

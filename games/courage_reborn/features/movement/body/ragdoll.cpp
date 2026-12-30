@@ -44,7 +44,8 @@ Vec3 Ragdoll::placeOf(int joint) const {
     return part.place + rotate(part.turn, part.start);
 }
 
-void Ragdoll::addPart(const Pose& pose, const Matrix* now, const Matrix* before, int joint, float seconds) {
+void Ragdoll::addPart(const Pose& pose, const Matrix* now, const Matrix* before, int joint,
+                      float seconds) {
     const Flesh flesh = pose.flesh[joint];
     Vec3 tip;
     int children = 0;
@@ -64,7 +65,8 @@ void Ragdoll::addPart(const Pose& pose, const Matrix* now, const Matrix* before,
     const Vec3 wasMiddle = position(before[joint]) + rotate(wasTurned, toMiddle);
     const Vec3 along = tip - origin;
     const bool pinned = hold_.pinned && flesh.pinned > 0;
-    const float inertia = flesh.mass * (dot(along, along) / 12 + flesh.radius * flesh.radius * kRoundness);
+    const float inertia =
+        flesh.mass * (dot(along, along) / 12 + flesh.radius * flesh.radius * kRoundness);
 
     int parent = pose.parents[joint];
     while (parent >= 0 && partOf_[parent] < 0) {
@@ -101,7 +103,8 @@ void Ragdoll::addPart(const Pose& pose, const Matrix* now, const Matrix* before,
     partOf_[joint] = count_++;
 }
 
-void Ragdoll::begin(const Pose& pose, const Matrix* now, const Matrix* before, float seconds, Hold hold) {
+void Ragdoll::begin(const Pose& pose, const Matrix* now, const Matrix* before, float seconds,
+                    Hold hold) {
     count_ = 0;
     hold_ = hold;
     grip_ = hold.first;
@@ -263,8 +266,9 @@ void Ragdoll::holdJoint(Part& part, float grip) {
         const Vec3 way = gap * (1 / apart);
         const Vec3 heldTwist = cross(heldArm, way);
         const Vec3 twist = cross(arm, way);
-        const float pull = apart / (held.lightness + part.lightness + dot(heldTwist, heldTwist) * held.ease +
-                                    dot(twist, twist) * part.ease);
+        const float pull =
+            apart / (held.lightness + part.lightness + dot(heldTwist, heldTwist) * held.ease +
+                     dot(twist, twist) * part.ease);
         held.place = held.place + way * (pull * held.lightness);
         held.turn = turn(held.turn, heldTwist * (pull * held.ease));
         part.place = part.place - way * (pull * part.lightness);
@@ -316,14 +320,19 @@ void Ragdoll::settle(float time) {
         Part& part = parts_[index];
         const float drag = part.resting ? kRestDrag : 0;
         part.resting = false;
-        part.speed = limited((part.place - part.oldPlace) * ((1 - (kAirDrag + drag) * time) / time), kMostSpeed);
-        part.spin = limited(between(part.oldTurn, part.turn) * ((1 - (kSpinDrag + drag * 2) * time) / time), kMostSpin);
+        part.speed = limited((part.place - part.oldPlace) * ((1 - (kAirDrag + drag) * time) / time),
+                             kMostSpeed);
+        part.spin =
+            limited(between(part.oldTurn, part.turn) * ((1 - (kSpinDrag + drag * 2) * time) / time),
+                    kMostSpin);
     }
     for (int index = 1; index < count_; ++index) {
         Part& part = parts_[index];
         if (part.parent >= 0 && !part.pinned) {
             Part& held = parts_[part.parent];
-            const Vec3 drag = (part.spin - held.spin) * ((hold_.drag + (part.stopped ? kStopDrag : 0)) * time / (part.ease + held.ease));
+            const Vec3 drag =
+                (part.spin - held.spin) *
+                ((hold_.drag + (part.stopped ? kStopDrag : 0)) * time / (part.ease + held.ease));
             part.spin = part.spin - drag * part.ease;
             held.spin = held.spin + drag * held.ease;
         }

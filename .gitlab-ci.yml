@@ -1,0 +1,43 @@
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "web"
+
+stages: [check, build]
+
+default:
+  tags: [linux, docker]
+  interruptible: true
+
+format:
+  stage: check
+  image: python:3.13-slim
+  script:
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends git > /dev/null
+    - pip install --quiet --root-user-action=ignore clang-format==23.1.8
+    - git ls-files -z '*.cpp' '*.hpp' | xargs -0 clang-format --dry-run -Werror
+
+linux:
+  stage: build
+  image: debian:trixie
+  needs: []
+  timeout: 1h
+  parallel:
+    matrix:
+      - CC: gcc
+        CXX: g++
+      - CC: clang
+        CXX: clang++
+  variables:
+    CMAKE_GENERATOR: Ninja
+    CCACHE_DIR: $CI_PROJECT_DIR/.ccache
+    CCACHE_MAXSIZE: 1G
+  cache:
+    key: linux-$CXX
+    paths: [.ccache]
+  script:
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends ca-certificates ccache clang cmake g++ git ninja-build pkg-config python3 xz-utils zlib1g-dev libzstd-dev > /dev/null
+    - cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+    - cmake --build build

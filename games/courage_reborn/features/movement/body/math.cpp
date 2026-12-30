@@ -18,7 +18,8 @@ Vec3 toLocal(const Matrix& a, Vec3 point) {
     const Vec3 x = column(a, 0);
     const Vec3 y = column(a, 1);
     const Vec3 z = column(a, 2);
-    return {dot(x, offset) / safe(dot(x, x)), dot(y, offset) / safe(dot(y, y)), dot(z, offset) / safe(dot(z, z))};
+    return {dot(x, offset) / safe(dot(x, x)), dot(y, offset) / safe(dot(y, y)),
+            dot(z, offset) / safe(dot(z, z))};
 }
 
 Quat rotationOf(const Matrix& a, Vec3 scale) {
@@ -46,9 +47,12 @@ Matrix compose(Quat q, Vec3 scale, Vec3 at) {
     const float xx = q.x * q.x;
     const float yy = q.y * q.y;
     const float zz = q.z * q.z;
-    const Vec3 x = Vec3{1 - 2 * (yy + zz), 2 * (q.x * q.y + q.w * q.z), 2 * (q.x * q.z - q.w * q.y)} * scale.x;
-    const Vec3 y = Vec3{2 * (q.x * q.y - q.w * q.z), 1 - 2 * (xx + zz), 2 * (q.y * q.z + q.w * q.x)} * scale.y;
-    const Vec3 z = Vec3{2 * (q.x * q.z + q.w * q.y), 2 * (q.y * q.z - q.w * q.x), 1 - 2 * (xx + yy)} * scale.z;
+    const Vec3 x =
+        Vec3{1 - 2 * (yy + zz), 2 * (q.x * q.y + q.w * q.z), 2 * (q.x * q.z - q.w * q.y)} * scale.x;
+    const Vec3 y =
+        Vec3{2 * (q.x * q.y - q.w * q.z), 1 - 2 * (xx + zz), 2 * (q.y * q.z + q.w * q.x)} * scale.y;
+    const Vec3 z =
+        Vec3{2 * (q.x * q.z + q.w * q.y), 2 * (q.y * q.z - q.w * q.x), 1 - 2 * (xx + yy)} * scale.z;
     return {{{x.x, y.x, z.x, at.x}, {x.y, y.y, z.y, at.y}, {x.z, y.z, z.z, at.z}}};
 }
 
