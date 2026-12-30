@@ -43,7 +43,7 @@ target_include_directories(stagekit_miniaudio SYSTEM INTERFACE "${miniaudio_SOUR
 set(SIPHON_FETCH_CONFLUENCE ON CACHE BOOL "" FORCE)
 FetchContent_Declare(siphon
     GIT_REPOSITORY https://github.com/Linifadomra/Siphon.git
-    GIT_TAG a65cc757f59eafdee6401907c6baec76e5ab77f2
+    GIT_TAG 9acfa9610c920d66c5926232f0455fbedd8402ba
     SYSTEM
 )
 FetchContent_MakeAvailable(siphon)
