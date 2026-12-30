@@ -14,6 +14,7 @@
 #include "mod/mod_probes.hpp"
 #include "mod/mod_screens.hpp"
 #include "mod/shader_code.hpp"
+#include "stagekit/formats/material_effect.hpp"
 #include "stagekit/framework/script_modules.hpp"
 #include "stagekit/utility/error.hpp"
 #include "stagekit/utility/files.hpp"
@@ -88,11 +89,22 @@ std::string soundList(const Mod& mod) {
     return out + "}\n";
 }
 
+std::string shaderSource(const std::string& name, const std::string& text) {
+    const bool vertex = movesVertices(text);
+    if (name.starts_with(kMaterialEffects)) {
+        if (vertex) {
+            fail("the shader {} moves points, but the effect of a material can only color", name);
+        }
+        return onlyMaterial(name.substr(kMaterialEffects.size()), text);
+    }
+    return vertex ? text : onlyWorld(text);
+}
+
 std::string shaderList(const Mod& mod) {
     std::string out = "\nlocal shaders = {\n";
     for (const auto& [name, text] : mod.shaders) {
         const bool vertex = movesVertices(text);
-        const std::string source = vertex ? text : onlyWorld(text);
+        const std::string source = shaderSource(name, text);
         out += std::format(
             "\t{{ name = MOD_ID .. {}, register = Shaders.register_{}, source = {} }},\n",
             jsonText(" " + name), vertex ? "vertex" : "fragment", jsonText(source));
@@ -142,6 +154,7 @@ struct Extras {
     bool screens = false;
     bool music = false;
     bool creatures = false;
+    bool followed = false;
 };
 
 std::string lifecycle(const Mod& mod, const Extras& extras) {
@@ -164,6 +177,9 @@ std::string lifecycle(const Mod& mod, const Extras& extras) {
     if (extras.creatures) {
         init += "\tCreatures.start(MOD_ID)\n";
         shutdown += "\tCreatures.stop(MOD_ID)\n";
+    }
+    if (!mod.rigs.empty()) {
+        shutdown += "\tRigs.stop()\n";
     }
     if (extras.lamps) {
         init += "\tLamps.start(MOD_ID)\n";
@@ -235,6 +251,10 @@ std::string lifecycle(const Mod& mod, const Extras& extras) {
             "\tend\n"
             "\tShaders.apply()\n";
     }
+    if (extras.followed) {
+        init += "\tFollow.start()\n";
+        shutdown += "\tFollow.stop()\n";
+    }
     std::string out = "\nfunction M:init()\n" + init + "end\n";
     if (!shutdown.empty()) {
         out += "\nfunction M:shutdown()\n" + shutdown + "end\n";
@@ -251,17 +271,25 @@ std::string mainScript(const Mod& mod) {
                         .rooms = hasLargeRoom(mod),
                         .screens = !screensOf(mod).empty(),
                         .music = !musicPlaces(mod).empty(),
-                        .creatures = !creaturesOf(mod).empty()};
+                        .creatures = !creaturesOf(mod).empty(),
+                        .followed = hasScripts(mod) || !mod.items.empty() ||
+                                    !creaturesOf(mod).empty()};
     std::string out = "--!nocheck\n";
     if (extras.scripted) {
         out += embedded::kModules;
         out += std::format("local ActorList = require(\"{}\")\n", kActorListModule);
+    }
+    if (extras.followed) {
+        out += "local Follow = require(\"stagekit_follow\")\n";
     }
     if (extras.scripted || std::ranges::any_of(mod.stages, &StageMod::isNew)) {
         out += "local World = require(\"Courage.World\")\n";
     }
     if (!mod.sounds.empty()) {
         out += "local Assets = require(\"Courage.Assets\")\n";
+    }
+    if (!mod.rigs.empty()) {
+        out += "local Rigs = require(\"stagekit_rig\")\n";
     }
     if (!mod.shaders.empty()) {
         out += "local Shaders = require(\"Courage.Shaders\")\n";

@@ -4,11 +4,10 @@
 #include <optional>
 #include <string>
 
+#include "stagekit/formats/alpha_mode.hpp"
 #include "stagekit/formats/model.hpp"
 
 namespace stagekit {
-
-enum class AlphaMode { Opaque, Mask, Blend };
 
 // The settings of a material that make sense to change by hand. A color is only listed when the
 // material uses it, and the alpha mode is empty when the game mixes its own.

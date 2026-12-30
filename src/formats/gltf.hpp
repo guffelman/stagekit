@@ -16,6 +16,7 @@ inline constexpr unsigned kUnsignedInt = 5125;
 inline constexpr unsigned kFloat = 5126;
 
 inline constexpr unsigned kArrayBuffer = 34962;
+inline constexpr unsigned kElementArrayBuffer = 34963;
 
 inline constexpr int kRepeat = 10497;
 inline constexpr int kClampToEdge = 33071;

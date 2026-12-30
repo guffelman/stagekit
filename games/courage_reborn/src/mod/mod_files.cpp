@@ -6,6 +6,7 @@
 
 #include "courage/embedded.hpp"
 #include "courage/mod/actor_list.hpp"
+#include "courage/mod/creatures.hpp"
 #include "courage/mod/mod_items.hpp"
 #include "courage/mod/mod_menu.hpp"
 #include "courage/mod/mod_missions.hpp"
@@ -163,7 +164,12 @@ void writeRigs(const Mod& mod, const fs::path& folder) {
     const fs::path list = folder / "assets/rigs.json";
     fs::remove(list);
     if (!mod.rigs.empty()) {
-        writeText(list, json(mod.rigs).dump());
+        json rigs;
+        for (const auto& [name, archive] : mod.rigs) {
+            rigs[name] = {{"archive", archive},
+                          {"version", creatureVersion(mod.overrides, archive)}};
+        }
+        writeText(list, rigs.dump());
     }
 }
 

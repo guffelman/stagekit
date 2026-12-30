@@ -56,6 +56,14 @@ void replaceText(const std::filesystem::path& path, std::string_view text) {
     replaceFile(path, Bytes(text.begin(), text.end()));
 }
 
+bool isFolderName(std::string_view name) {
+    const auto isPlain = [](char letter) {
+        return (letter >= 'a' && letter <= 'z') || (letter >= 'A' && letter <= 'Z') ||
+               (letter >= '0' && letter <= '9') || letter == '-' || letter == '_';
+    };
+    return !name.empty() && std::ranges::all_of(name, isPlain);
+}
+
 std::filesystem::path safePath(const std::filesystem::path& folder,
                                const std::filesystem::path& name) {
     const bool cutShort = std::ranges::find(name.native(), '\0') != name.native().end();

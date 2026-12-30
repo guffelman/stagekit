@@ -15,6 +15,7 @@ void writeBounds(const Bounds& bounds, Writer& out);
 class VertexPool {
 public:
     using Words = std::array<std::uint32_t, 4>;
+    static constexpr std::size_t kMost = 0x10000;
 
     struct Value {
         Words words{};
@@ -33,6 +34,10 @@ private:
     std::unordered_map<Words, std::size_t, Hash> known_;
     Writer data_;
 };
+
+[[nodiscard]] VertexPool::Value attributeValue(const Vertex& vertex, std::uint16_t matrix,
+                                               std::uint32_t id);
+[[nodiscard]] std::vector<std::uint32_t> vertexAttributes(const Mesh& mesh);
 
 using MatrixSet = std::set<std::uint16_t>;
 

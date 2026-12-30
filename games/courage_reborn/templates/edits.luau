@@ -114,6 +114,9 @@ function M.move(job)
 end
 
 function M.link(job)
+	if not Player.get_position() then
+		error("Link is not in the stage", 0)
+	end
 	placeNow(Player.actor(), job.position, { 0, job.angle, 0 })
 end
 

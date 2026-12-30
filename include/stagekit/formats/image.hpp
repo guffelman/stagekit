@@ -3,9 +3,12 @@
 #include <filesystem>
 #include <vector>
 
-#include "stagekit/formats/model.hpp"
+#include "stagekit/utility/bytes.hpp"
+#include "stagekit/utility/vertex.hpp"
 
 namespace stagekit {
+
+struct Texture;
 
 inline constexpr std::uint8_t kAlphaCutoff = 96;
 

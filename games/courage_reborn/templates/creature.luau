@@ -3,6 +3,7 @@ local ActorClass = require("Courage.ActorClass")
 local Aim = require("stagekit_creature_aim")
 local Attention = require("Courage.Attention")
 local Camera = require("Courage.Camera")
+local Clock = require("stagekit_clock")
 local Ease = require("stagekit_creature_ease")
 local Gait = require("stagekit_creature_gait")
 local GameEvents = require("Courage.GameEvents")
@@ -32,7 +33,8 @@ local DUST_TINT = { 92, 80, 66, 255 }
 local HEAVY = 260
 local SWAY, GUST = "^sway%.", 0.09
 local LIGHT = Memory.offsetIn("fopAc_ac_c", "tevStr")
-local MELTS = 0.5
+local GONE = { sinks = 0.5 }
+local MATERIAL_COLOR = 1
 local FALLS, THROW, RISE, SPIN, LIES = 1.6, 16, 22, 0.24, 120
 local CUT = Memory.offsetIn("daPy_py_c", "mCutType")
 local SKILLS, BASH_SKILL = Memory.offsetIn("daPy_py_c", "mNoResetFlg3"), 8
@@ -42,7 +44,7 @@ local ACT = Memory.offsetIn("daAlink_c", "mProcID")
 local DODGES, DODGE_STEPS = { [0x0E] = true, [0x11] = true, [0x0A] = true, [0x12] = true }, 11
 local ACTS = { [0x0E] = "roll", [0x11] = "roll", [0x5E] = "aim", [0x5F] = "aim", [0x60] = "aim", [0x61] = "aim", [0xB3] = "drink", [0xB4] = "drink", [0xC4] = "aim", [0xC5] = "aim" }
 local CHEST = 0.6
-local LOOPS = { idle = true, rest = true, walk = true, run = true, talk = true, stagger = true, strafeleft = true, straferight = true, reach = true, downed = true, advance = true }
+local LOOPS = { idle = true, rest = true, walk = true, run = true, talk = true, stagger = true, strafeleft = true, straferight = true, reach = true, downed = true }
 local GAITS = { idle = true, walk = true, run = true, strafeleft = true, straferight = true }
 local BLEND = 9
 local PICKS_UP, TURNS, WIDEST_TURN, STRIDES = 0.2, 0.35, 0.5, 0.25
@@ -51,11 +53,15 @@ local CATCHES = 0.45
 local LINK_FASTEST, LEARNS = 30, 0.35
 local BLADE_POINTS, BLADE_STEPS, HILT = 9, 6, -0.4
 local HALF_TURN = 32768
+local BUFFER = Memory.offsetIn("J3DModel", "mMtxBuffer")
+local BONES = { Memory.offsetIn("J3DMtxBuffer", "mpAnmMtx"), Memory.offsetIn("J3DMtxBuffer", "mpUserAnmMtx") }
 local ACTOR_LIGHT = 0
 local SHADOW = 2.6
 local CAST_SHADOWS = "_ZN21dDlst_shadowControl_c9imageDrawEPA4_f"
 local TALK, BATTLE = 2, 4
 local SPEAK_DISTANCE = 199
+local LOCK_RANGES = { near = 4, far = 22 }
+local EYES = 0.9
 local BATTLE_DISTANCE = Memory.offsetIn("fopAc_ac_c", "attention_info") + Memory.offsetIn("actor_attention_types", "distances") + 2
 local NO_ITEM = 255
 local UNHURT = 10
@@ -64,15 +70,26 @@ local NO_SWITCH = 255
 local BLOCKABLE_GROUP = 0
 local FAR, FARTHEST, SLACK = 4, 9, 0.1
 
-local Creature = { STEP = Motion.STEP, present = {} }
+local Creature = { STEP = Clock.BEAT, present = {} }
 Creature.__index = Creature
 
-local function meshesOf(model, levels)
+local function meshesOf(parts, about)
 	local out = {}
-	for index, mesh in ipairs(Meshes.of(model)) do
-		table.insert(out, { mesh = mesh, near = levels[index][1], far = levels[index][2], isSheer = Meshes.isSheer(mesh) })
+	for _, model in ipairs(parts) do
+		for _, mesh in ipairs(Meshes.of(model)) do
+			local index = #out + 1
+			local level = about.farLevels[index]
+			table.insert(out, { mesh = mesh, effect = about.effects[index], near = level[1], far = level[2], isSheer = Meshes.isSheer(mesh) })
+		end
 	end
 	return out
+end
+
+local function shareBones(from, to)
+	local source, target = Memory.follow(from, BUFFER), Memory.follow(to, BUFFER)
+	for _, bones in BONES do
+		Mixin.write(target, bones, "ptr", Mixin.read(source, bones, "ptr"))
+	end
 end
 
 local function showSheer(isShown)
@@ -91,7 +108,7 @@ end, 0, "stagekit shadows")
 function Creature.new(info)
 	local about = Pose.read(info.archive)
 	local names = Pose.named(about)
-	return setmetatable({ gait = Gait.of(about, names), legs = Legs.of(about, names), aim = Aim.of(about, names), going = vector.zero, agile = PICKS_UP, spin = 0, turning = 0, striding = 0, linkPace = vector.zero, info = info, about = about, trail = Trail.of(about), sway = Pose.swayOf(about, SWAY), breath = 0, step = vector.zero, unhurt = 0, sounds = {}, voice = {}, spoke = 0, hidden = {}, shed = {}, melting = {}, dodged = 0, silentTill = 0, said = {} }, Creature)
+	return setmetatable({ gait = Gait.of(about, names), legs = Legs.of(about, names), aim = Aim.of(about, names), going = vector.zero, agile = PICKS_UP, share = 1, spin = 0, turning = 0, striding = 0, linkPace = vector.zero, info = info, about = about, trail = Trail.of(about), sway = Pose.swayOf(about, SWAY), breath = 0, step = vector.zero, unhurt = 0, sounds = {}, voice = {}, spoke = 0, hidden = {}, shed = {}, melting = {}, effects = {}, dodged = 0, silentTill = 0, said = {} }, Creature)
 end
 
 function Creature.of(actor)
@@ -99,8 +116,16 @@ function Creature.of(actor)
 end
 
 function Creature:build()
-	self.model = Model.from_res(self.info.archive, "model.bmd")
-	return self.model ~= nil
+	self.parts = {}
+	for index = 1, self.about.parts do
+		local part = Model.from_res(self.info.archive, if index == 1 then "model.bmd" else `model{index - 1}.bmd`, nil, MATERIAL_COLOR)
+		if part == nil then
+			return false
+		end
+		self.parts[index] = part
+	end
+	self.model = self.parts[1]
+	return true
 end
 
 function Creature:enter(actor)
@@ -108,14 +133,20 @@ function Creature:enter(actor)
 	self.view = Hook.View("fopAc_ac_c", actor)
 	self.home = Motion.spotOf(self.view)
 	self.walks = self:has("walk")
-	self.meshes = meshesOf(self.model, self.about.farLevels)
+	self.meshes = meshesOf(self.parts, self.about)
 	self.level = 0
 	Creature.present[self] = self.walks or nil
 	Mixin.write(actor, CULL, "ptr", Model.base_mtx(self.model))
-	Mixin.call(Pose.CALCULATE, { "ptr" }, { self.model })
+	for index, part in ipairs(self.parts) do
+		Mixin.call(Pose.CALCULATE, { "ptr" }, { part })
+		if index > 1 then
+			shareBones(self.model, part)
+		end
+	end
 	self.pose = {}
 	self:play(if self:has("idle") then "idle" else next(self.about.motions))
 	self:place()
+	self:put()
 end
 
 function Creature:has(name)
@@ -214,10 +245,14 @@ function Creature:oneOf(name, lines)
 	return line
 end
 
+function Creature:heardFrom()
+	return if self.isClose then nil else self:chest()
+end
+
 function Creature:sound(name)
 	local sound = self.sounds[name]
 	if sound then
-		Sounds.play(if type(sound) == "table" then self:oneOf(name, sound) else sound, self:chest())
+		Sounds.play(if type(sound) == "table" then self:oneOf(name, sound) else sound, self:heardFrom())
 	end
 	self:say(name)
 end
@@ -230,7 +265,7 @@ function Creature:say(name)
 	end
 	self.spoke = now
 	self.silentTill = math.max(self.silentTill, now + (lines.holds or 0))
-	Sounds.play(self:oneOf("voice", lines), self:chest())
+	Sounds.play(self:oneOf("voice", lines), self:heardFrom())
 end
 
 function Creature:mark(isHurt)
@@ -409,9 +444,9 @@ function Creature:isPaused()
 	return GameEvents.running() == true
 end
 
-function Creature:beFoe(distance)
+function Creature:beFoe(range)
 	self.view.group = BLOCKABLE_GROUP
-	self.foe = distance or 60
+	self.foe = LOCK_RANGES[range or "near"]
 end
 
 function Creature:calm()
@@ -555,7 +590,7 @@ function Creature:remove()
 end
 
 function Creature:listen()
-	self.unhurt = math.max(0, self.unhurt - 1)
+	self.unhurt = math.max(0, self.unhurt - Clock.step)
 	local from, damage, heavy = ActorClass.hit(self.actor)
 	if from and self.unhurt == 0 then
 		self.unhurt = UNHURT
@@ -623,6 +658,15 @@ function Creature:advance()
 		return
 	end
 	self:listen()
+	self.share = Clock.share
+	if Clock.isBeat then
+		self:beat()
+	end
+	self:beSeen()
+end
+
+function Creature:beat()
+	self.isDue = true
 	self:watchDodge()
 	if self.walks then
 		self:travel()
@@ -633,15 +677,23 @@ function Creature:advance()
 	if (self.walks or self.solid) and not self.calmed then
 		self:pushLink()
 	end
+	for _, effect in pairs(self.effects) do
+		effect.age += 1
+	end
 	self:roll()
 	self:followLink()
 	self:followAim()
+end
+
+function Creature:beSeen()
 	if self.message then
 		self.view.attention_info.flags = bit32.bor(self.view.attention_info.flags, TALK)
 	end
+	local spot = self.view.current.pos
+	Memory.copy(self.view.eyePos, { spot.x, spot.y + self:tall() * EYES, spot.z })
 	if self.foe then
-		local eye, attention = self.view.current.pos, self.view.attention_info
-		Memory.copy(attention.position, { eye.x, eye.y + self:tall(), eye.z })
+		local attention = self.view.attention_info
+		Memory.copy(attention.position, { spot.x, spot.y + self:tall(), spot.z })
 		attention.flags = bit32.bor(attention.flags, BATTLE)
 		Mixin.write(self.actor, BATTLE_DISTANCE, "u8", self.foe)
 	end
@@ -685,7 +737,7 @@ function Creature:place()
 		self.shown[index] = table.clone(joint)
 	end
 	self.aim:apply(self.pose, root)
-	local link = self.isWatching and self:link()
+	local link = self.isWatching and not self.isClose and self:link()
 	self.aim:look(self.pose, root, link and link + vector.create(0, LINK_CHEST, 0), self.breath)
 	if self.legs then
 		local stride, share = self:strideNow()
@@ -694,14 +746,31 @@ function Creature:place()
 	self.breath += GUST
 	local wind = vector.create(math.sin(self.breath), 0, math.sin(self.breath * 0.7 + 1))
 	self.lastJoints = self.joints
-	self.joints = Pose.show(self.about, self.model, self.pose, self:spot(), yaw, self.info.scale, self.sway, wind)
+	self.joints = Pose.worldOf(self.about, self.pose, root, self.sway, wind)
+	self.before, self.now = self.now, table.clone(self.joints)
 	self:placeTrail()
 	self:placeParts()
-	Model.recalc(self.model)
+end
+
+function Creature:put()
+	local shown = self.now
+	if self.share < 1 and self.before then
+		shown = {}
+		for index, joint in pairs(self.now) do
+			shown[index] = Pose.between(self.before[index], joint, self.share)
+		end
+	end
+	for index, joint in pairs(shown) do
+		Pose.putJoint(self.model, index, joint)
+	end
+	for _, part in ipairs(self.parts) do
+		Pose.putBase(part, shown[0])
+		Model.recalc(part)
+	end
 end
 
 function Creature:placeTrail()
-	self.trail:place(self.model, self.joints, self.swing, function(weapon)
+	self.trail:place(self.now, self.joints, self.swing, function(weapon)
 		return not self.hidden[weapon]
 	end)
 end
@@ -712,7 +781,7 @@ function Creature:part(name)
 			return index
 		end
 	end
-	error(self.info.archive .. " has no joint " .. name)
+	error(self.info.name .. " has no joint " .. name)
 end
 
 function Creature:hide(name, isHidden)
@@ -760,27 +829,38 @@ function Creature:reclaim(name)
 	self.shed[self:part(name)] = nil
 end
 
-function Creature:melt(pattern, seconds)
+function Creature:melt(pattern, seconds, look)
+	look = look or GONE
 	for index, joint in ipairs(self.about.joints) do
 		if string.find(joint.name, pattern) then
 			local late = math.random() * 0.4
-			self.melting[index] = { goal = joint.parent, age = -late * seconds / self.STEP, long = seconds * (1 - late) / self.STEP }
+			self.melting[index] = { goal = joint.parent, age = -late * seconds / self.STEP, long = seconds * (1 - late) / self.STEP, look = look }
 		end
 	end
+end
+
+function Creature:meltsInto(index)
+	local drip = self.melting[index]
+	while drip and not drip.look.stays do
+		index = drip.goal
+		drip = self.melting[index]
+	end
+	return self.joints[index]
 end
 
 function Creature:placeMelting()
 	for index, drip in pairs(self.melting) do
 		drip.age += 1
 		local share = math.clamp(drip.age / drip.long, 0, 1)
-		local joint, goal = self.joints[index], self.joints[drip.goal]
-		local thin, sinks = 1 - share, vector.create(0, -MELTS * share * share, 0)
-		Pose.putJoint(self.model, index, {
+		local joint = self.joints[index]
+		local thin = if drip.look.stays then 1 else 1 - share
+		local sinks = vector.create(0, -drip.look.sinks * share * share, 0)
+		self.now[index] = {
 			v = joint.v,
 			w = joint.w,
-			place = if share < 1 then joint.place + sinks * self.info.scale else goal.place,
+			place = if thin > 0 then joint.place + sinks * self.info.scale else self:meltsInto(index).place,
 			scale = joint.scale * thin,
-		})
+		}
 	end
 end
 
@@ -802,11 +882,11 @@ function Creature:placeParts()
 	self:placeMelting()
 	for index in pairs(self.hidden) do
 		local joint = self.joints[index]
-		Pose.putJoint(self.model, index, { v = joint.v, w = joint.w, place = joint.place, scale = vector.zero })
+		self.now[index] = { v = joint.v, w = joint.w, place = joint.place, scale = vector.zero }
 	end
 	for index, part in pairs(self.shed) do
 		self:movePart(index, part)
-		Pose.putJoint(self.model, index, part.joint)
+		self.now[index] = table.clone(part.joint)
 	end
 end
 
@@ -828,15 +908,49 @@ function Creature:showMeshes(withSheer)
 	end
 end
 
+function Creature:setEffect(material, amount, seconds)
+	local now = self:effectNow(material)
+	self.effects[material] = { from = now, goal = amount, age = 0, long = (seconds or 0) / self.STEP }
+	self.info.usesEffects = true
+end
+
+function Creature:effectNow(material)
+	local effect = self.effects[material]
+	if effect == nil then
+		return 0
+	end
+	local share = if effect.long > 0 then math.min(1, effect.age / effect.long) else 1
+	return effect.from + (effect.goal - effect.from) * share
+end
+
+function Creature:showEffects()
+	if not self.info.usesEffects then
+		return
+	end
+	for _, piece in ipairs(self.meshes) do
+		Meshes.setAmount(piece.mesh, self:effectNow(piece.effect))
+	end
+end
+
 function Creature:show()
 	if self.isRemoved then
 		return
 	end
-	self:place()
+	if self.isDue then
+		self:place()
+		self.isDue = false
+	end
+	self:put()
 	self.level = self:levelNow()
 	self:showMeshes(true)
-	Model.draw(self.actor, self.model, ACTOR_LIGHT)
+	self:showEffects()
 	ActorClass.shadow(self.actor, self.model, SHADOW * self:tall())
+	for index, part in ipairs(self.parts) do
+		Model.draw(self.actor, part, ACTOR_LIGHT)
+		if index > 1 then
+			ActorClass.shadow_add(self.actor, part)
+		end
+	end
 end
 
 return Creature

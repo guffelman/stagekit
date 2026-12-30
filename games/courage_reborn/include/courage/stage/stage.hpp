@@ -9,6 +9,7 @@
 
 #include "courage/game/game_data.hpp"
 #include "courage/stage/room.hpp"
+#include "courage/stage/stage_camera.hpp"
 
 namespace stagekit {
 
@@ -23,6 +24,7 @@ struct StageSettings {
     unsigned saveSlot = 28;
     float nearPlane = 1;
     float farPlane = 160000;
+    std::string camera{kUsualCamera};
 };
 
 struct Exit {

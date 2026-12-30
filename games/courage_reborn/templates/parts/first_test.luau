@@ -1,6 +1,6 @@
 local Test = require("stagekit_test")
 
-local M = Test.new({ limit = 60 })
+local M = Test.new({ @start@limit = 60 })
 
 function M:testLinkCanWalk()
 	local before = self:spot()

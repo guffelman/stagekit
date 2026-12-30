@@ -3,8 +3,10 @@
 #include <filesystem>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 
+#include "stagekit/framework/crash.hpp"
 #include "stagekit/game/settings.hpp"
 #include "stagekit/utility/process.hpp"
 
@@ -20,6 +22,7 @@ public:
     [[nodiscard]] std::unique_ptr<Process> start(
         const std::filesystem::path& disc, const std::filesystem::path& log,
         const std::map<std::string, std::string>& environment = {}) const;
+    [[nodiscard]] std::optional<Crash> findCrash(std::filesystem::file_time_type since) const;
     void makeUnattended() const;
     [[nodiscard]] static std::map<std::string, std::string> quietEnvironment();
 

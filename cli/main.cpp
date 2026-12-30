@@ -1,6 +1,8 @@
+#include <format>
 #include <iostream>
 
-#include "cli/options.hpp"
+#include "cli/tool_commands.hpp"
+#include "games/commands.hpp"
 #include "stagekit/utility/error.hpp"
 #include "stagekit/utility/process.hpp"
 
@@ -9,13 +11,13 @@ namespace {
 using stagekit::cli::Command;
 
 std::vector<Command> allCommands() {
-    std::vector<Command> out = stagekit::cli::projectCommands();
-#ifdef __APPLE__
-    const std::vector<Command> game = stagekit::cli::gameCommands();
-    out.insert(out.end(), game.begin(), game.end());
-#endif
-    const std::vector<Command> disc = stagekit::cli::discCommands();
-    out.insert(out.end(), disc.begin(), disc.end());
+    std::vector<Command> out{
+        {"convert", "FILE OUT [--size UNITS] [--pixels N] [--format FORMAT]",
+         "turn a model or picture into another kind of file", 2, stagekit::cli::convert},
+        {"plugins", "[allow NAME]", "show the installed plugins, or let one run", 0,
+         stagekit::cli::plugins}};
+    const std::vector<Command> games = stagekit::cli::builtInCommands();
+    out.insert(out.end(), games.begin(), games.end());
     return out;
 }
 
@@ -42,6 +44,9 @@ int main(int argc, char** argv) {
             return command.run({arguments.begin() + 1, arguments.end()});
         } catch (const std::exception& error) {
             std::cerr << "error: " << error.what() << '\n';
+            return 1;
+        } catch (...) {
+            std::cerr << "error: a plugin or a library failed without giving a reason\n";
             return 1;
         }
     }

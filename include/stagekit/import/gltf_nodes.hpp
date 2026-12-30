@@ -11,5 +11,6 @@ namespace stagekit::importer {
 [[nodiscard]] Matrix localMatrix(const Json& node);
 [[nodiscard]] std::string stripCopySuffix(std::string name);
 [[nodiscard]] std::uint8_t farLevelOf(const std::string& object);
+[[nodiscard]] bool isSolidName(const std::string& object);
 
 }  // namespace stagekit::importer

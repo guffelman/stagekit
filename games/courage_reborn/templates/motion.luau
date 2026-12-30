@@ -1,13 +1,13 @@
 --!nocheck
 local ActorClass = require("Courage.ActorClass")
 local ActorList = require("stagekit_actor_list")
+local Clock = require("stagekit_clock")
 local Hook = require("Augment.Hook")
 local Memory = require("stagekit_memory")
 local Mixin = require("Augment.Mixin")
 local Model = require("Courage.Model")
 local Player = require("Courage.Player")
 
-local STEP = 1 / 30
 local LOOK_AGAIN = 10
 local PLAYER, ENEMY, PERSON = 1, 2, 4
 local ALIVE = { [PLAYER] = true, [ENEMY] = true, [PERSON] = true }
@@ -23,10 +23,14 @@ local CHECK_GROUND, CHECK_WATER = "_ZN11fopAcM_gc_c8gndCheckEPK4cXyz", "_Z16fopA
 local DRAW_ACTOR, DRAW_MODEL = "_Z16fpcLf_DrawMethodP21leafdraw_method_classPv", "_Z20mDoExt_modelUpdateDLP8J3DModel"
 local CHECK_LINE = "_ZN11fopAcM_lc_c9lineCheckEPK4cXyzS2_PK10fopAc_ac_c"
 local GROUND_CROSS = "_ZN4cBgS11GroundCrossEP11cBgS_GndChk"
+local LINE_CROSS, FACE_OF = "_ZN4cBgS9LineCrossEP11cBgS_LinChk", "_ZN11fopAcM_lc_c10dummyCheckEP8cM3dGPla"
+local CROSSING = Memory.offsetIn("cBgS_LinChk", "mLin") + Memory.offsetIn("cM3dGLin", "mEnd")
+local FACE, FACING = Mixin.cstr("room for a whole plane."), Memory.offsetIn("cM3dGPla", "mNormal")
 local POINT, GOAL, HEIGHT = Mixin.cstr("twelve bytes"), Mixin.cstr("twelve more."), Mixin.cstr("four")
 
-local M = { STEP = STEP, PLAYER = PLAYER, ENEMY = ENEMY, PERSON = PERSON }
+local M = { STEP = Clock.BEAT, PLAYER = PLAYER, ENEMY = ENEMY, PERSON = PERSON }
 local ground, groundHook, asking = nil, nil, false
+local line, lineHook = nil, nil
 
 function M.spotOf(view)
 	local at = view.current.pos
@@ -39,7 +43,7 @@ end
 
 local bodies, places = {}, {}
 local poses, drawing = {}, nil
-local clock, seen = 0, -1
+local clock, seconds, seen = 0, 0, -1
 
 local function lookAround()
 	bodies = {}
@@ -75,12 +79,15 @@ local function follow()
 	end
 end
 
-function M.advance()
-	clock += 1
-end
+Clock.onStep(function()
+	seconds += Clock.step * Clock.BEAT
+	if Clock.isBeat then
+		clock += 1
+	end
+end)
 
 function M.time()
-	return clock * STEP
+	return seconds
 end
 
 function M.bodies()
@@ -107,7 +114,7 @@ function M.near(at, reach, visit)
 end
 
 function M.spring(value, speed, target, pull, drag, step)
-	step = step or STEP
+	step = step or M.STEP
 	speed += ((target - value) * pull - speed * drag) * step
 	return value + speed * step, speed
 end
@@ -195,6 +202,11 @@ function M.start(owner)
 			ground = { world = ctx.self, check = Mixin.arg(0, "ptr"), place = Memory.offsetIn("cBgS_GndChk", "m_pos") }
 		end
 	end, 0, owner)
+	lineHook = Mixin.register(LINE_CROSS, "before", function()
+		if asking then
+			line = Mixin.arg(0, "ptr")
+		end
+	end, 0, owner)
 	Mixin.register(DRAW_ACTOR, "before", startDrawing, 0, owner)
 	Mixin.register(DRAW_ACTOR, "after", endDrawing, 0, owner)
 	Mixin.register(DRAW_MODEL, "before", bend, 0, owner)
@@ -216,6 +228,28 @@ function M.ground(at)
 	Memory.writePoint(ground.check, ground.place, { at.x, at.y, at.z })
 	local height = Mixin.call(GROUND_CROSS, { "ptr", "ptr" }, { ground.world, ground.check })
 	return if height > LOWEST then height else nil
+end
+
+local function pointAt(memory, offset)
+	return vector.create(Mixin.read(memory, offset, "f32"), Mixin.read(memory, offset + 4, "f32"), Mixin.read(memory, offset + 8, "f32"))
+end
+
+local function findLine()
+	asking = true
+	M.isClear(vector.zero, vector.one, Player.actor())
+	asking = false
+	Mixin.unregister(lineHook)
+end
+
+function M.touch(from, to, actor)
+	if line == nil then
+		findLine()
+	end
+	if M.isClear(from, to, actor) then
+		return nil
+	end
+	Mixin.call(FACE_OF, { "ptr", "ptr" }, { FACE, FACE })
+	return pointAt(line, CROSSING), pointAt(FACE, FACING)
 end
 
 function M.isClear(from, to, actor)

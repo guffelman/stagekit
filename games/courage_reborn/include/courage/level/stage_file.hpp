@@ -18,6 +18,7 @@ inline constexpr std::size_t kRoomFile = 1;
 void createStage(const std::filesystem::path& folder, const std::filesystem::path& paints,
                  const StageLight& light);
 [[nodiscard]] std::vector<Object> readOwnObjects(const std::filesystem::path& folder);
+[[nodiscard]] std::vector<Object> readModels(const std::filesystem::path& folder);
 [[nodiscard]] std::vector<Object> readCreatures(const std::filesystem::path& folder);
 [[nodiscard]] std::vector<Object> readAddedModels(const std::filesystem::path& folder,
                                                   const Scene& scene);

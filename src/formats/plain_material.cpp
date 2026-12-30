@@ -1,6 +1,7 @@
 #include "stagekit/formats/plain_material.hpp"
 
 #include <algorithm>
+#include <array>
 
 #include "stagekit/formats/material_fields.hpp"
 #include "stagekit/formats/tev_stage.hpp"
@@ -9,6 +10,7 @@ namespace stagekit {
 namespace {
 
 constexpr std::uint8_t kFirstMatrix = 0x1E;
+constexpr std::array<std::uint8_t, 4> kFromNormals = {0, 1, 0x3C, 0xFF};
 
 constexpr std::uint8_t kKonstAlpha0 = 0x1C;
 constexpr std::uint8_t kOpaque = 1;
@@ -77,6 +79,13 @@ Bytes scrolling() {
 
 bool isTranslucent(const Material& material) { return material.record[0] == kTranslucent; }
 
+bool needsOrder(const Material& material) {
+    const auto found = material.values.find(field::kTexCoord);
+    const bool isStrands =
+        found != material.values.end() && std::ranges::equal(found->second, kFromNormals);
+    return isTranslucent(material) && !isStrands;
+}
+
 void setAlphaMode(Material& out, AlphaMode mode) {
     switch (mode) {
         case AlphaMode::Opaque:
@@ -134,6 +143,21 @@ Material plainMaterial(std::string name, const MaterialStyle& style) {
     setAlphaMode(out, style.alphaMode);
     setLighting(out, style.lighting);
     return out;
+}
+
+void addStrands(Material& material, StrandLayer layer) {
+    constexpr std::uint8_t kGreater = 4;
+    constexpr std::uint8_t kFaintest = 0x07;
+    const std::uint8_t writesDepth = layer == StrandLayer::Core ? 1 : 0;
+    const Bytes fromVertex = {0, 1, 0, 2, 1, 0, 0xFF, 0xFF};
+    setAlphaMode(material, AlphaMode::Blend);
+    material.values[field::kZCompLoc] = {0};
+    material.values[field::kZMode] = {1, 3, writesDepth, 0xFF};
+    material.values[field::kAlphaComp] = {kGreater, kFaintest, 0, 7, 0, 0xFF, 0xFF, 0xFF};
+    material.values[field::kTexCoord] = {kFromNormals.begin(), kFromNormals.end()};
+    material.values[field::kColorChanNum] = {2};
+    material.values[field::kColorChan + 4] = fromVertex;
+    material.values[field::kColorChan + 6] = fromVertex;
 }
 
 void addScrolling(Material& material, std::uint8_t slot) {

@@ -13,18 +13,23 @@ OUTPUT = ROOT / "data/script_api.json"
 TEMPLATES = ROOT / "templates"
 LIBRARY_LIST = ROOT / "src/mod/script_libraries.cpp"
 LIBRARY = re.compile(r'"stagekit_(\w+)"')
-INTERNAL = {"creature_pose", "creature_trail"}
+INTERNAL = {"creature_aim", "creature_ease", "creature_gait", "creature_legs", "creature_pose", "creature_trail", "follow"}
 ITEM_USE = "self, in the use of an item"
 OVERRIDES = Path(__file__).with_name("script_api_overrides.json")
+NOTES = Path(__file__).with_name("script_api_notes.json")
 
 REGISTERED = re.compile(r'(?:luau_register_module\(\s*|s_module_registry\[)"([\w.]+)"(?:,|\]\s*=)\s*([\w:]+)')
 PRELUDE = re.compile(r'\{\s*"(Petrichor\.\w+)",\s*(\w+)_luau,')
 EXPOSED = re.compile(r'(?:setFunction\(\s*L\s*,\s*"(\w+)"\s*,\s*([\w:]+)\s*\))|(?:lua_pushcfunction\(\s*L\s*,\s*([\w:]+)[^;]*;\s*lua_setfield\(\s*L\s*,\s*-2\s*,\s*"(\w+)"\s*\))')
 SOL = re.compile(r'(?:\["(\w+)"\]\s*=|set_function\("(\w+)",)\s*\[[^\]]*\]\s*\(')
-LUAU = re.compile(r"^function \w+[.:]([a-z]\w*)\(([^)]*)\)", re.M)
+LUAU = re.compile(r"^\s*function (\w+)([.:])([A-Za-z]\w*)\(([^)]*)\)", re.M)
+LUAU_FIELD = re.compile(r"^(\w+)(\.)(\w+)\s*= function\(([^)]*)\)", re.M)
 METHOD = re.compile(r"^function (\w+)([.:])([a-z]\w*)\(([^)]*)\)", re.M)
 FIELD = re.compile(r"^\t(\w+) = function\(([^)]*)\)", re.M)
-LUAU_LOCAL = re.compile(r"^local (?:function )?(\w+)(?: = function)?\s*\(([^)]*)\)", re.M)
+LUAU_LOCAL = re.compile(r"^(?:local )?(?:function (\w+)|(\w+)\s*= function)\(([^)]*)\)", re.M)
+RETURNED = re.compile(r"^\s*return (\w+)\s*$", re.M)
+WRAPS_NATIVES = "return function(natives)"
+CALLED_ON = {"handle": "timer", "framehandle": "timer", "xorshift": "random", "system": "random"}
 LOADED = {"Petrichor.Net": "net", "Petrichor.Storage": "storage"}
 SOL_TYPES = [("string", "string"), ("char", "string"), ("bool", "boolean"), ("function", "function"), ("table", "table"),
              ("float", "number"), ("int", "number"), ("double", "number"), ("size_t", "number"), ("void*", "pointer"),
@@ -120,11 +125,26 @@ def native_functions(source, opener):
     return out + sol_functions(text), sorted(set(EMBEDDED.findall(text)))
 
 
+def luau_function(text, module, owner, mark, name, args):
+    listed = {"name": name, "args": re.sub(r"\s+", " ", args), "gives": "", "on": ""}
+    if mark == ":":
+        listed["on"] = "self" if owner == module else CALLED_ON.get(owner.lower(), owner.lower())
+    elif owner != module:
+        place = re.search(rf"^{module}\.(\w+) = {owner}$", text, re.M)
+        if place is None:
+            return None
+        listed["name"] = f"{place[1]}.{name}"
+    return listed
+
+
 def luau_functions(path):
     text = path.read_text(errors="replace")
-    given = set(re.findall(r"\w+", text[text.rfind("\nreturn ") :]))
-    found = LUAU.findall(text) + [each for each in LUAU_LOCAL.findall(text) if each[0] in given]
-    return [{"name": name, "args": re.sub(r"\s+", " ", args), "gives": ""} for name, args in found]
+    module = (RETURNED.findall(text) or [""])[-1]
+    given = set(re.findall(r"\w+", text[text.rfind("\nreturn ") :]) + re.findall(rf"^{module}\.\w+ = (\w+)$", text, re.M))
+    found = [luau_function(text, module, *each) for each in LUAU.findall(text) + LUAU_FIELD.findall(text)]
+    local = [luau_function(text, module, module, ".", one or other, args)
+             for one, other, args in LUAU_LOCAL.findall(text) if (one or other) in given]
+    return [each for each in found if each] + local
 
 
 def library_functions(name, owner):
@@ -137,9 +157,18 @@ def library_functions(name, owner):
 def unique(functions):
     best = {}
     for each in functions:
-        if not each["name"].startswith("_") and len(each["args"]) >= len(best.get(each["name"], each)["args"]):
-            best[each["name"]] = each
-    return [best[name] for name in sorted(best)]
+        key = (each["name"], each.get("on", ""))
+        if not each["name"].startswith("_") and len(each["args"]) >= len(best.get(key, each)["args"]):
+            best[key] = each
+    return [best[key] for key in sorted(best)]
+
+
+def described(module, functions, notes):
+    names = {f"{each['on']}:{each['name']}" if each.get("on") else each["name"]: each for each in functions}
+    if names.keys() != notes.keys():
+        missing, extra = sorted(names.keys() - notes.keys()), sorted(notes.keys() - names.keys())
+        raise SystemExit(f"{module} in {NOTES.name}: without a note {missing}, not in the game {extra}")
+    return [{**each, "note": notes[name]} for name, each in names.items() if notes[name]]
 
 
 def main():
@@ -157,8 +186,10 @@ def main():
         listed = []
         for source in sources:
             functions, embedded = native_functions(source, opener)
-            listed += functions
-            listed += [each for name in embedded if name in luau for each in luau_functions(luau[name])]
+            scripts = [luau[name] for name in embedded if name in luau]
+            if not any(WRAPS_NATIVES in path.read_text() for path in scripts):
+                listed += functions
+            listed += [each for path in scripts for each in luau_functions(path)]
         if listed:
             modules[module] = listed
     for module, name in (pair for text in texts for pair in PRELUDE.findall(text) + (list(LOADED.items()) if text is texts[0] else [])):
@@ -173,7 +204,8 @@ def main():
             each["args"] = args
     modules |= {f"stagekit_{name}": library_functions(name, name) for name in LIBRARY.findall(LIBRARY_LIST.read_text()) if name not in INTERNAL}
     modules[ITEM_USE] = library_functions("item_use", "self")
-    lines = [f"{json.dumps(name)}: {json.dumps(unique(functions))}"
+    notes = json.loads(NOTES.read_text())
+    lines = [f"{json.dumps(name)}: {json.dumps(described(name, unique(functions), notes.get(name, {})))}"
              for name, functions in sorted(modules.items()) if functions]
     OUTPUT.write_text("{\n" + ",\n".join(lines) + "\n}\n")
 

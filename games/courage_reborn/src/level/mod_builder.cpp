@@ -6,6 +6,7 @@
 #include <utility>
 
 #include "courage/level/creature_files.hpp"
+#include "courage/level/custom_stage.hpp"
 #include "courage/level/project.hpp"
 #include "courage/level/stage_edits.hpp"
 #include "courage/level/stage_file.hpp"
@@ -96,7 +97,7 @@ StageMod readStage(const fs::path& folder, const Extensions& extensions) {
     if (out.isNew) {
         useLight(out, folder);
     }
-    out.creatures = placedCreatures(readCreatures(folder));
+    out.creatures = placedCreatures(folder, readCreatures(folder));
     placeScripts(out, folder, extensions, readScriptPlaces(folder / kStageEditsFile));
     return out;
 }
@@ -132,7 +133,20 @@ std::vector<std::string> exportedStages(const fs::path& root) {
     return out;
 }
 
-bool isBuilt(const fs::path& stage) { return builtFolder(stage).has_value(); }
+bool isBuilt(const fs::path& stage) {
+    const auto folder = builtFolder(stage);
+    if (!folder || !fs::is_directory(*folder)) {
+        return folder.has_value();
+    }
+    FileTimes sources = modelTimes(stage, readModels(stage));
+    for (const auto& entry : fs::directory_iterator(stage)) {
+        if (entry.path().extension() == ".json") {
+            sources[entry.path()] = entry.last_write_time();
+        }
+    }
+    const FileTime built = fs::last_write_time(*folder);
+    return std::ranges::none_of(sources, [&](const auto& source) { return source.second > built; });
+}
 
 void writeBuilt(const fs::path& stage, const std::map<std::string, Bytes>& files) {
     const fs::path draft = stage / kDraft;

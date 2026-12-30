@@ -1,7 +1,7 @@
 #pragma once
 
 #include "courage/stage/own_effects.hpp"
-#include "stagekit/framework/mod.hpp"
+#include "courage/mod/mod.hpp"
 
 namespace stagekit {
 

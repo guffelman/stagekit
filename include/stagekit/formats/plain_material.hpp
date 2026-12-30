@@ -15,9 +15,12 @@ struct MaterialStyle {
 };
 
 [[nodiscard]] bool isTranslucent(const Material& material);
+[[nodiscard]] bool needsOrder(const Material& material);
 void setAlphaMode(Material& out, AlphaMode mode);
 [[nodiscard]] Material plainMaterial(std::string name, const MaterialStyle& style);
 
+enum class StrandLayer { Core, Edge };
+void addStrands(Material& material, StrandLayer layer);
 void addScrolling(Material& material, std::uint8_t slot);
 
 }  // namespace stagekit

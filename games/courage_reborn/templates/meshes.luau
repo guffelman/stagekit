@@ -11,6 +11,8 @@ local MATERIAL = Memory.offsetIn("J3DShape", "mMaterial")
 local FLAGS = Memory.offsetIn("J3DShape", "mFlags")
 local PIECES = Memory.offsetIn("J3DShape", "mMtxGroupNum")
 local DRAWS = Memory.offsetIn("J3DShape", "mShapeDraw")
+local COLORS = Memory.offsetIn("J3DMaterial", "mColorBlock")
+local AMOUNT = Memory.offsetIn("J3DColorBlockLightOff", "mMatColor") + 4
 local MODE = Memory.offsetIn("J3DMaterial", "mMaterialMode")
 local SIZE = Memory.offsetIn("J3DShapeDraw", "mDisplayListSize")
 
@@ -27,6 +29,11 @@ end
 
 function Meshes.isSheer(mesh)
 	return Mixin.read(Memory.follow(mesh, MATERIAL), MODE, "u32") == SHEER
+end
+
+function Meshes.setAmount(mesh, amount)
+	local colors = Memory.follow(Memory.follow(mesh, MATERIAL), COLORS)
+	Mixin.write(colors, AMOUNT, "u8", math.round(math.clamp(amount, 0, 1) * 255))
 end
 
 function Meshes.bytes(mesh)

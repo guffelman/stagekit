@@ -237,7 +237,7 @@
     ["Behaviour", "number", "angleX", 8, 4]
   ],
   "d_a_tag_camera": [
-    ["Camera", "number", "params", 24, 8],
+    ["Camera", "camera", "params", 24, 8],
     ["Works when Link", "choice", "params", 16, 8, [[0, "Rides a horse"], [1, "Swims"], [2, "Paddles a canoe"], [3, "Does anything"], [4, "Jumps on horseback"], [5, "Climbs"], [6, "Wears iron boots"], [7, "Is a wolf"], [8, "Pulls a chain"], [9, "Rides the spinner"], [10, "Slides down a slope"], [11, "Floats on water"], [12, "Rides a spinner rail"], [13, "Glides"], [14, "Hangs from the clawshot"], [15, "Walks a rope"], [16, "Uses the dominion rod"], [17, "Hangs on a wall by clawshot"], [18, "Is carried"], [19, "Rides a wild boar or goat"], [20, "Is under water"], [21, "Holds on to an eel"], [255, "Does anything"]]],
     ["Switch", "switch", "params", 8, 8],
     ["Works while the switch is", "choice", "params", 0, 4, [[0, "Off"], [1, "On"], [15, "On"]]],

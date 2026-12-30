@@ -133,7 +133,8 @@ json lightToJson(const StageLight& light) {
             {"baked", light.baked},
             {"bakeQuality", light.bakeQuality},
             {"screen", toJson(light.screen)},
-            {"music", light.music}};
+            {"music", light.music},
+            {"camera", light.camera}};
 }
 
 json lampToJson(const LampLook& lamp) {
@@ -171,6 +172,7 @@ StageLight readLight(const json& in) {
     out.baked = in.value("baked", false);
     out.bakeQuality = bakeQuality(in.value("bakeQuality", out.bakeQuality)).name;
     out.music = in.value("music", "");
+    out.camera = in.value("camera", out.camera);
     out.screen = readScreen(in.value("screen", json::object()));
     return out;
 }

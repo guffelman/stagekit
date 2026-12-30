@@ -1,6 +1,5 @@
 #pragma once
 
-#include <initializer_list>
 #include <map>
 #include <optional>
 #include <string>
@@ -13,10 +12,12 @@ namespace stagekit::cli {
 
 class Options {
 public:
-    Options(const std::vector<std::string>& arguments,
-            std::initializer_list<std::string_view> names);
+    Options(const std::vector<std::string>& arguments, const std::vector<std::string>& names);
 
     [[nodiscard]] const std::vector<std::string>& positional() const { return positional_; }
+    [[nodiscard]] const std::map<std::string, std::string, std::less<>>& named() const {
+        return named_;
+    }
     [[nodiscard]] std::string text(std::string_view name, std::string fallback = {}) const;
     [[nodiscard]] int number(std::string_view name, int fallback) const;
 
@@ -32,11 +33,5 @@ struct Command {
     std::size_t minArguments;
     int (*run)(const std::vector<std::string>& arguments);
 };
-
-[[nodiscard]] std::vector<Command> discCommands();
-[[nodiscard]] std::vector<Command> projectCommands();
-[[nodiscard]] std::vector<Command> gameCommands();
-
-[[nodiscard]] std::string buildProject(const std::string& source, const Options& options);
 
 }  // namespace stagekit::cli

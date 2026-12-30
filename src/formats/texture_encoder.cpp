@@ -9,7 +9,7 @@
 namespace stagekit {
 namespace {
 
-constexpr int kMaxSize = 1024;
+constexpr int kMaxSize = 4096;
 constexpr int kMinMipSize = 8;
 constexpr int kMinOpaque = 128;
 constexpr std::uint8_t kLinear = 1;

@@ -4,6 +4,7 @@ local Actors = require("Courage.Actors")
 local Hook = require("Augment.Hook")
 local Memory = require("stagekit_memory")
 local Mixin = require("Augment.Mixin")
+local Motion = require("stagekit_motion")
 local Player = require("Courage.Player")
 local Sounds = require("stagekit_sounds")
 local motions = require("@modules@.link_motions")
@@ -23,11 +24,18 @@ local POT, NO_ITEM, CARRY_HEIGHT = "carry00", 0xFF, 38
 local SHOWN_ITEM, SHOWN_FLAGS = "DemoItm", 0x2B0000
 local PERSON, FOE = 4, 2
 local SWORD_HIT, CHEST = 2, 70
+local CARRIED, LIFT = "Obj_Carry", vector.create(0, 15, 0)
+local BODY, NEAR = 100, 40
+local COMES, HELD, STAYS, LIFTS = 0x80000, 0x100000, 0x200000, 0x80
 local DRAW_TIME, LONGEST_LOAD = 1, 5
 
 local Use = { STEP = STEP }
+local Grip = {}
+Grip.__index = Grip
 
 local offsetIn = Memory.offsetIn
+local FALLS_FROM = offsetIn("daObjCarry_c", "field_0xcec")
+local LOCKED_ON = offsetIn("daAlink_c", "mTargetedActor")
 local MATRIX = offsetIn("J3DModel", "mBaseTransformMtx")
 local UPPER, UNDER = offsetIn("daAlink_c", "mUpperFrameCtrl"), offsetIn("daAlink_c", "mUnderFrameCtrl")
 local MOTION_END = UPPER + ARMS * (UPPER - UNDER) // 3 + offsetIn("J3DFrameCtrl", "mEnd")
@@ -160,20 +168,96 @@ local function isAhead(way, toward, width)
 	return vector.dot(way, vector.normalize(level)) > math.cos(width)
 end
 
-function Use:foeAhead(reach, width)
+function Use:lockedOn()
+	return Memory.follow(Player.actor(), LOCKED_ON)
+end
+
+function Use:canReach(spot, actor)
+	local x, y, z = Player.get_position()
+	local from = vector.create(x, y + BODY, z)
+	local away = spot - from
+	local far = vector.magnitude(away)
+	return far < NEAR or Motion.isClear(from, spot - away * (NEAR / far), actor)
+end
+
+function Use:ahead(reach, width, wanted)
+	local function fits(actor)
+		return wanted(actor) and self:canReach(self:chestOf(actor), actor)
+	end
+	local locked = self:lockedOn()
+	if locked then
+		local far = vector.magnitude(self:chestOf(locked) - self:handSpot())
+		return if far < reach and fits(locked) then locked else nil
+	end
 	local way = self:forward()
 	return self:nearest(reach, function(actor, toward)
+		return isAhead(way, toward, width) and fits(actor)
+	end)
+end
+
+function Use:foeAhead(reach, width)
+	return self:ahead(reach, width, function(actor)
 		local creature = ActorClass.state(actor)
-		local isFoe = creature and creature.foe or Hook.View("fopAc_ac_c", actor).group == FOE
-		return isFoe and isAhead(way, toward, width)
+		return creature and creature.foe or Hook.View("fopAc_ac_c", actor).group == FOE
 	end)
 end
 
 function Use:listenerAhead(method, reach, width)
-	local way = self:forward()
-	return self:nearest(reach, function(actor, toward)
-		return self.hears(actor, method) and isAhead(way, toward, width)
+	return self:ahead(reach, width, function(actor)
+		return self.hears(actor, method)
 	end)
+end
+
+function Use:canGrab(actor)
+	local view = Hook.View("fopAc_ac_c", actor)
+	local canCome = bit32.band(view.actor_status, COMES + STAYS) ~= 0 or bit32.band(view.attention_info.flags, LIFTS) ~= 0
+	return view.group ~= PERSON and canCome
+end
+
+function Use:grabbableAhead(reach, width)
+	return self:ahead(reach, width, function(actor)
+		return self:canGrab(actor)
+	end)
+end
+
+function Use:grab(actor)
+	local view = Hook.View("fopAc_ac_c", actor)
+	view.actor_status = bit32.bor(view.actor_status, HELD)
+	local grip = { id = ActorClass.id_of(actor) }
+	grip.comes = bit32.band(view.actor_status, STAYS) == 0
+	grip.lifts = bit32.band(view.attention_info.flags, LIFTS) ~= 0
+	return self:keep(setmetatable(grip, Grip))
+end
+
+function Grip:view()
+	local actor = ActorClass.find_any(self.id)
+	return actor and Hook.View("fopAc_ac_c", actor)
+end
+
+function Grip:moveTo(spot)
+	local actor = ActorClass.find_any(self.id)
+	if actor == nil then
+		return false
+	end
+	local view = Hook.View("fopAc_ac_c", actor)
+	if not Motion.isClear(Motion.spotOf(view) + LIFT, spot + LIFT, actor) then
+		return false
+	end
+	local at = Memory.array(spot)
+	Memory.copy(view.current.pos, at)
+	Memory.copy(view.old.pos, at)
+	view.speed.y, view.speedF = 0, 0
+	if Actors.proc_name(Actors.proc_of(actor)) == CARRIED then
+		Mixin.write(actor, FALLS_FROM, "f32", spot.y)
+	end
+	return true
+end
+
+function Grip:remove()
+	local view = self:view()
+	if view then
+		view.actor_status = bit32.band(view.actor_status, bit32.bnot(HELD))
+	end
 end
 
 function Use:strike(point, power)

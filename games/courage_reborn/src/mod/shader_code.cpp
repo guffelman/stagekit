@@ -14,9 +14,12 @@ bool movesVertices(std::string_view snippet) {
 
 ShaderCode shaderCode(std::string_view snippet) {
     const bool vertex = movesVertices(snippet);
-    std::string metal(vertex ? embedded::kVertexShader : embedded::kPixelShader);
-    replaceAll(metal, "@snippet@", snippet);
-    return {std::move(metal), vertex};
+    ShaderCode code{.metal = std::string(vertex ? embedded::kVertexMetal : embedded::kPixelMetal),
+                    .hlsl = std::string(vertex ? embedded::kVertexHlsl : embedded::kPixelHlsl),
+                    .vertex = vertex};
+    replaceAll(code.metal, "@snippet@", snippet);
+    replaceAll(code.hlsl, "@snippet@", snippet);
+    return code;
 }
 
 std::string onlyWorld(std::string_view snippet) {

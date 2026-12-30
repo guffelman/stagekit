@@ -1,0 +1,12 @@
+if(MINGW)
+    enable_language(RC)
+endif()
+
+function(stagekit_use_utf8 target)
+    set(_folder "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../packaging")
+    if(MSVC)
+        target_sources(${target} PRIVATE "${_folder}/utf8.manifest")
+    elseif(MINGW)
+        target_sources(${target} PRIVATE "${_folder}/utf8.rc")
+    endif()
+endfunction()
