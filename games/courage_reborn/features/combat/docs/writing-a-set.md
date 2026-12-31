@@ -13,9 +13,9 @@ return Moves.set({
 		slash = Moves.cut({
 			when = { Moves.combo(1) },
 			swing = "left",
-			strike = { 5, 9 },
-			length = 46,
-			[6] = Moves.hit({ push = 14 }),
+			strike = { 7, 13 },
+			length = 27,
+			[8] = Moves.hit({ push = 20 }),
 		}),
 		jump = Moves.leap({ when = { ready, tap.A } }),
 	},

@@ -1,143 +1,213 @@
 --!nocheck
 local ActorClass = require("Courage.ActorClass")
+local Clock = require("stagekit_clock")
 local Flames = require("creatures/shared/flames")
 local Motion = require("stagekit_motion")
-local Shake = require("stagekit_shake")
 
-local MOST = 14
+local BOLT = { speed = 24, width = 60, height = 60, life = 60, heavy = false }
+local WAVE = { speed = 18, width = 180, height = 60, life = 50, heavy = false }
+local PILLAR = { width = 120, height = 200, life = 20, warning = 30, heavy = true }
+local LEAST = { speed = 1, width = 1, height = 1, life = 1, warning = 0 }
+local WHOLE = { life = true, warning = true }
+
+local MOST, LIGHT = 16, 400
+local FLAME, WARNING_SIZE = 70, 0.4
+local LINK_WIDE, LINK_TALL = 30, 150
 local UP, CHEST, LOOK = vector.create(0, 1, 0), vector.create(0, 85, 0), vector.create(0, 150, 0)
-local BOLT = { speed = 30, wide = 62, steers = 0.05, chases = 14, lasts = 55, size = 0.9, light = 350 }
-local CRESCENT = { speed = 27, half = 105, deep = 48, tall = 90, lasts = 42, size = 0.95, light = 420 }
-local PILLAR = { warns = 22, bursts = 14, harms = 8, wide = 88, tall = 260, size = 0.3, light = 600 }
-local HEIGHTS = { vector.zero, vector.create(0, 85, 0), vector.create(0, 170, 0) }
 
 local Fire = {}
 Fire.__index = Fire
 
-function Fire.new(body, color, name)
-	return setmetatable({ body = body, color = color, name = name, live = {}, slot = 0 }, Fire)
+local burning = {}
+
+Clock.onStep(function()
+	for fire in pairs(burning) do
+		if #fire.live == 0 or not ActorClass.find_any(fire.id) then
+			fire:clear()
+			burning[fire] = nil
+		end
+	end
+end)
+
+local function isFit(name, value)
+	if LEAST[name] == nil then
+		return type(value) == "boolean"
+	end
+	return type(value) == "number" and value >= LEAST[name] and value < math.huge and (value % 1 == 0 or not WHOLE[name])
 end
 
-function Fire:flames(count, size, light)
+local function optionsOf(usual, options)
+	local made = table.clone(usual)
+	for name, value in options or {} do
+		if usual[name] == nil then
+			error(`fire has no option {name} here`, 3)
+		elseif not isFit(name, value) then
+			error(`fire cannot use {name} = {value}`, 3)
+		end
+		made[name] = value
+	end
+	return made
+end
+
+local function directed(way, otherwise)
+	return if vector.magnitude(way) > 0.01 then vector.normalize(way) else otherwise
+end
+
+local function middle()
+	return { vector.zero }
+end
+
+local function across(thing)
+	local count = math.max(1, math.round(thing.width / FLAME))
 	local spots = table.create(count)
 	for index = 1, count do
-		spots[index] = { size = size }
+		spots[index] = thing.side * ((index - 0.5) / count - 0.5) * thing.width
 	end
-	self.slot = self.slot % MOST + 1
-	local flames = Flames.new(spots, self.color, light, self.name .. self.slot)
-	flames.share = 1
-	return flames
+	return spots
 end
 
-function Fire:add(thing)
+local function upwards(thing)
+	local count = math.max(1, math.round(thing.height / FLAME))
+	local spots = table.create(count)
+	for index = 1, count do
+		spots[index] = UP * (index - 1) / count * thing.height
+	end
+	return spots
+end
+
+function Fire.new(body, color, name)
+	return setmetatable({ body = body, id = ActorClass.id_of(body.actor), color = color, name = name, live = {}, slot = 0 }, Fire)
+end
+
+function Fire:light(thing, spots, size, light)
+	local sizes = table.create(#spots, { size = size })
+	self.slot = self.slot % (MOST * 2) + 1
+	thing.spots = spots
+	thing.flames = Flames.new(sizes, self.color, light, self.name .. self.slot)
+	thing.flames.share = 1
+end
+
+function Fire:add(thing, step, at, way, damage, shape, size, light)
+	thing.step, thing.at, thing.way, thing.damage, thing.age = step, at, way, damage, 0
+	thing.side = directed(vector.cross(UP, way), vector.cross(UP, self.body:forward()))
+	thing.up = vector.cross(way, thing.side)
+	self:light(thing, shape(thing), size, light)
 	if #self.live >= MOST then
 		table.remove(self.live, 1).flames:stop()
 	end
-	thing.age = 0
 	table.insert(self.live, thing)
+	burning[self] = true
 end
 
-function Fire:burns(from, damage, heavy)
-	if not self.body:canHurt() then
-		return false
-	elseif not heavy and ActorClass.link_blocking(from.x, from.z) then
-		return true
+function Fire:toLink(from, speed)
+	local goal = self.body:link() or self.body.home
+	return (self.body:linkSoon(vector.magnitude(goal - from) / speed) or goal) - from
+end
+
+function Fire:burn(thing)
+	local places = table.create(#thing.spots)
+	for index, spot in ipairs(thing.spots) do
+		places[index] = thing.at + spot
 	end
-	ActorClass.link_react(from.x, from.z, heavy, damage)
+	thing.flames:burn(places)
+end
+
+local function meets(thing, away, low, deep)
+	local wide, bottom, top = thing.width / 2, 0, LINK_TALL
+	local sides = {
+		{ thing.side, -wide, wide },
+		{ thing.way, -deep - (thing.speed or 0), deep },
+		{ thing.up, low, low + thing.height },
+	}
+	for _, side in ipairs(sides) do
+		local axis = side[1]
+		local start, around = vector.dot(away, axis), LINK_WIDE * vector.magnitude(Motion.flat(axis))
+		local least, most = side[2] - around - start, side[3] + around - start
+		if axis.y ~= 0 then
+			local one, other = least / axis.y, most / axis.y
+			bottom, top = math.max(bottom, math.min(one, other)), math.min(top, math.max(one, other))
+		elseif least >= 0 or most <= 0 then
+			return false
+		end
+	end
+	return bottom < top
+end
+
+function Fire:hits(thing, before, low, deep)
+	local link = self.body:link()
+	if thing.isSpent or link == nil then
+		return false
+	end
+	if not meets(thing, link - thing.at, low, deep) or not self.body:canHurt() or not Motion.isClear(before, link + CHEST, self.body.actor) then
+		return false
+	end
+	thing.isSpent = true
+	if thing.heavy or not ActorClass.link_blocking(before.x, before.z) then
+		ActorClass.link_react(before.x, before.z, thing.heavy, thing.damage)
+	end
 	return true
 end
 
 function Fire:burst(at)
-	self.body:sparks(at, 1.2)
-	self.body:dust(at, 0.8)
-end
-
-function Fire:meeting(from, speed)
-	local goal = self.body:link() or self.body.home
-	for _ = 1, 3 do
-		goal = self.body:linkSoon(vector.magnitude(goal - from) / speed) or goal
-	end
-	return goal
+	self.body:sparks(at, 1)
+	self.body:dust(at, 1)
 end
 
 local function flyBolt(self, bolt)
-	local link, before = self.body:link(), bolt.at
-	if link and bolt.age < BOLT.chases then
-		local wanted = vector.normalize(link + CHEST - bolt.at)
-		bolt.way = vector.normalize(bolt.way + (wanted - bolt.way) * BOLT.steers)
-	end
-	bolt.at += bolt.way * BOLT.speed
-	bolt.flames:burn({ bolt.at })
-	local hits = link ~= nil and vector.magnitude(link + CHEST - bolt.at) < BOLT.wide and self:burns(before, bolt.damage, false)
-	if hits or not Motion.isClear(before, bolt.at, self.body.actor) then
+	local before = bolt.at
+	bolt.at += bolt.way * bolt.speed
+	self:burn(bolt)
+	if self:hits(bolt, before, -bolt.height / 2, bolt.width / 2) or not Motion.isClear(before, bolt.at, self.body.actor) then
 		self:burst(before)
 		return true
 	end
-	return bolt.age > BOLT.lasts
+	return bolt.age >= bolt.life
 end
 
-local function runCrescent(self, wave)
+local function runWave(self, wave)
 	local before = wave.at
-	wave.at += wave.way * CRESCENT.speed
-	local floor = Motion.ground(wave.at + LOOK)
-	if floor == nil or not Motion.isClear(before + CHEST, wave.at + CHEST, self.body.actor) then
+	local at = before + wave.way * wave.speed
+	local floor = Motion.ground(at + LOOK)
+	if floor == nil or not Motion.isClear(before + CHEST, at + CHEST, self.body.actor) then
 		self:burst(before)
 		return true
 	end
-	wave.at = vector.create(wave.at.x, floor, wave.at.z)
-	wave.flames:burn({ wave.at, wave.at + wave.side, wave.at - wave.side })
-	local link = self.body:link()
-	if link and not wave.isSpent then
-		local away = link - wave.at
-		local isIn = math.abs(vector.dot(away, wave.way)) < CRESCENT.deep and math.abs(vector.dot(away, wave.side)) < CRESCENT.half * CRESCENT.half
-		wave.isSpent = isIn and math.abs(away.y) < CRESCENT.tall and self:burns(before, wave.damage, true)
-	end
-	return wave.age > CRESCENT.lasts
+	wave.at = vector.create(at.x, floor, at.z)
+	self:burn(wave)
+	self:hits(wave, before + CHEST, 0, 0)
+	return wave.age >= wave.life
 end
 
 local function raisePillar(self, pillar)
-	local since = pillar.age - pillar.warns
-	if since < 0 then
-		pillar.flames:burn({ pillar.at })
-		return false
-	elseif since == 0 then
+	local since = pillar.age - pillar.warning
+	if since == 1 then
 		pillar.flames:stop()
-		pillar.flames = self:flames(#HEIGHTS, 1.5, PILLAR.light)
-		pillar.places = {}
-		for index, high in ipairs(HEIGHTS) do
-			pillar.places[index] = pillar.at + high
-		end
+		self:light(pillar, upwards(pillar), pillar.width / FLAME, LIGHT)
 		self:burst(pillar.at)
-		self.body:sound("ignite")
-		local link = self.body:link()
-		Shake.start(0.8, link and vector.magnitude(link - pillar.at) or 0)
 	end
-	pillar.flames:burn(pillar.places)
-	local link = self.body:link()
-	if link and since < PILLAR.harms and not pillar.isSpent then
-		local away = link - pillar.at
-		local isIn = vector.magnitude(Motion.flat(away)) < PILLAR.wide and away.y > -20 and away.y < PILLAR.tall
-		pillar.isSpent = isIn and self:burns(pillar.at, pillar.damage, true)
+	self:burn(pillar)
+	if since > 0 then
+		self:hits(pillar, pillar.at + CHEST, 0, pillar.width / 2)
 	end
-	return since > PILLAR.bursts
+	return since >= pillar.life
 end
 
-function Fire:bolt(from, damage)
-	local goal = self:meeting(from, BOLT.speed)
-	self:add({ step = flyBolt, at = from, way = vector.normalize(goal + CHEST - from), damage = damage, flames = self:flames(1, BOLT.size, BOLT.light) })
+function Fire:bolt(from, damage, options)
+	local bolt = optionsOf(BOLT, options)
+	local way = directed(self:toLink(from, bolt.speed) + CHEST, self.body:forward())
+	self:add(bolt, flyBolt, from, way, damage, middle, bolt.width / FLAME, LIGHT)
 end
 
-function Fire:crescent(from, damage)
-	local way = vector.normalize(Motion.flat(self:meeting(from, CRESCENT.speed) - from))
-	local side = vector.cross(UP, way) * CRESCENT.half
-	self:add({ step = runCrescent, at = from, way = way, side = side, damage = damage, flames = self:flames(3, CRESCENT.size, CRESCENT.light) })
+function Fire:wave(from, damage, options)
+	local wave = optionsOf(WAVE, options)
+	local way = directed(Motion.flat(self:toLink(from, wave.speed)), self.body:forward())
+	self:add(wave, runWave, from, way, damage, across, wave.height / FLAME, LIGHT)
 end
 
-function Fire:pillar(at, damage, late)
-	local floor = Motion.ground(at + LOOK)
+function Fire:pillar(at, damage, options)
+	local pillar, floor = optionsOf(PILLAR, options), Motion.ground(at + LOOK)
 	if floor then
-		local warns = PILLAR.warns + (late or 0)
-		self:add({ step = raisePillar, at = vector.create(at.x, floor, at.z), warns = warns, damage = damage, flames = self:flames(1, PILLAR.size, 0) })
+		self:add(pillar, raisePillar, vector.create(at.x, floor, at.z), self.body:forward(), damage, middle, WARNING_SIZE, 0)
 	end
 end
 
