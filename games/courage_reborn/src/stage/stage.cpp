@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "courage/import/texture_list.hpp"
 #include "courage/stage/talk.hpp"
 #include "courage/stage/twin_room.hpp"
 #include "game/stage_files.hpp"
@@ -246,6 +247,8 @@ Bytes Stage::roomArchive(const Room& room) const {
         const Model& model = room.models()[slot].model();
         if (!model.meshes.empty()) {
             add(modelFile(slot), model.write());
+            addTextureList(archive, modelFile(slot), model,
+                           std::format("{}/{}", name_, archive.root()));
         }
     }
     for (const auto& [name, data] : room.animations()) {

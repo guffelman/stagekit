@@ -162,6 +162,7 @@ struct Extras {
     bool scripted = false;
     bool lamps = false;
     bool probes = false;
+    std::string sharedTextures;
     bool rooms = false;
     bool screens = false;
     bool music = false;
@@ -198,6 +199,9 @@ std::string lifecycle(const Mod& mod, const Extras& extras) {
     }
     if (extras.probes) {
         init += "\tProbes.start(MOD_ID)\n";
+    }
+    if (!extras.sharedTextures.empty()) {
+        init += "\tSharedTextures()\n";
     }
     if (extras.rooms) {
         init += "\tRooms.start(MOD_ID)\n";
@@ -281,11 +285,12 @@ std::string lifecycle(const Mod& mod, const Extras& extras) {
 
 }  // namespace
 
-std::string mainScript(const Mod& mod) {
+std::string mainScript(const Mod& mod, const std::string& sharedTextures) {
     const Extras extras{
         .scripted = hasScripts(mod),
         .lamps = !manyLamps(mod).empty(),
         .probes = !lightProbes(mod).empty(),
+        .sharedTextures = sharedTextures,
         .rooms = hasLargeRoom(mod),
         .screens = !screensOf(mod).empty(),
         .music = !musicPlaces(mod).empty(),
@@ -338,6 +343,9 @@ std::string mainScript(const Mod& mod) {
     }
     if (extras.probes) {
         requireModule("Probes", kProbesModule);
+    }
+    if (!extras.sharedTextures.empty()) {
+        requireModule("SharedTextures", extras.sharedTextures);
     }
     if (extras.rooms) {
         requireModule("Rooms", kRoomsModule);

@@ -66,7 +66,8 @@ std::uint32_t readParams(const Json& extras, const std::string& name) {
 
 class NodeReader {
 public:
-    NodeReader(const GltfFile& file, Lighting lighting) : file_(file), meshes_(file, lighting) {}
+    NodeReader(const GltfFile& file, Lighting lighting, TextureList list)
+        : file_(file), meshes_(file, lighting, std::move(list)) {}
 
     Scene read() {
         const Json& root = file_.root();
@@ -179,8 +180,8 @@ private:
 
 }  // namespace
 
-Scene readNodes(const GltfFile& file, Lighting lighting) {
-    return NodeReader(file, lighting).read();
+Scene readNodes(const GltfFile& file, Lighting lighting, TextureList list) {
+    return NodeReader(file, lighting, std::move(list)).read();
 }
 
 }  // namespace stagekit::importer

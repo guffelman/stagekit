@@ -121,6 +121,7 @@ embed_files(stagekit_courage stagekit::courage::embedded courage/embedded.hpp
     kScripts         templates/parts/scripts.luau
     kShake           templates/shake.luau
     kShapes          templates/shapes.luau
+    kSharedTextures  templates/shared_textures.luau
     kSoundScripts    templates/parts/sounds.luau
     kStageEffects    data/stage_effects.json
     kStageScript     templates/parts/stage.luau

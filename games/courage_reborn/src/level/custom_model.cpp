@@ -8,7 +8,7 @@
 #include "courage/level/room_model.hpp"
 #include "courage/stage/flames.hpp"
 #include "courage/stage/shapes.hpp"
-#include "stagekit/import/blender.hpp"
+#include "stagekit/import/gltf_meshes.hpp"
 #include "stagekit/utility/files.hpp"
 
 namespace stagekit::level {
@@ -45,6 +45,11 @@ CustomModel assemble(stagekit::Scene scene, Collision solid, std::string key) {
 CustomModel solidModel(stagekit::Scene scene, std::string key) {
     Collision solid = solidsOf(scene);
     return assemble(std::move(scene), std::move(solid), std::move(key));
+}
+
+ModelTimes timesOf(const std::filesystem::path& file) {
+    return {std::filesystem::last_write_time(newestVersion(file)),
+            fileTime(importer::textureListFile(file))};
 }
 
 CustomModel readModel(const std::filesystem::path& file, const std::string& model) {
@@ -113,7 +118,7 @@ std::shared_ptr<const CustomModel> ModelCache::load(const std::filesystem::path&
 }
 
 std::shared_ptr<const Look> ModelCache::paints(const std::filesystem::path& file) {
-    const auto changed = std::filesystem::last_write_time(file);
+    const auto changed = timesOf(file);
     if (paints_.file != file || paints_.changed != changed) {
         paints_ = {file, changed, std::make_shared<const Look>(readPaints(file))};
     }
@@ -124,7 +129,7 @@ std::shared_ptr<const CustomModel> ModelCache::loadRoom(const std::filesystem::p
                                                         const Object& object) {
     const std::filesystem::path looks = folder / object.model;
     const std::string key = modelKey(object);
-    const auto changed = std::filesystem::last_write_time(newestVersion(looks));
+    const auto changed = timesOf(looks);
     RoomEntry& entry = rooms_[key];
     if (entry.model == nullptr || entry.changed != changed || entry.looks != looks ||
         entry.scale != object.scale || entry.plan != *object.plan) {
@@ -153,7 +158,7 @@ std::shared_ptr<const CustomModel> ModelCache::load(const std::filesystem::path&
 
 std::shared_ptr<const CustomModel> ModelCache::loadFile(const std::filesystem::path& file,
                                                         const std::string& model) {
-    const auto changed = std::filesystem::last_write_time(newestVersion(file));
+    const auto changed = timesOf(file);
     Entry& entry = entries_[{file, model}];
     if (entry.model == nullptr || entry.changed != changed) {
         entry.model = std::make_shared<const CustomModel>(readModel(file, model));

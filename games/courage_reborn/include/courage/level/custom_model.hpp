@@ -11,6 +11,7 @@
 #include "courage/import/scene.hpp"
 #include "courage/level/model_use.hpp"
 #include "courage/level/scene.hpp"
+#include "stagekit/import/file_time.hpp"
 
 namespace stagekit::level {
 
@@ -33,6 +34,8 @@ inline constexpr std::string_view kModelPrefix = "model:";
 
 using CustomModels = std::map<std::string, std::shared_ptr<const CustomModel>>;
 
+using ModelTimes = std::pair<std::filesystem::file_time_type, FileTime>;
+
 class ModelCache {
 public:
     [[nodiscard]] std::shared_ptr<const CustomModel> load(const std::filesystem::path& folder,
@@ -42,17 +45,17 @@ public:
 
 private:
     struct Entry {
-        std::filesystem::file_time_type changed;
+        ModelTimes changed;
         std::shared_ptr<const CustomModel> model;
     };
 
     struct Paints {
         std::filesystem::path file;
-        std::filesystem::file_time_type changed;
+        ModelTimes changed;
         std::shared_ptr<const Look> look;
     };
     struct RoomEntry {
-        std::filesystem::file_time_type changed;
+        ModelTimes changed;
         std::string looks;
         Vec3 scale;
         RoomPlan plan;

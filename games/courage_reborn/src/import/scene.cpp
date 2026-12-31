@@ -1,5 +1,6 @@
 #include "courage/import/scene.hpp"
 
+#include "courage/import/texture_list.hpp"
 #include "courage/stage/shapes.hpp"
 #include "courage/stage/surface_kinds.hpp"
 #include "import/scene_nodes.hpp"
@@ -11,9 +12,11 @@
 namespace stagekit {
 namespace {
 
-Scene readGltf(const std::filesystem::path& path, Lighting lighting) {
+Scene readGltf(const std::filesystem::path& path, Lighting lighting,
+               const std::filesystem::path& list) {
     try {
-        return importer::readNodes(importer::GltfFile(path), lighting);
+        const importer::GltfFile file(path);
+        return importer::readNodes(file, lighting, readTextureList(list, file));
     } catch (const nlohmann::json::exception& error) {
         fail("{} is not a usable glTF file: {}", path.string(), error.what());
     } catch (const Error& error) {
@@ -40,9 +43,8 @@ Surface findSurface(const std::map<std::string, Surface>& surfaces, const Surfac
     return surface.withMaterial(step->second);
 }
 
-}  // namespace
-
-Scene Scene::read(const std::filesystem::path& path, Lighting lighting) {
+Scene readModel(const std::filesystem::path& path, Lighting lighting,
+                const std::filesystem::path& list) {
     const std::string kind = lowerExtension(path);
     if (kind != ".glb" && kind != ".gltf") {
         if (!isModelFile(path)) {
@@ -52,13 +54,19 @@ Scene Scene::read(const std::filesystem::path& path, Lighting lighting) {
         if (kind != ".blend") {
             const std::filesystem::path opened = work.path() / "scene.blend";
             convertToBlend(path, opened);
-            return read(opened, lighting);
+            return readModel(opened, lighting, list);
         }
         const std::filesystem::path exported = work.path() / "scene.glb";
         exportBlend(path, exported);
-        return readGltf(exported, lighting);
+        return readGltf(exported, lighting, list);
     }
-    return readGltf(path, lighting);
+    return readGltf(path, lighting, list);
+}
+
+}  // namespace
+
+Scene Scene::read(const std::filesystem::path& path, Lighting lighting) {
+    return readModel(path, lighting, importer::textureListFile(path));
 }
 
 void Scene::addTo(Room& room, const std::map<std::string, Surface>& surfaces) const {

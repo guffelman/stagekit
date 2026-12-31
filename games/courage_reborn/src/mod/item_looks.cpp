@@ -42,7 +42,8 @@ ItemLooks itemLooks(std::string_view items, const fs::path& assets) {
         }
         const Model model =
             gameModel(safePath(assets, item.at("model").get<std::string>()), kHeldSize);
-        out.overrides[std::format("res/Object/{}.arc", itemArchive(number))] = modelArchive(model);
+        const std::string archive = std::format("res/Object/{}.arc", itemArchive(number));
+        out.overrides[archive] = modelArchive(model, archive);
         if (isDrawn) {
             out.pictures[itemPicture(number)] = picture(drawModel(model, kPictureSize));
         }

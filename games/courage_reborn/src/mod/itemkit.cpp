@@ -13,6 +13,7 @@
 #include "courage/stage/mod.hpp"
 #include "mod/other_mods.hpp"
 #include "mod/script_libraries.hpp"
+#include "mod/shared_textures.hpp"
 #include "stagekit/framework/tool_script.hpp"
 #include "stagekit/utility/error.hpp"
 #include "stagekit/utility/files.hpp"
@@ -155,10 +156,10 @@ ItemUses readyUsesOf(const json& given, const json& items) {
     return usesOf(ready.dump(), {});
 }
 
-void writeKit(const fs::path& mod, const Names& names, const ItemUses& uses) {
+void writeKit(const fs::path& mod, const Names& names, const ItemUses& uses,
+              const ItemLooks& looks) {
     const fs::path folder = mod / names.kit;
     fs::remove_all(folder);
-    writeText(mod / (names.kit + ".luau"), withNames(courage::embedded::kItemKit, names));
     const auto write = [&](std::string_view name, std::string_view text) {
         writeText(folder / std::format("{}.luau", name), withNames(text, names));
     };
@@ -167,6 +168,14 @@ void writeKit(const fs::path& mod, const Names& names, const ItemUses& uses) {
     write("item_uses", courage::embedded::kModItemUses);
     write("item_use", courage::embedded::kItemUse);
     write("link_motions", courage::embedded::kLinkMotions);
+    std::string kit = withNames(courage::embedded::kItemKit, names);
+    if (const auto shared = courage::sharedTextures(names.id, looks.overrides);
+        !shared.module.empty()) {
+        write(shared.module, shared.script);
+        courage::startSharedTextures(kit, "function M.start(mod)\n",
+                                     std::format("{}.{}", names.kit, shared.module));
+    }
+    writeText(mod / (names.kit + ".luau"), kit);
     std::string ready = "return {\n";
     for (const auto& [name, text] : uses) {
         write("use_" + name, text);
@@ -228,7 +237,7 @@ BuiltItems buildItems(const fs::path& mod) {
     checkItems(items.dump());
     const ItemUses uses = readyUsesOf(given, items);
     const ItemLooks looks = itemLooks(items.dump(), mod);
-    writeKit(mod, names, uses);
+    writeKit(mod, names, uses, looks);
     writeLooks(mod, before, items, looks);
     for (const json& item : items) {
         out.items.push_back({item.at("name"), item.at("number")});

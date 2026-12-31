@@ -3,6 +3,7 @@
 #include <algorithm>
 
 #include "courage/import/scene.hpp"
+#include "courage/import/texture_list.hpp"
 #include "courage/stage/room.hpp"
 #include "stagekit/formats/archive.hpp"
 #include "stagekit/preview/renderer.hpp"
@@ -69,9 +70,10 @@ Model gameModel(const fs::path& file, float size) {
     return out.model();
 }
 
-Bytes modelArchive(const Model& model) {
+Bytes modelArchive(const Model& model, std::string_view place) {
     Archive archive;
     archive.add(std::string(kModelFolder), std::string(kModelName), model.write());
+    addTextureList(archive, std::string(kModelName), model, place);
     return archive.write();
 }
 
