@@ -28,7 +28,14 @@ function M.putAway(link)
 end
 
 function M.setup(id, does)
+	local isOpen = false
+	Mixin.register(DECIDE, "before", function(ctx)
+		isOpen = M.word(ctx.self) == NONE
+	end, 0, id)
 	Mixin.register(DECIDE, "after", function(ctx)
+		if not isOpen then
+			return
+		end
 		local word = M.word(ctx.self)
 		if word == PUT_AWAY and does.roll(ctx.self) then
 			show(ctx.self, ROLL)
