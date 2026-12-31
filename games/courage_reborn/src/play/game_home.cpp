@@ -7,9 +7,11 @@
 #include <nlohmann/json.hpp>
 
 #include "game/stage_files.hpp"
+#include "mod/other_mods.hpp"
 #include "port/crash_file.hpp"
 #include "port/home.hpp"
 #include "stagekit/utility/files.hpp"
+#include "stagekit/utility/json_text.hpp"
 
 namespace stagekit::play {
 namespace {
@@ -26,7 +28,7 @@ bool isIdLetter(char letter) {
 }
 
 std::string modId(const std::filesystem::path& mod) {
-    const auto about = nlohmann::json::parse(readText(mod / "mod.json"), nullptr, false);
+    const auto about = parseJson(readText(mod / "mod.json"), DamagedJson::IsDiscarded);
     const auto id = about.is_object() ? about.value("id", std::string()) : std::string();
     if (id.empty() || id.front() == '.' || !std::ranges::all_of(id, isIdLetter)) {
         fail("{} has no usable id", (mod / "mod.json").string());
@@ -63,7 +65,7 @@ void GameHome::install(const std::filesystem::path& mod) const {
     for (const std::filesystem::path& stage : modStages(source)) {
         removeStage(mods(), stage.filename());
     }
-    std::filesystem::copy(source, target, std::filesystem::copy_options::recursive);
+    courage::copyMod(source, mods());
 }
 
 void GameHome::configure(const GameSettings& settings) const {

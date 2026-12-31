@@ -7,6 +7,7 @@
 #include "courage/stage/daylight.hpp"
 #include "courage/stage/light_records.hpp"
 #include "courage/stage/plain_sky.hpp"
+#include "game/links.hpp"
 #include "stagekit/formats/animation.hpp"
 #include "stagekit/formats/model.hpp"
 #include "stagekit/utility/error.hpp"
@@ -110,6 +111,7 @@ StageLight takeSky(GameData& game, const std::string& stage, const fs::path& pro
         fail("{} shows no sky to take", stage);
     }
     const fs::path folder = safePath(project / kSkies, stage);
+    courage::requireInside(project, folder);
     for (const auto& [group, files] : environment.files) {
         fs::create_directories(safePath(folder, group));
         for (const auto& [name, data] : files) {

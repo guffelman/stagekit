@@ -14,15 +14,18 @@
 #include "courage/stage/flames.hpp"
 #include "courage/stage/lamp.hpp"
 #include "courage/stage/mod.hpp"
+#include "game/links.hpp"
 #include "mod/main_script.hpp"
 #include "mod/mod_contents.hpp"
 #include "mod/mod_creatures.hpp"
 #include "mod/mod_lamps.hpp"
 #include "mod/mod_probes.hpp"
 #include "mod/mod_screens.hpp"
+#include "mod/other_mods.hpp"
 #include "stagekit/framework/script_modules.hpp"
 #include "stagekit/utility/error.hpp"
 #include "stagekit/utility/files.hpp"
+#include "stagekit/utility/json_text.hpp"
 #include "stagekit/utility/text.hpp"
 
 namespace stagekit::courage {
@@ -62,8 +65,9 @@ void writeModule(const Mod& mod, const fs::path& folder, std::string_view name,
 void writeLibraries(const Mod& mod, const fs::path& folder) {
     const fs::path list = folder / "assets/libraries.json";
     if (fs::exists(list)) {
-        for (const auto& name : json::parse(readText(list)).get<std::vector<std::string>>()) {
+        for (const auto& name : parseJson(readText(list)).get<std::vector<std::string>>()) {
             const fs::path file = safePath(folder, name);
+            requireNoLinkTo(folder, file);
             fs::remove(file);
             for (fs::path parent = file.parent_path();
                  parent != folder && fs::is_directory(parent) && fs::is_empty(parent);
@@ -74,6 +78,9 @@ void writeLibraries(const Mod& mod, const fs::path& folder) {
         fs::remove(list);
     }
     if (!mod.libraries.empty()) {
+        for (const std::string& name : std::views::keys(mod.libraries)) {
+            requireNoLinkTo(folder, safePath(folder, name));
+        }
         writeFiles(mod.libraries, folder);
         const auto names = std::views::keys(mod.libraries);
         writeText(list, json(std::vector<std::string>(names.begin(), names.end())).dump());
@@ -256,13 +263,14 @@ bool isOurs(const fs::path& folder, const std::string& id) {
     if (!fs::exists(about)) {
         return false;
     }
-    const json in = json::parse(readText(about), nullptr, false);
+    const json in = parseJson(readText(about), DamagedJson::IsDiscarded);
     return in.is_object() && in.value("id", json()) == id;
 }
 
 }  // namespace
 
 void writeMod(const Mod& mod, const fs::path& folder) {
+    requireOwnFiles(folder);
     if (!isOurs(folder, mod.info.id)) {
         fail("{} holds something other than this mod", folder.string());
     }

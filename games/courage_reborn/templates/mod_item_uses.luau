@@ -9,12 +9,13 @@ local Mixin = require("Augment.Mixin")
 local Motion = require("stagekit_motion")
 local Player = require("Courage.Player")
 local Save = require("Courage.Save")
+local Wheel = require("stagekit_item_wheel")
 local Use = require("@modules@.item_use")
 
 local ON_BUTTON = "_Z22dComIfGp_getSelectItemi"
 local PRESSED = "_ZN9daAlink_c16itemTriggerCheckEh"
 local REFRESH_BUTTON = "_Z22dComIfGp_setSelectItemi"
-local BUTTONS, SLOTS, EMPTY = 2, 24, 0xFF
+local BUTTONS = 2
 local CHANGES_ITEM = 12
 local ROW = 4 * 4
 
@@ -132,40 +133,26 @@ end
 
 local function usedSlots()
 	local bits = Save.event_bits()
-	for at = 0, SLOTS - 1 do
-		if Mixin.read(bits, WHEEL + at, "u8") == EMPTY then
+	for at = 0, Wheel.SLOTS - 1 do
+		if Mixin.read(bits, WHEEL + at, "u8") == Wheel.EMPTY then
 			return at
 		end
 	end
-	return SLOTS
+	return Wheel.SLOTS
 end
 
 local function fillWheel(mod, usable, has)
-	local bySlot = {}
-	for _, item in ipairs(usable) do
-		bySlot[item.slot] = item
-	end
+	Wheel.hold(mod.__name, usable, has)
 	mod:before("dSv_player_item_c_getItem", function(ctx)
-		local slot = Mixin.arg(0, "i32")
-		if slot >= SLOTS and slot < EMPTY then
-			local item = bySlot[slot]
-			ctx.cancelled, ctx.ret = true, if item and has(item.key) then item.number else EMPTY
+		local number = Wheel.itemAt(Mixin.arg(0, "i32"))
+		if number then
+			ctx.cancelled, ctx.ret = true, number
 		end
 	end)
 	mod:after("dSv_player_item_c_getLineUpItem", function(ctx)
 		local at = Mixin.arg(0, "i32")
-		if ctx.ret ~= EMPTY or at >= SLOTS then
-			return
-		end
-		local left = at - usedSlots()
-		for _, item in ipairs(usable) do
-			if has(item.key) then
-				if left == 0 then
-					ctx.ret = item.slot
-					return
-				end
-				left -= 1
-			end
+		if ctx.ret == Wheel.EMPTY and at < Wheel.SLOTS then
+			ctx.ret = Wheel.slotAfter(usedSlots(), at)
 		end
 	end)
 end
@@ -238,6 +225,9 @@ function M.start(mod, items, scripts, act, tell)
 			table.insert(usable, item)
 		end
 	end
+	if #usable == 0 then
+		return
+	end
 	placeLooks(mod)
 	fillWheel(mod, usable, items.has)
 	answerButtons(mod, usable, scripts, function(item)
@@ -257,6 +247,10 @@ function M.start(mod, items, scripts, act, tell)
 		}
 	end)
 	mod:after("daAlink_c_execute", advanceAll)
+end
+
+function M.stop(mod)
+	Wheel.drop(mod.__name)
 end
 
 return M

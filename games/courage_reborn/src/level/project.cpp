@@ -7,6 +7,7 @@
 
 #include "courage/level/mod_builder.hpp"
 #include "courage/level/stage_file.hpp"
+#include "game/links.hpp"
 #include "stagekit/utility/error.hpp"
 #include "stagekit/utility/files.hpp"
 
@@ -107,7 +108,12 @@ bool Project::has(const std::string& stage) const {
 }
 
 fs::path Project::folder(const std::string& stage) const {
-    return stage.empty() ? root_ : safePath(root_, stage);
+    if (stage.empty()) {
+        return root_;
+    }
+    fs::path out = safePath(root_, stage);
+    courage::requireNoLinkTo(root_, out / "models");
+    return out;
 }
 
 std::vector<std::string> Project::customStages() const {

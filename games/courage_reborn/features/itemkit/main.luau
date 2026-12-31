@@ -8,6 +8,8 @@ end
 
 function M:tick() end
 
-function M:shutdown() end
+function M:shutdown()
+	Items.stop(self)
+end
 
 return M

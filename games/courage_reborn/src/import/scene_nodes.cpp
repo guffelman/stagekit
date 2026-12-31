@@ -94,7 +94,7 @@ private:
         const std::string name = node.value("name", std::format("object{}", index));
         const Json extras = node.value("extras", Json::object());
         if (node.contains("mesh")) {
-            addObject(node["mesh"].get<std::size_t>(), name, extras, matrix);
+            addObject(node, name, extras, matrix);
         } else if (name.find(':') != std::string::npos) {
             addMarker(stripCopySuffix(name), extras, matrix);
         }
@@ -107,7 +107,7 @@ private:
         }
     }
 
-    void addObject(std::size_t mesh, const std::string& name, const Json& extras,
+    void addObject(const Json& node, const std::string& name, const Json& extras,
                    const Matrix& matrix) {
         if (farLevelOf(name) > 0) {
             return;
@@ -122,7 +122,7 @@ private:
             fail("{}: model must be 0 to {}", name, kModelSlots - 1);
         }
         object.slot = static_cast<unsigned>(slot);
-        MeshParts parts = meshes_.read(mesh);
+        MeshParts parts = meshes_.read(node);
         object.model = std::move(parts.model);
         object.surfaces = std::move(parts.surfaces);
         if (!object.model.meshes.empty()) {

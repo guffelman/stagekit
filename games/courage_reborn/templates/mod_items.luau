@@ -93,6 +93,14 @@ local function claim(item, owner)
 	Numbers[item.number] = owner
 end
 
+function M.stop(mod)
+	for _, item in ipairs(M.list) do
+		if Numbers[item.number] == mod.__name then
+			Numbers[item.number] = nil
+		end
+	end
+end
+
 local function playJingle(mod)
 	local wasStarted = 0
 	mod:before("daAlink_c_procCoGetItem", function()

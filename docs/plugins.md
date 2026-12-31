@@ -178,7 +178,7 @@ game doesn't have.
 | `worlds()` | opening places of the game, looking around and changing them |
 | `running()` | following the game while it runs, steering it, and changing it without a new start |
 
-Each part is a small class in `include/stagekit/plugin/`. [Courage Rebirthed](../games/courage_reborn/src/port) has the first six.
+Each part is a small class in `include/stagekit/plugin/`. [Courage Reborn](../games/courage_reborn/src/port) has the first six.
 
 Positions are in metres with Y up. `write()` gets what the user added, changed and removed. A changed or removed object
 keeps the `id` that `open()` gave it, so give each object an `id` that stays the same. An added object has an `id` that starts

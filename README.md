@@ -5,7 +5,7 @@
 stagekit is a command line tool and C++ library for modding games. It reads and writes game files, imports from Blender,
 builds mods and tests them in the running game.
 
-The first game it supports is [Courage Rebirthed](https://github.com/Linifadomra/Courage-Rebirthed). Model a room in
+The first game it supports is [Courage Reborn](https://github.com/Linifadomra/Courage-Reborn). Model a room in
 Blender, describe the stage in a small TOML file, and it builds a mod you can drop into the game.
 
 It also does the work behind [stageforge](https://github.com/guffelman/stageforge). If you want an editor with a window,
@@ -25,11 +25,11 @@ stagekit is meant to work for any game, not only GameCube ones. It isn't there y
 
 | | |
 | --- | --- |
-| Works today | Courage Rebirthed, the GameCube formats it uses, and [plugins](docs/plugins.md) that add a file format, a whole game or the places of its map |
-| Kept apart | the code for one game is in its own folder under `games/`, behind the `IGame` interface. The shared description of a mod still follows Courage Rebirthed |
+| Works today | Courage Reborn, the GameCube formats it uses, and [plugins](docs/plugins.md) that add a file format, a whole game or the places of its map |
+| Kept apart | the code for one game is in its own folder under `games/`, behind the `IGame` interface. The shared description of a mod still follows Courage Reborn |
 | Still missing | changing or removing what another game already has in a place. You can only add to it |
 
-The commands and guides below are for Courage Rebirthed.
+The commands and guides below are for Courage Reborn.
 
 ## Building
 
@@ -58,9 +58,9 @@ stagekit new my_cave --name MYCAVE
 stagekit play my_cave --disc "Twilight Princess.iso"
 ```
 
-You bring your own copy of the game. `.iso`, `.rvz`, `.gcz`, `.ciso`, `.wbfs`, `.wia` and unpacked discs all work. After
-the first run you can leave `--disc` out, unless your stage borrows a sky. The game started here keeps its own saves
-and settings in `.cache`, so your normal ones are left alone.
+You bring your own copy of the game. `.iso`, `.rvz`, `.gcz`, `.ciso`, `.wbfs`, `.wia` and unpacked discs work. An `.rvz`
+or `.wia` has to use Zstandard, LZMA or no compression. After the first run you can leave `--disc` out, unless your stage
+borrows a sky. The game started here keeps its own saves and settings in `.cache`, so your normal ones are left alone.
 
 To get to your stage, open the pause menu, then More, then Map Loader.
 
@@ -226,5 +226,9 @@ target_link_libraries(my_stages PRIVATE stagekit::courage)
 | --- | --- |
 | `include`, `src` | file formats, importing, projects, scripts, preview and the live link. Shared by every game. The formats are GameCube ones so far |
 | `templates`, `tools` | Blender scripts and small helpers that go with it |
-| `games/courage_reborn` | everything about Courage Rebirthed: stages, mods, features, scripts, data and the `stagekit` command |
+| `games/courage_reborn` | everything about Courage Reborn: stages, mods, features, scripts, data and the `stagekit` command |
 | `games/src/built_in.cpp` | the list of games. A new game gets its own folder and one line here |
+
+## License
+
+MIT, see [LICENSE](LICENSE).

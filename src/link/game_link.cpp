@@ -11,6 +11,7 @@
 #include "link/messages.hpp"
 #include "stagekit/framework/option_json.hpp"
 #include "stagekit/utility/error.hpp"
+#include "stagekit/utility/json_text.hpp"
 #include "utility/local_socket.hpp"
 
 namespace stagekit {
@@ -21,6 +22,7 @@ using nlohmann::json;
 
 constexpr std::chrono::seconds kSilence{3};
 constexpr std::chrono::seconds kSilenceInTests{60};
+constexpr std::chrono::seconds kLongestAnswer{10};
 constexpr std::chrono::seconds kGreetEvery{1};
 constexpr std::chrono::milliseconds kAskAgain{150};
 constexpr std::chrono::seconds kAskOptionsAgain{5};
@@ -65,6 +67,7 @@ void GameLink::update(Clock::time_point now) {
         disconnect();
     }
     if (connected()) {
+        dropLateJobs(now);
         sendJobs(now);
     }
 }
@@ -77,7 +80,7 @@ void GameLink::read(std::string_view text, std::uint16_t from, Clock::time_point
         return;
     }
     try {
-        const Message message{json::parse(text)};
+        const Message message{parseJson(text)};
         if (message.body.at("key") != key_) {
             return;
         }
@@ -275,11 +278,24 @@ void GameLink::sendJobs(Clock::time_point now) {
         socket_->send(json{{"key", key_}, {"session", session_}}.dump(), peer_);
     }
     for (Job& job : jobs_) {
+        if (job.firstSent == Clock::time_point{}) {
+            job.firstSent = now;
+        }
         if (now - job.sent >= kAskAgain) {
             job.sent = now;
             socket_->send(job.text, peer_);
         }
     }
+}
+
+void GameLink::dropLateJobs(Clock::time_point now) {
+    const auto longest = suite_.running() ? kSilenceInTests : kLongestAnswer;
+    if (jobs_.empty() || jobs_.front().firstSent == Clock::time_point{} ||
+        now - jobs_.front().firstSent <= longest) {
+        return;
+    }
+    problems_.emplace_back("the game did not answer, it may have made the change anyway");
+    restartSession();
 }
 
 void GameLink::ask(Message job, Made made) {
@@ -299,22 +315,26 @@ void GameLink::ask(Message job, Answered answered) {
     job.body["key"] = key_;
     job.body["session"] = session_;
     job.body["job"] = ++lastJob_;
-    jobs_.push_back({lastJob_, job.body.dump(), std::move(answered), {}});
+    jobs_.push_back({lastJob_, job.body.dump(), std::move(answered), {}, {}});
+}
+
+void GameLink::restartSession() {
+    greeted_ = {};
+    session_ = randomKey();
+    lastJob_ = 0;
+    for (const Job& job : std::exchange(jobs_, {})) {
+        job.answered(true, "");
+    }
 }
 
 void GameLink::disconnect() {
     peer_ = 0;
-    greeted_ = {};
-    session_ = randomKey();
-    lastJob_ = 0;
     parts_.clear();
     texts_.clear();
     askedOptions_ = {};
     game_ = {};
     suite_.stop("the game stopped during this test");
-    for (const Job& job : std::exchange(jobs_, {})) {
-        job.answered(true, "");
-    }
+    restartSession();
 }
 
 std::vector<std::string> GameLink::takeProblems() { return std::exchange(problems_, {}); }

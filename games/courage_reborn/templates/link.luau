@@ -35,6 +35,7 @@ local HELLO_EVERY = 0.5
 local SILENCE = 3
 local REPLIES_KEPT = 256
 local LARGEST_MESSAGE = 65536
+local LARGEST_ANSWER = 9000
 local ROOM_PATH = "_Z17dPath_GetRoomPathii"
 local PATH_POINT = "_Z12dPath_GetPntPK5dPathi"
 local CAMERA_HOOKS = { "view_setup", "camera_draw" }
@@ -202,9 +203,18 @@ local function reply(number)
 	end
 end
 
+local function sendable(result)
+	local ok, text = pcall(Json.encode, result)
+	return ok and #text <= LARGEST_ANSWER and utf8.len(result) ~= nil
+end
+
 local function answer(job, ok, result)
 	if job.session == session then
-		replies[job.job % REPLIES_KEPT] = { ok and "done" or "failed", job.job, result and tostring(result) or nil }
+		result = result and tostring(result) or nil
+		if result and not sendable(result) then
+			ok, result = false, "the answer is too long or is not text, so it cannot be shown"
+		end
+		replies[job.job % REPLIES_KEPT] = { ok and "done" or "failed", job.job, result }
 		reply(job.job)
 	end
 end

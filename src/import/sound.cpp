@@ -7,8 +7,10 @@
 #define MA_NO_NODE_GRAPH
 #define MA_NO_RESOURCE_MANAGER
 #define MINIAUDIO_IMPLEMENTATION
+#define NOMINMAX
 #include <miniaudio.h>
 
+#include <algorithm>
 #include <string>
 
 #include "stagekit/utility/files.hpp"
@@ -19,12 +21,42 @@ namespace {
 constexpr std::size_t kChunk = 65536;
 constexpr float kLongest = 30 * 60;
 
+struct Source {
+    ByteView data;
+    std::size_t at = 0;
+};
+
+ma_result readSource(ma_decoder* decoder, void* out, std::size_t wanted, std::size_t* read) {
+    Source& source = *static_cast<Source*>(decoder->pUserData);
+    *read = std::min(wanted, source.data.size() - source.at);
+    std::copy_n(source.data.begin() + static_cast<std::ptrdiff_t>(source.at), *read,
+                static_cast<std::uint8_t*>(out));
+    source.at += *read;
+    return *read == 0 && wanted > 0 ? MA_AT_END : MA_SUCCESS;
+}
+
+ma_result seekSource(ma_decoder* decoder, ma_int64 offset, ma_seek_origin origin) {
+    Source& source = *static_cast<Source*>(decoder->pUserData);
+    const auto size = static_cast<ma_int64>(source.data.size());
+    ma_int64 start = 0;
+    if (origin == ma_seek_origin_current) {
+        start = static_cast<ma_int64>(source.at);
+    } else if (origin == ma_seek_origin_end) {
+        start = size;
+    }
+    if (offset < -start || offset > size - start) {
+        return MA_BAD_SEEK;
+    }
+    source.at = static_cast<std::size_t>(start + offset);
+    return MA_SUCCESS;
+}
+
 class Decoder {
 public:
-    Decoder(ByteView data, const Sound& as) {
+    Decoder(ByteView data, const Sound& as) : source_{data} {
         const ma_decoder_config config =
             ma_decoder_config_init(ma_format_s16, as.channels, as.rate);
-        opened_ = ma_decoder_init_memory(data.data(), data.size(), &config, &decoder_);
+        opened_ = ma_decoder_init(readSource, seekSource, &source_, &config, &decoder_);
     }
     ~Decoder() {
         if (isOpen()) {
@@ -50,6 +82,7 @@ public:
     }
 
 private:
+    Source source_;
     ma_decoder decoder_{};
     ma_result opened_;
 };

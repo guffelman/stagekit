@@ -7,6 +7,7 @@
 #include "stagekit/formats/image.hpp"
 #include "stagekit/formats/texture_encoder.hpp"
 #include "stagekit/utility/files.hpp"
+#include "stagekit/utility/json_text.hpp"
 
 namespace stagekit {
 namespace {
@@ -28,7 +29,7 @@ std::string itemPicture(int number) { return std::format("items/{}.bti", number)
 
 ItemLooks itemLooks(std::string_view items, const fs::path& assets) {
     ItemLooks out;
-    for (const nlohmann::json& item : nlohmann::json::parse(items)) {
+    for (const nlohmann::json& item : parseJson(items)) {
         const int number = item.at("number");
         const nlohmann::json& look = item.at("picture");
         const bool isDrawn = look.is_string() && look.get<std::string>().empty();

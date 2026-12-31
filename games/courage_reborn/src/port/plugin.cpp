@@ -10,7 +10,7 @@ public:
     explicit CouragePlugin(const PluginHost&) {}
 
     [[nodiscard]] PluginInfo info() const override {
-        return {"courage-reborn", "Courage Rebirthed", "1"};
+        return {"courage-reborn", "Courage Reborn", "1"};
     }
     [[nodiscard]] std::vector<std::shared_ptr<const IFormat>> formats() const override {
         return {gameCubeFormat()};

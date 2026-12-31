@@ -90,4 +90,9 @@ function M.start(mod)
 	})
 end
 
+function M.stop(mod)
+	Uses.stop(mod)
+	Built.stop(mod)
+end
+
 return M

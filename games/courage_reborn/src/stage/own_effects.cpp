@@ -6,6 +6,7 @@
 #include <utility>
 
 #include "stagekit/utility/error.hpp"
+#include "stagekit/utility/json_text.hpp"
 
 namespace stagekit {
 namespace {
@@ -70,7 +71,7 @@ bool isOwnEffect(unsigned number) {
 
 void checkOwnEffects(std::string_view effects) {
     std::set<unsigned> taken;
-    for (const json& in : json::parse(effects)) {
+    for (const json& in : parseJson(effects)) {
         (void)in.at("picture").get<std::string>();
         if (const OwnEffect effect = readEffect(in); !taken.insert(effect.number).second) {
             fail("two effects have the number {}", effect.number);
@@ -81,7 +82,7 @@ void checkOwnEffects(std::string_view effects) {
 std::vector<OwnEffect> readOwnEffects(std::string_view effects,
                                       const std::filesystem::path& assets) {
     std::vector<OwnEffect> out;
-    for (const json& in : json::parse(effects)) {
+    for (const json& in : parseJson(effects)) {
         OwnEffect& effect = out.emplace_back(readEffect(in));
         if (const std::string picture = in.at("picture"); !picture.empty()) {
             effect.picture = Image::read(assets / picture);

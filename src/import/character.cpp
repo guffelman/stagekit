@@ -11,6 +11,7 @@
 #include "stagekit/import/gltf_nodes.hpp"
 #include "stagekit/utility/files.hpp"
 #include "stagekit/utility/lists.hpp"
+#include "stagekit/utility/project_paths.hpp"
 
 namespace stagekit {
 namespace {
@@ -160,7 +161,7 @@ private:
 
     void addNode(std::size_t node, const Json& entry) {
         const Skin skin = readSkin(node, entry);
-        const MeshParts parts = meshes_.read(entry["mesh"].get<std::size_t>());
+        const MeshParts parts = meshes_.read(entry);
         const std::uint8_t level = importer::farLevelOf(entry.value("name", ""));
         for (std::size_t index = 0; index < parts.model.meshes.size(); ++index) {
             const Mesh& part = parts.model.meshes[index];
@@ -305,7 +306,7 @@ Model importer::readSkinned(const std::filesystem::path& path, const Model& orig
 }
 
 Model readCharacter(const std::filesystem::path& path, const Model& original) {
-    if (path.extension() == ".blend") {
+    if (lowerExtension(path) == ".blend") {
         const TemporaryFolder work;
         const std::filesystem::path exported = work.path() / "character.glb";
         exportCharacter(path, exported);

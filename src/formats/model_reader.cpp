@@ -21,6 +21,7 @@ using model::kSkinnedShape;
 
 constexpr std::uint16_t kSameMatrix = 0xFFFF;
 constexpr std::size_t kShapeSize = 0x28;
+constexpr std::size_t kMostCorners = 1U << 21U;
 
 enum class ShapeTable : std::uint8_t {
     Shapes = 0x0C,
@@ -69,11 +70,16 @@ public:
         readHierarchy(out.skeleton);
         matrices_ = out.skeleton.drawMatrices(out.skeleton.jointMatrices(out.skeleton.rest()));
         shapes_ = block("SHP1");
+        std::size_t corners = 0;
         for (const Node& node : nodes_) {
             if (node.material >= out.materials.size()) {
                 fail("the model uses material {} of {}", node.material, out.materials.size());
             }
             out.meshes.push_back(readShape(node.shape));
+            corners += out.meshes.back().vertices.size();
+            if (corners > kMostCorners) {
+                fail("the model has too many triangles");
+            }
             out.meshes.back().material = node.material;
             out.meshes.back().shape = node.shape;
             out.meshes.back().joint = node.joint;
@@ -122,6 +128,7 @@ private:
     void readHierarchy(Skeleton& skeleton) {
         const Reader info = block("INF1");
         skeleton.flags = info.at<std::uint16_t>(model::kCountAt);
+        std::vector<bool> placed(skeleton.joints.size());
         std::vector<std::optional<std::size_t>> stack;
         std::optional<std::size_t> joint;
         std::size_t material = 0;
@@ -138,6 +145,10 @@ private:
                     stack.pop_back();
                     break;
                 case HierarchyNode::Joint:
+                    if (placed.at(value)) {
+                        fail("the model uses a joint twice");
+                    }
+                    placed[value] = true;
                     skeleton.joints.at(value).parent = stack.empty() ? std::nullopt : stack.back();
                     skeleton.order.push_back(value);
                     joint = value;
@@ -234,6 +245,9 @@ private:
         mesh.matrixType = shapes_.at<std::uint8_t>(shape);
         const std::vector<AttributeDesc> attributes = readAttributes(
             table(ShapeTable::Attributes) + shapes_.at<std::uint16_t>(shape + 4), mesh);
+        if (attributes.empty()) {
+            fail("a shape of the model has no attributes");
+        }
         Slots slots{};
         for (std::size_t group = 0; group < groups; ++group) {
             readMatrixGroup(matrixGroups + group * 8, skinned, slots);
@@ -278,6 +292,9 @@ private:
                 corners.push_back(readVertex(in, at, attributes, slots));
             }
             addTriangles(static_cast<Primitive>(command), corners, mesh);
+            if (mesh.vertices.size() > kMostCorners) {
+                fail("the model has too many triangles");
+            }
         }
     }
 

@@ -9,6 +9,7 @@
 #include "courage/embedded.hpp"
 #include "courage/stage/mission.hpp"
 #include "stagekit/formats/archive.hpp"
+#include "stagekit/utility/json_text.hpp"
 
 namespace stagekit {
 
@@ -303,7 +304,7 @@ TalkStep readStep(const json& in) {
 
 std::vector<Talk> readTalks(std::string_view text) {
     std::vector<Talk> out;
-    for (const json& in : json::parse(text)) {
+    for (const json& in : parseJson(text)) {
         out.push_back({in.at("name").get<std::string>(), in.at("number").get<std::uint16_t>(),
                        in.value("window", std::uint8_t{0}), in.value("voice", std::uint8_t{0}),
                        in.value("mood", std::uint8_t{0}), readSteps(in.at("steps"))});

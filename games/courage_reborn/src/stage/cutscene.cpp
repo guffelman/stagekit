@@ -13,6 +13,7 @@
 #include "stagekit/formats/archive.hpp"
 #include "stagekit/formats/event_list.hpp"
 #include "stagekit/formats/layout.hpp"
+#include "stagekit/utility/json_text.hpp"
 
 namespace stagekit {
 namespace {
@@ -393,7 +394,7 @@ void check(const Cutscene& scene) {
 
 std::vector<Cutscene> readCutscenes(std::string_view text) {
     std::vector<Cutscene> out;
-    for (const json& in : json::parse(text)) {
+    for (const json& in : parseJson(text)) {
         Cutscene& scene = out.emplace_back(Cutscene{in.at("name").get<std::string>(),
                                                     in.at("stage").get<std::string>(),
                                                     in.at("number").get<unsigned>(),
@@ -444,7 +445,7 @@ std::string castFile(const std::vector<Cutscene>& scenes) {
             }
             for (const Cue& cue : shot.cues) {
                 cast.push_back(
-                    {{"cue", cue.name}, {"at", cue.at}, {"values", json::parse(cue.values)}});
+                    {{"cue", cue.name}, {"at", cue.at}, {"values", parseJson(cue.values)}});
             }
             if (shot.link.move == Move::Gape) {
                 cast.push_back({{"gapes", true}});

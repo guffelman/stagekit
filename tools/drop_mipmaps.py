@@ -22,8 +22,8 @@ def largest_only(section):
         sys.exit("only CMPR textures are supported")
     wide, high = struct.unpack_from(">HH", record, 2)
     start = head + struct.unpack_from(">I", record, 28)[0]
-    pixels = section[start:start + wide * high // 2]
-    record[17], record[20], record[24] = 0, 1, 1
+    pixels = section[start:start + -(-wide // 8) * -(-high // 8) * 32]
+    record[16], record[17], record[20], record[23], record[24] = 0, 0, 1, 0, 1
     struct.pack_into(">I", record, 28, RECORD)
     label = section[names:start] if names < start else section[names:]
     body = bytes(record) + pixels

@@ -130,7 +130,7 @@ private:
         }
         shift_ = std::ranges::min(widths_);
         const auto cells = [&] {
-            std::uint32_t total = 1;
+            std::uint64_t total = 1;
             for (const std::uint32_t width : widths_) {
                 total <<= std::max(width, shift_) - shift_;
             }

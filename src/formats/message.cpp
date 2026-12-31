@@ -24,6 +24,9 @@ Blocks readBlocks(const Reader& file) {
     std::size_t at = kFileHeader;
     for (std::uint32_t left = file.at<std::uint32_t>(0xC); left > 0; --left) {
         const auto size = std::min<std::size_t>(file.at<std::uint32_t>(at + 4), file.size() - at);
+        if (size < kTextHeader) {
+            fail("the message file has a block without contents");
+        }
         out.emplace(file.text(at, 4), file.slice(at, size));
         at += size;
     }

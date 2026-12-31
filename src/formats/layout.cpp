@@ -9,6 +9,8 @@ namespace {
 constexpr std::size_t kStageNameSize = 8;
 constexpr unsigned kHourBit = 0x10;
 constexpr float kScaleStep = 0.1F;
+constexpr std::size_t kLargestLayout = 64U << 20U;
+constexpr std::size_t kMostRooms = 1024;
 
 }  // namespace
 
@@ -29,6 +31,9 @@ std::vector<RoomEntry> readRooms(ByteView layout) {
     for (const LayoutNode& node : readNodes(layout)) {
         if (node.tag != kRoomTag) {
             continue;
+        }
+        if (node.count > kMostRooms - out.size()) {
+            fail("the layout has more than {} rooms", kMostRooms);
         }
         for (std::size_t room = 0; room < node.count; ++room) {
             const auto entry = in.at<std::uint32_t>(node.offset + room * 4);
@@ -68,17 +73,25 @@ Layout Layout::read(ByteView data) {
         offsets.insert(node.offset);
     }
     Layout out;
+    out.rooms_ = readRooms(data);
+    std::size_t total = 0;
     for (const LayoutNode& node : nodes) {
         const auto end = offsets.upper_bound(node.offset);
         const ByteView body =
             end == offsets.end() ? ByteView{} : in.slice(node.offset, *end - node.offset);
+        total += body.size();
+        if (total > kLargestLayout) {
+            fail("the layout lists the same data too often");
+        }
         out.chunks_.push_back({node.tag, node.count, {body.begin(), body.end()}});
     }
     return out;
 }
 
 Bytes Layout::write() const {
-    const std::size_t count = chunks_.size() + (rooms_.empty() ? 0 : 1);
+    const auto tables =
+        static_cast<std::size_t>(std::ranges::count(chunks_, kRoomTag, &Chunk::tag));
+    const std::size_t count = rooms_.empty() ? chunks_.size() : chunks_.size() - tables + 1;
     const std::size_t start = 4 + count * kLayoutNodeSize;
     Writer header, body;
     header.put<std::uint32_t>(count);
@@ -89,12 +102,20 @@ Bytes Layout::write() const {
         body.putBytes(data);
         body.align(4, 0xFF);
     };
+    bool hasRooms = rooms_.empty();
+    const auto addRooms = [&] {
+        if (!std::exchange(hasRooms, true)) {
+            node(kRoomTag, rooms_.size(), writeRooms(rooms_, start + body.size()));
+        }
+    };
     for (const Chunk& chunk : chunks_) {
-        node(chunk.tag, chunk.count, chunk.data);
+        if (chunk.tag == kRoomTag && !rooms_.empty()) {
+            addRooms();
+        } else {
+            node(chunk.tag, chunk.count, chunk.data);
+        }
     }
-    if (!rooms_.empty()) {
-        node(kRoomTag, rooms_.size(), writeRooms(rooms_, start + body.size()));
-    }
+    addRooms();
     header.putBytes(body.view());
     return header.take();
 }

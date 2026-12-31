@@ -6,12 +6,14 @@
 #include <format>
 #include <nlohmann/json.hpp>
 #include <optional>
+#include <ranges>
 #include <set>
 #include <utility>
 
 #include "stagekit/project/project_info.hpp"
 #include "stagekit/utility/error.hpp"
 #include "stagekit/utility/files.hpp"
+#include "stagekit/utility/json_text.hpp"
 #include "stagekit/utility/xxhash64.hpp"
 
 namespace stagekit {
@@ -24,6 +26,7 @@ constexpr std::string_view kContents = "files";
 constexpr std::string_view kBuilt = "built";
 constexpr std::string_view kViews = "editor.json";
 constexpr std::string_view kRecord = ".json";
+constexpr std::string_view kStage = "stage.json";
 
 std::string printOf(ByteView data) {
     return std::format("{:016x}-{}", xxHash64(data), data.size());
@@ -33,11 +36,12 @@ bool isPrint(std::string_view print) {
     return !print.empty() && print.find_first_not_of("0123456789abcdef-") == std::string_view::npos;
 }
 
-bool isMade(const fs::path& path) {
-    const std::string first = path.begin()->string();
-    const bool isBuilt =
-        std::next(path.begin()) != path.end() && *std::next(path.begin()) == kBuilt;
-    return first == kModFolder || first == kPlayFolder || path == kViews || isBuilt;
+bool isMade(const fs::path& root, const fs::path& path) {
+    const fs::path parent = path.parent_path();
+    const bool isBuilt = path.filename() == kBuilt && !parent.empty() &&
+                         !parent.has_parent_path() && fs::is_directory(root / path) &&
+                         fs::is_regular_file(root / parent / kStage);
+    return path == kModFolder || path == kPlayFolder || path == kViews || isBuilt;
 }
 
 std::optional<int> idOf(const fs::path& record) {
@@ -59,6 +63,54 @@ void dropEmptyFolders(const fs::path& root, fs::path folder) {
         folder = folder.parent_path();
     }
 }
+
+void requireFree(const fs::path& root, const fs::path& path, const std::set<std::string>& leaving) {
+    const fs::path target = safePath(root, path);
+    const auto stays = [&](const fs::path& file) {
+        return !leaving.contains(file.lexically_relative(root).generic_string());
+    };
+    for (fs::path above = path.parent_path(); !above.empty(); above = above.parent_path()) {
+        if (fs::is_regular_file(root / above) && stays(root / above)) {
+            fail("{} is a file now, so {} cannot be put back. Give {} another name first",
+                 above.string(), path.string(), above.string());
+        }
+    }
+    if (!fs::is_directory(target)) {
+        return;
+    }
+    for (const auto& entry : fs::recursive_directory_iterator(target)) {
+        if (!entry.is_directory() && stays(entry.path())) {
+            fail(
+                "{} is a folder now, and {} in it would be lost. Give the folder another name "
+                "first",
+                path.string(), entry.path().lexically_relative(root).string());
+        }
+    }
+}
+
+class Moves {
+public:
+    void move(const fs::path& from, const fs::path& to) {
+        fs::create_directories(to.parent_path());
+        fs::rename(from, to);
+        done_.emplace_back(from, to);
+    }
+
+    [[nodiscard]] bool undo() {
+        bool isWhole = true;
+        for (const auto& [from, to] : done_ | std::views::reverse) {
+            std::error_code problem;
+            fs::create_directories(from.parent_path(), problem);
+            fs::rename(to, from, problem);
+            isWhole = isWhole && !problem;
+        }
+        done_.clear();
+        return isWhole;
+    }
+
+private:
+    std::vector<std::pair<fs::path, fs::path>> done_;
+};
 
 }  // namespace
 
@@ -92,7 +144,7 @@ ProjectVersion ProjectVersions::read(int id) const {
     if (!fs::exists(recordOf(id))) {
         fail("version {} is not there any more", id);
     }
-    const json in = json::parse(readText(recordOf(id)));
+    const json in = parseJson(readText(recordOf(id)));
     return {id, in.at("title"), in.at("when"), in.at("automatic"), in.at("files")};
 }
 
@@ -115,7 +167,7 @@ KeptFiles ProjectVersions::filesNow() const {
     for (auto entry = fs::recursive_directory_iterator(root_);
          entry != fs::recursive_directory_iterator(); ++entry) {
         const fs::path path = entry->path().lexically_relative(root_);
-        if (path.filename().string().starts_with('.') || isMade(path)) {
+        if (path.filename().string().starts_with('.') || isMade(root_, path)) {
             entry.disable_recursion_pending();
         } else if (entry->is_symlink()) {
             fail("{} is a link to another place, so it cannot be kept in a version", path.string());
@@ -144,26 +196,53 @@ ProjectVersion ProjectVersions::keep(const std::string& title, bool automatic) c
 }
 
 void ProjectVersions::restore(const KeptFiles& wanted, const FileChanges& changes) const {
-    std::vector<std::pair<fs::path, Bytes>> ready;
+    const std::set<std::string> leaving(changes.removed.begin(), changes.removed.end());
+    for (const std::string& path : changes.added) {
+        requireFree(root_, path, leaving);
+    }
+    const TemporaryFolder work(root_ / kVersionsFolder);
+    const fs::path fresh = work.path() / "new";
+    const fs::path old = work.path() / "old";
+    std::vector<std::string> wantedPaths;
     for (const auto* paths : {&changes.added, &changes.changed}) {
         for (const std::string& path : *paths) {
             const std::string& print = wanted.at(path);
             if (!isPrint(print) || !fs::exists(contentOf(print))) {
                 fail("the kept copy of {} is missing, so nothing was changed", path);
             }
-            Bytes data = readFile(contentOf(print));
+            const Bytes data = readFile(contentOf(print));
             if (printOf(data) != print) {
                 fail("the kept copy of {} is damaged, so nothing was changed", path);
             }
-            ready.emplace_back(safePath(root_, path), std::move(data));
+            writeFile(safePath(fresh, path), data);
+            wantedPaths.push_back(path);
         }
     }
-    for (const std::string& path : changes.removed) {
-        fs::remove(root_ / path);
-        dropEmptyFolders(root_, (root_ / path).parent_path());
-    }
-    for (const auto& [path, data] : ready) {
-        replaceFile(path, data);
+    Moves moves;
+    try {
+        for (const std::string& path : changes.removed) {
+            moves.move(root_ / path, old / path);
+        }
+        for (const std::string& path : changes.removed) {
+            dropEmptyFolders(root_, (root_ / path).parent_path());
+        }
+        for (const std::string& path : wantedPaths) {
+            const fs::path target = safePath(root_, path);
+            if (fs::exists(target)) {
+                moves.move(target, old / path);
+            }
+            moves.move(fresh / path, target);
+        }
+    } catch (const std::exception& error) {
+        const bool isWhole = moves.undo();
+        for (const std::string& path : wantedPaths) {
+            dropEmptyFolders(root_, (root_ / path).parent_path());
+        }
+        if (!isWhole) {
+            fail("the project could not be put back completely, go back to its newest version: {}",
+                 error.what());
+        }
+        fail("nothing was changed: {}", error.what());
     }
 }
 

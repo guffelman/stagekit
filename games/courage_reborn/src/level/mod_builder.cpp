@@ -10,6 +10,7 @@
 #include "courage/level/project.hpp"
 #include "courage/level/stage_edits.hpp"
 #include "courage/level/stage_file.hpp"
+#include "game/links.hpp"
 #include "stagekit/project/scripts.hpp"
 #include "stagekit/utility/error.hpp"
 #include "stagekit/utility/files.hpp"
@@ -32,15 +33,6 @@ std::optional<fs::path> builtFolder(const fs::path& stage) {
     return std::nullopt;
 }
 
-void requireInside(const fs::path& project, const fs::path& folder) {
-    for (fs::path part = folder; part != project; part = part.parent_path()) {
-        if (fs::is_symlink(part)) {
-            fail("{} is a link to another place, so it was not added to the mod", part.string());
-        }
-    }
-    requireNoLinks(folder);
-}
-
 std::map<std::string, Bytes> readBuilt(const fs::path& stage) {
     const auto folder = builtFolder(stage);
     if (!folder) {
@@ -51,7 +43,6 @@ std::map<std::string, Bytes> readBuilt(const fs::path& stage) {
     if (!fs::is_directory(*folder)) {
         return out;
     }
-    requireInside(stage.parent_path(), *folder);
     for (const auto& entry : fs::recursive_directory_iterator(*folder)) {
         if (entry.is_regular_file()) {
             out[entry.path().lexically_relative(*folder).generic_string()] = readFile(entry.path());
@@ -89,6 +80,7 @@ void useLight(StageMod& out, const fs::path& folder) {
 }
 
 StageMod readStage(const fs::path& folder, const Extensions& extensions) {
+    courage::requireInside(folder.parent_path(), folder);
     StageMod out;
     out.stage = folder.filename().string();
     out.isNew = isCustomStage(folder);
@@ -113,6 +105,23 @@ void refuseClashes(const std::vector<StageMod>& stages) {
                     "one of the two stages",
                     owner.stage, stage.stage, path);
             }
+        }
+    }
+}
+
+void refuseSharedSlots(const std::vector<StageMod>& stages, const Project& project) {
+    std::map<unsigned, std::string_view> owners;
+    for (const StageMod& stage : stages) {
+        if (!stage.isNew) {
+            continue;
+        }
+        const unsigned slot = saveSlot(project.folder(stage.stage));
+        const auto [owner, isFree] = owners.try_emplace(slot, stage.stage);
+        if (!isFree) {
+            fail(
+                "{} and {} both use save slot {}, so a chest opened in one is open in the other. "
+                "Leave one of the two out of the mod",
+                owner->second, stage.stage, slot);
         }
     }
 }
@@ -149,6 +158,7 @@ bool isBuilt(const fs::path& stage) {
 }
 
 void writeBuilt(const fs::path& stage, const std::map<std::string, Bytes>& files) {
+    courage::requireNoLinkTo(stage.parent_path(), stage);
     const fs::path draft = stage / kDraft;
     fs::remove_all(draft);
     fs::create_directories(draft);
@@ -175,9 +185,13 @@ Mod readMod(const Project& project, const Extensions& extensions) {
         }
         out.stages.push_back(readStage(project.folder(stage), extensions));
     }
+    for (const fs::path& scripts : {project.root() / "scripts", project.root() / kItemUses}) {
+        courage::requireInside(project.root(), scripts);
+    }
     out.actorScripts = readScripts(project.root());
     out.itemUses = readScripts(project.root() / kItemUses);
     refuseClashes(out.stages);
+    refuseSharedSlots(out.stages, project);
     return out;
 }
 

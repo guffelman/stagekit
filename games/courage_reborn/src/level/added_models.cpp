@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <format>
+#include <ranges>
 #include <set>
 
 #include "courage/stage/hidden_faces.hpp"
@@ -64,10 +65,28 @@ void addRooms(const AddedModels& added, const Scene& scene, std::map<std::string
     const auto common =
         std::ranges::find(scene.files(), std::optional<unsigned>(), &LayoutFile::room);
     const Stage stage(scene.stage(), scene.stage());
+    unsigned next = 0;
+    for (const auto& file : scene.files()) {
+        next = std::max(next, file.room.value_or(0) + 1);
+    }
+    for (const Room& room : added.rooms | std::views::values) {
+        next = std::max(next, room.id() + 1);
+    }
     std::vector<TwinRoom> twins;
-    for (const auto& [home, room] : added.rooms) {
+    const auto write = [&](const Room& room, unsigned home) {
         twins.push_back({room.id(), home});
         files[roomArchive(scene.stage(), room.id()).substr(1)] = stage.roomArchive(room);
+    };
+    for (const auto& [home, room] : added.rooms) {
+        write(room, home);
+        for (const Room& more : room.twins(next)) {
+            if (more.id() >= kMaxRooms) {
+                fail("the models added to {} need more rooms than the game has, remove some",
+                     scene.stage());
+            }
+            write(more, home);
+            ++next;
+        }
     }
     const std::string layout = common->archive.substr(1) + "/" + common->member;
     const auto [file, isNew] = files.try_emplace(layout, common->original);

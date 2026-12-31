@@ -5,6 +5,8 @@
 #include <algorithm>
 #include <cctype>
 #include <memory>
+#include <set>
+#include <utility>
 
 #include "stagekit/formats/yaz0.hpp"
 #include "stagekit/utility/text.hpp"
@@ -133,13 +135,39 @@ Names readNames(const Reader& in) {
     return out;
 }
 
-std::string parentFolder(std::string_view path, const std::string& root) {
+std::string_view leafOf(std::string_view path) { return path.substr(path.rfind('/') + 1); }
+
+std::string parentOf(std::string_view path) {
     const std::size_t end = path.rfind('/');
-    if (end == std::string_view::npos) {
-        return root;
+    return std::string(end == std::string_view::npos ? std::string_view{} : path.substr(0, end));
+}
+
+using Children = std::map<std::string, std::set<std::string>>;
+
+Children childrenOf(const Archive::Folders& folders, const std::string& root) {
+    Children out;
+    for (const std::string& folder : folders | std::views::keys) {
+        for (std::string path = folder == root ? "" : folder; !path.empty();) {
+            std::string parent = parentOf(path);
+            out[parent].insert(path);
+            path = std::move(parent);
+        }
     }
-    const std::string_view parent = path.substr(0, end);
-    return std::string(parent.substr(parent.rfind('/') + 1));
+    return out;
+}
+
+template <typename Folders>
+auto* locate(Folders& folders, std::string_view path) {
+    const std::string_view name = leafOf(path);
+    const std::string parent = parentOf(path);
+    decltype(&folders.begin()->second.begin()->second) out = nullptr;
+    for (auto& [folder, files] : folders) {
+        const auto found = files.find(name);
+        if (found != files.end() && (parent.empty() || parent == folder)) {
+            return out = &found->second;
+        }
+    }
+    return out;
 }
 
 }  // namespace
@@ -157,7 +185,16 @@ Archive Archive::read(ByteView source) {
     if (!archive) {
         fail("a damaged RARC archive");
     }
-    for (int index = 0; index < gc_arc_entry_count(archive.get()); ++index) {
+    const int count = gc_arc_entry_count(archive.get());
+    for (int index = 0; index < count; ++index) {
+        const GCEntry* entry = gc_arc_entry(archive.get(), index);
+        if (entry->type == GC_ENTRY_FILE && entry->name != nullptr &&
+            std::string_view(entry->name).starts_with(out.root_ + "/")) {
+            out.folders_.try_emplace("");
+        }
+    }
+    const std::string top = out.topFolder();
+    for (int index = 0; index < count; ++index) {
         const GCEntry* entry = gc_arc_entry(archive.get(), index);
         if (entry->type != GC_ENTRY_FILE || entry->name == nullptr) {
             continue;
@@ -168,12 +205,14 @@ Archive Archive::read(ByteView source) {
             fail("{} is damaged in archive {}", entry->name, out.root_);
         }
         const std::string_view path = entry->name;
-        const std::string name(path.substr(path.rfind('/') + 1));
-        out.folders_[parentFolder(path, out.root_)][name] =
+        const std::string folder = parentOf(path);
+        out.folders_[folder.empty() ? top : folder][std::string(leafOf(path))] =
             yaz0::decompressIfNeeded(takeBytes(content, size));
     }
     return out;
 }
+
+std::string Archive::topFolder() const { return folders_.contains("") ? "" : root_; }
 
 const std::string& Archive::entryName(std::size_t index) const {
     if (index >= entries_.size()) {
@@ -191,55 +230,74 @@ std::size_t Archive::entryOf(std::string_view name) const {
 }
 
 Bytes Archive::write() const {
+    struct Listed {
+        std::string path;
+        std::uint32_t parent;
+    };
+    const std::string topFiles = topFolder();
+    const Children children = childrenOf(folders_, topFiles);
     ArchiveWriter builder;
     builder.addName(root_);
-    std::vector<const Folders::value_type*> below;
-    for (const auto& folder : folders_) {
-        if (folder.first == root_) {
-            builder.addFiles(folder.second);
-        } else {
-            below.push_back(&folder);
-            builder.addFolder(folder.first, static_cast<std::uint32_t>(below.size()));
+    std::vector<Listed> below;
+    const auto addFolder = [&](const std::string& path, std::uint32_t parent) {
+        below.push_back({path, parent});
+        builder.addFolder(std::string(leafOf(path)), static_cast<std::uint32_t>(below.size()));
+    };
+    const auto addFiles = [&](const std::string& path) {
+        if (const auto found = folders_.find(path); found != folders_.end()) {
+            builder.addFiles(found->second);
         }
+    };
+    const auto foldersIn = [&](const std::string& path) {
+        const auto found = children.find(path);
+        return found == children.end() ? std::set<std::string>{} : found->second;
+    };
+    const std::set<std::string> top = foldersIn("");
+    const auto afterFiles = top.lower_bound(root_);
+    for (const std::string& path : std::ranges::subrange(top.begin(), afterFiles)) {
+        addFolder(path, 0);
+    }
+    addFiles(topFiles);
+    for (const std::string& path : std::ranges::subrange(afterFiles, top.end())) {
+        addFolder(path, 0);
     }
     builder.addFolder(".", 0);
     builder.addFolder("..", 0xFFFFFFFF);
     builder.addNode("ROOT", root_, 0);
-    for (std::uint32_t index = 0; const auto* folder : below) {
+    for (std::uint32_t index = 0; index < below.size();) {
+        const auto [path, parent] = below[index++];
+        const std::string name(leafOf(path));
         const std::uint32_t first = builder.count();
-        builder.addFiles(folder->second);
-        builder.addFolder(".", ++index);
-        builder.addFolder("..", 0);
-        builder.addNode(folder->first, folder->first, first);
+        if (path != topFiles) {
+            addFiles(path);
+        }
+        for (const std::string& inside : foldersIn(path)) {
+            addFolder(inside, index);
+        }
+        builder.addFolder(".", index);
+        builder.addFolder("..", parent);
+        builder.addNode(name, name, first);
     }
     return builder.finish();
 }
 
 void Archive::add(const std::string& folder, const std::string& name, Bytes data) {
-    if (find(name) != nullptr) {
+    if (std::ranges::any_of(folders_ | std::views::values,
+                            [&](const Folder& files) { return files.contains(name); })) {
         fail("{} is already in the archive", name);
     }
-    folders_[folder].emplace(name, std::move(data));
+    folders_[folder.empty() ? topFolder() : folder].emplace(name, std::move(data));
 }
 
 void Archive::replace(std::string_view name, Bytes data) {
-    for (auto& [folder, files] : folders_) {
-        if (const auto found = files.find(name); found != files.end()) {
-            found->second = std::move(data);
-            return;
-        }
+    Bytes* const found = locate(folders_, name);
+    if (found == nullptr) {
+        fail("{} is not in archive {}", name, root_);
     }
-    fail("{} is not in archive {}", name, root_);
+    *found = std::move(data);
 }
 
-const Bytes* Archive::find(std::string_view name) const {
-    for (const auto& [folder, files] : folders_) {
-        if (const auto found = files.find(name); found != files.end()) {
-            return &found->second;
-        }
-    }
-    return nullptr;
-}
+const Bytes* Archive::find(std::string_view name) const { return locate(folders_, name); }
 
 const Bytes& Archive::get(std::string_view name) const {
     if (const Bytes* data = find(name)) {

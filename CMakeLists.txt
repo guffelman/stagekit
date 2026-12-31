@@ -29,8 +29,8 @@ add_library(stagekit SHARED
 add_library(stagekit::stagekit ALIAS stagekit)
 set_target_properties(stagekit PROPERTIES
     WINDOWS_EXPORT_ALL_SYMBOLS ON
-    LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}"
-    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}"
+    LIBRARY_OUTPUT_DIRECTORY "$<1:${CMAKE_BINARY_DIR}>"
+    RUNTIME_OUTPUT_DIRECTORY "$<1:${CMAKE_BINARY_DIR}>"
 )
 embed_files(stagekit stagekit::embedded utility/embedded.hpp
     kBakeColors      templates/blender/bake_colors.py

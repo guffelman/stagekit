@@ -10,7 +10,7 @@
 namespace stagekit::play {
 namespace {
 
-constexpr const char* kRepoUrl = "https://github.com/Linifadomra/Courage-Rebirthed.git";
+constexpr const char* kRepoUrl = "https://github.com/Linifadomra/Courage-Reborn.git";
 constexpr const char* kCommit = "9f035402340b69f4e96da188468668023b343a06";
 
 class Builder {

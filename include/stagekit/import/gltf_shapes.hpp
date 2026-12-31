@@ -24,6 +24,7 @@ struct UvPlace {
 
 [[nodiscard]] UvPlace uvPlaceOf(const Json& reference);
 [[nodiscard]] bool shareUvs(const Json& one, const Json& other);
+[[nodiscard]] std::vector<float> shapeAmounts(const Json& node, const Json& mesh);
 void addShapeKeys(const GltfFile& file, std::vector<Vertex>& vertices, const Json& primitive,
                   const std::vector<float>& amounts);
 [[nodiscard]] std::vector<std::size_t> cornersOf(const GltfFile& file, const Json& primitive,

@@ -15,6 +15,7 @@
 #include "stagekit/framework/script_info.hpp"
 #include "stagekit/utility/error.hpp"
 #include "stagekit/utility/files.hpp"
+#include "stagekit/utility/json_text.hpp"
 #include "stagekit/utility/text.hpp"
 
 namespace stagekit::play {
@@ -104,7 +105,7 @@ private:
             return true;
         }
         if (event.text.starts_with(kTestReport)) {
-            readTest(json::parse(event.text.substr(kTestReport.size())), game);
+            readTest(parseJson(event.text.substr(kTestReport.size())), game);
         }
         return event.text != "done";
     }

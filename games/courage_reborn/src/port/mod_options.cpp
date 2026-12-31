@@ -7,6 +7,7 @@
 #include "stagekit/framework/option_json.hpp"
 #include "stagekit/utility/error.hpp"
 #include "stagekit/utility/files.hpp"
+#include "stagekit/utility/json_text.hpp"
 
 namespace stagekit::courage {
 namespace {
@@ -24,7 +25,7 @@ json readObject(const fs::path& file) {
     if (!fs::is_regular_file(file)) {
         return json::object();
     }
-    json in = json::parse(readText(file), nullptr, false);
+    json in = parseJson(readText(file), DamagedJson::IsDiscarded);
     if (!in.is_object()) {
         fail("{} is not a settings file", file.string());
     }

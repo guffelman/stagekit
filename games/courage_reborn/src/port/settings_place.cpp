@@ -1,5 +1,6 @@
 #include "port/settings_place.hpp"
 
+#include "game/links.hpp"
 #include "port/home.hpp"
 
 namespace stagekit::courage {
@@ -25,7 +26,16 @@ GameSettings settingsOf(const GamePlace& place) {
     return readGameSettings(fs::exists(file) ? file : userSettings(place.program));
 }
 
+fs::path safeData(const fs::path& home) {
+    const fs::path own = fs::absolute(home);
+    requireNoLinkTo(own.parent_path().parent_path(), own);
+    fs::path out = dataIn(own);
+    requireInside(own, out);
+    return out;
+}
+
 void writeSettings(const fs::path& home, const GameSettings& settings) {
+    (void)safeData(home);
     const fs::path file = settingsIn(home);
     fs::create_directories(file.parent_path());
     writeGameSettings(file, settings);

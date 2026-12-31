@@ -9,6 +9,7 @@
 #include "courage/stage/mission.hpp"
 #include "mod/mod_actions.hpp"
 #include "stagekit/utility/error.hpp"
+#include "stagekit/utility/json_text.hpp"
 
 namespace stagekit {
 namespace {
@@ -55,7 +56,7 @@ void checkStep(const json& step, const std::string& label) {
 void checkMissions(std::string_view missions) {
     std::set<std::string> keys;
     std::set<int> taken;
-    for (const json& mission : json::parse(missions)) {
+    for (const json& mission : parseJson(missions)) {
         const std::string name = mission.at("name");
         const int number = mission.at("number");
         (void)missionMark(number, 0);
@@ -74,7 +75,7 @@ void checkMissions(std::string_view missions) {
 }
 
 std::string gameMissions(std::string_view missions) {
-    json out = json::parse(missions);
+    json out = parseJson(missions);
     for (json& mission : out) {
         mission["mark"] = missionMark(mission.at("number"), 0);
     }

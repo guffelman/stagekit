@@ -5,6 +5,16 @@ local LONGEST_ANSWER = 4000
 local M = {}
 local printed = {}
 
+local function answerText()
+	local text = table.concat(printed, "\n")
+	if #text <= LONGEST_ANSWER then
+		return text
+	end
+	local short = text:sub(1, LONGEST_ANSWER)
+	local _, cutAt = utf8.len(short)
+	return if cutAt then short:sub(1, cutAt - 1) else short
+end
+
 function print(...)
 	local words = {}
 	for index = 1, select("#", ...) do
@@ -46,12 +56,12 @@ function M.run(name)
 	end
 	if not ok then
 		printed[#printed + 1] = firstLine(result)
-		error(table.concat(printed, "\n"):sub(1, LONGEST_ANSWER), 0)
+		error(answerText(), 0)
 	end
 	for index = 1, result.n do
 		printed[#printed + 1] = shown(result[index])
 	end
-	return table.concat(printed, "\n"):sub(1, LONGEST_ANSWER)
+	return answerText()
 end
 
 return M

@@ -248,6 +248,9 @@ float hermite(float time, const CurveKey& from, const CurveKey& to) {
 }  // namespace
 
 float EmitterCurve::at(int frame) const {
+    if (keys.empty()) {
+        return 0;
+    }
     float time = static_cast<float>(frame);
     if (repeats) {
         time = std::fmod(time, std::floor(keys.back().time) + 1);

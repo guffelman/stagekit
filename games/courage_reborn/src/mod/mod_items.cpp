@@ -10,6 +10,7 @@
 #include "courage/stage/talk.hpp"
 #include "mod/mod_actions.hpp"
 #include "stagekit/utility/error.hpp"
+#include "stagekit/utility/json_text.hpp"
 
 namespace stagekit {
 namespace {
@@ -63,7 +64,7 @@ void checkItems(std::string_view items) {
     static const json known = json::parse(courage::embedded::kItems);
     std::set<std::string> keys;
     std::set<int> taken;
-    for (const json& item : json::parse(items)) {
+    for (const json& item : parseJson(items)) {
         const std::string name = item.at("name");
         const int number = item.at("number");
         if (std::ranges::find(ownItemNumbers(), number) == ownItemNumbers().end()) {
@@ -95,7 +96,7 @@ void checkItems(std::string_view items) {
 
 std::string gameItems(std::string_view items) {
     json out = json::array();
-    for (const json& item : json::parse(items)) {
+    for (const json& item : parseJson(items)) {
         json made = item;
         made["text"] = latinText(talkText(item.at("text").get<std::string>(), {kFoundWidth}));
         made["slot"] = slotOf(item.at("number"));
@@ -126,7 +127,7 @@ const ItemUses& readyUses() {
 
 ItemUses usesOf(std::string_view items, const ItemUses& own) {
     ItemUses out;
-    for (const json& item : json::parse(items)) {
+    for (const json& item : parseJson(items)) {
         const std::string use = item.at("use");
         if (use.empty()) {
             continue;
