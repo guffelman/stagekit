@@ -5,12 +5,14 @@
 #include <utility>
 
 #include "courage/level/exits.hpp"
+#include "courage/level/game_stage.hpp"
 #include "courage/level/layout_patch.hpp"
 #include "courage/level/saved_object.hpp"
 #include "stagekit/project/scripts.hpp"
 #include "stagekit/utility/error.hpp"
 #include "stagekit/utility/files.hpp"
 #include "stagekit/utility/json_numbers.hpp"
+#include "stagekit/utility/json_text.hpp"
 #include "stagekit/utility/project_paths.hpp"
 
 namespace stagekit::level {
@@ -20,16 +22,20 @@ using nlohmann::json;
 
 constexpr int kVersion = 2;
 constexpr const char* kCreatures = "creatures";
+constexpr const char* kFile = "file";
 
 json linksToJson(const std::vector<ScriptLink>& links, const Scene& scene) {
     json out = json::array();
     for (const auto& [name, method, id] : links) {
         if (const Object* target = scene.find(id)) {
             const auto& [x, y, z] = target->position;
-            out.push_back({{"name", name},
-                           {"method", method},
-                           {"actor", target->name},
-                           {"position", {x, y, z}}});
+            json& link = out.emplace_back(json{{"name", name},
+                                               {"method", method},
+                                               {"actor", target->name},
+                                               {"position", {x, y, z}}});
+            if (!target->isCreature()) {
+                link[kFile] = scene.files()[target->file].archive;
+            }
         }
     }
     return out;
@@ -98,8 +104,10 @@ const Object* findCreature(const Scene& scene, const json& in) {
 ObjectId findTarget(const json& link, const Change& change, const Scene& scene) {
     const auto name = link.at("actor").get<std::string>();
     const Vec3 position = readVec3(link.at("position"));
+    const auto archive = link.value(kFile, std::string());
     const auto isTarget = [&](const Object& object) {
-        return object.takesScript() && object.name == name && object.position == position;
+        return object.takesScript() && object.name == name && object.position == position &&
+               (archive.empty() || scene.files()[object.file].archive == archive);
     };
     if (const auto found = std::ranges::find_if(change.after, isTarget);
         found != change.after.end()) {
@@ -126,8 +134,14 @@ std::vector<ScriptLink> readLinks(const json& in, const Change& change, const Sc
 std::vector<PlaceLink> readPlaceLinks(const json& in) {
     std::vector<PlaceLink> out;
     for (const json& link : in.value("scriptLinks", json::array())) {
-        out.push_back({link.at("name").get<std::string>(), link.at("method").get<std::string>(),
-                       readVec3(link.at("position"))});
+        PlaceLink& read = out.emplace_back();
+        read.name = link.at("name").get<std::string>();
+        read.method = link.at("method").get<std::string>();
+        read.target = readVec3(link.at("position"));
+        if (const auto file = link.value(kFile, std::string()); !file.empty()) {
+            read.actor = link.at("actor").get<std::string>();
+            read.room = roomOf(file);
+        }
     }
     return out;
 }
@@ -160,7 +174,7 @@ Swaps readSwaps(const json& in) {
 }
 
 json readChanges(const std::filesystem::path& file) {
-    json out = json::parse(readText(file));
+    json out = parseJson(readText(file));
     if (out.at("version") != kVersion) {
         fail("{} was saved by another version of stageforge", file.string());
     }
@@ -255,8 +269,16 @@ std::vector<ScriptPlace> readScriptPlaces(const std::filesystem::path& file) {
     for (const json* list : {&in.at("changed"), &in.at("added"), &creatures}) {
         for (const json& item : *list) {
             if (item.contains("script")) {
-                out.push_back({item.at("script").get<std::string>(), readVec3(item.at("position")),
-                               readScriptValues(item), readPlaceLinks(item)});
+                ScriptPlace& place = out.emplace_back();
+                place.script = item.at("script").get<std::string>();
+                place.position = readVec3(item.at("position"));
+                place.values = readScriptValues(item);
+                place.links = readPlaceLinks(item);
+                const auto archive = item.value(kFile, std::string());
+                if (list != &creatures && !archive.empty()) {
+                    place.actor = item.value("name", std::string());
+                    place.room = roomOf(archive);
+                }
             }
         }
     }

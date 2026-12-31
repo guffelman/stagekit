@@ -285,11 +285,19 @@ std::vector<Vertex> GltfMeshes::readVertices(const Json& attributes,
     return out;
 }
 
+MeshParts GltfMeshes::read(const Json& node) {
+    const Json& mesh = file_.item("meshes", node.at("mesh").get<std::size_t>());
+    return read(mesh, shapeAmounts(node, mesh));
+}
+
 MeshParts GltfMeshes::read(std::size_t mesh) {
-    MeshParts out;
     const Json& entry = file_.item("meshes", mesh);
-    const auto shapes = entry.value("weights", std::vector<float>{});
-    for (const Json& primitive : entry.at("primitives")) {
+    return read(entry, shapeAmounts(Json::object(), entry));
+}
+
+MeshParts GltfMeshes::read(const Json& mesh, const std::vector<float>& shapes) {
+    MeshParts out;
+    for (const Json& primitive : mesh.at("primitives")) {
         const MeshMaterial& source = material(primitive);
         out.model.materials.push_back(source.material);
         out.model.materials.back().textures[0] = out.model.textures.size();

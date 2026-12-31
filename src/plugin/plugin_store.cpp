@@ -10,6 +10,7 @@
 #include "stagekit/plugin/open_plugin.hpp"
 #include "stagekit/utility/error.hpp"
 #include "stagekit/utility/files.hpp"
+#include "stagekit/utility/json_text.hpp"
 #include "stagekit/utility/process.hpp"
 #include "stagekit/utility/sha256.hpp"
 
@@ -58,7 +59,7 @@ Allowed readAllowed(const fs::path& file) {
         return {};
     }
     try {
-        return nlohmann::json::parse(readText(file)).get<Allowed>();
+        return parseJson(readText(file)).get<Allowed>();
     } catch (const nlohmann::json::exception&) {
         fail("{} is damaged, delete it and allow your plugins again", file.string());
     }
@@ -66,7 +67,7 @@ Allowed readAllowed(const fs::path& file) {
 
 void readAbout(InstalledPlugin& plugin, const fs::path& folder, const fs::path& libraries) {
     try {
-        const auto about = nlohmann::json::parse(readText(folder / kPluginFile));
+        const auto about = parseJson(readText(folder / kPluginFile));
         plugin.title = about.at("title").get<std::string>();
         plugin.about = about.value("about", std::string());
         plugin.version = about.at("version").get<std::string>();

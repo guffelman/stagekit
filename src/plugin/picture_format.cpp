@@ -12,6 +12,7 @@ namespace stagekit {
 namespace {
 
 constexpr std::array<std::string_view, 4> kStarts{"\x89PNG", "\xFF\xD8", "BM", "8BPS"};
+constexpr const char* kPixels = "--pixels";
 constexpr std::array<std::uint8_t, 6> kTgaKinds{1, 2, 3, 9, 10, 11};
 
 bool isTga(ByteView start) {
@@ -28,7 +29,7 @@ public:
                 .title = "Pictures",
                 .reads = pictureEndings(),
                 .writes = {".png"},
-                .options = {{"--pixels", "how wide a picture of a model gets"}}};
+                .options = {{kPixels, "how wide a picture of a model gets"}}};
     }
 
     bool recognises(ByteView start) const override {
@@ -44,6 +45,9 @@ public:
     std::vector<std::string> write(const Asset& asset, const std::filesystem::path& file,
                                    const OptionValues& options) const override {
         const auto* picture = std::get_if<PictureAsset>(&asset.content);
+        if (picture != nullptr && options.contains(kPixels)) {
+            fail("{} is only for a picture of a model", kPixels);
+        }
         const Image image = picture != nullptr ? picture->image : draw_(asset, options);
         writeFile(file, image.png(PngFormat::Rgba));
         return {};

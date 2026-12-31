@@ -1,5 +1,4 @@
 include(FetchContent)
-set(FETCHCONTENT_TRY_FIND_PACKAGE_MODE OPT_IN)
 
 FetchContent_Declare(nlohmann_json
     URL https://github.com/nlohmann/json/releases/download/v3.12.0/json.tar.xz
@@ -34,7 +33,33 @@ FetchContent_Declare(luau
     EXCLUDE_FROM_ALL
     SYSTEM
 )
-FetchContent_MakeAvailable(nlohmann_json tomlplusplus stb miniaudio luau)
+set(ZLIB_BUILD_SHARED OFF CACHE BOOL "" FORCE)
+set(ZLIB_BUILD_TESTING OFF CACHE BOOL "" FORCE)
+set(ZLIB_INSTALL OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(zlib
+    URL https://github.com/madler/zlib/releases/download/v1.3.2/zlib-1.3.2.tar.gz
+    DOWNLOAD_EXTRACT_TIMESTAMP OFF
+    EXCLUDE_FROM_ALL
+    SYSTEM
+    OVERRIDE_FIND_PACKAGE
+)
+set(ZSTD_BUILD_PROGRAMS OFF CACHE BOOL "" FORCE)
+set(ZSTD_BUILD_SHARED OFF CACHE BOOL "" FORCE)
+set(ZSTD_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(ZSTD_LEGACY_SUPPORT OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(zstd
+    URL https://github.com/facebook/zstd/releases/download/v1.5.7/zstd-1.5.7.tar.gz
+    DOWNLOAD_EXTRACT_TIMESTAMP OFF
+    SOURCE_SUBDIR build/cmake
+    EXCLUDE_FROM_ALL
+    SYSTEM
+)
+FetchContent_MakeAvailable(nlohmann_json tomlplusplus stb miniaudio luau zlib zstd)
+if(NOT TARGET ZLIB::ZLIB)
+    add_library(ZLIB::ZLIB ALIAS zlibstatic)
+endif()
+set(ZSTD_LIBRARIES libzstd_static)
+set(ZSTD_INCLUDE_DIRS "${zstd_SOURCE_DIR}/lib")
 add_library(stagekit_stb INTERFACE)
 target_include_directories(stagekit_stb SYSTEM INTERFACE "${stb_SOURCE_DIR}")
 add_library(stagekit_miniaudio INTERFACE)
@@ -48,7 +73,8 @@ FetchContent_Declare(siphon
 )
 FetchContent_MakeAvailable(siphon)
 
-foreach(_target Luau.Analysis Luau.Ast Luau.Bytecode Luau.Common Luau.Compiler Luau.VM siphon gc_disc gc_dol gc_util)
+foreach(_target Luau.Analysis Luau.Ast Luau.Bytecode Luau.Common Luau.Compiler Luau.VM siphon gc_disc gc_dol gc_util
+        zlibstatic libzstd_static)
     set_target_properties(${_target} PROPERTIES
         C_VISIBILITY_PRESET hidden
         CXX_VISIBILITY_PRESET hidden

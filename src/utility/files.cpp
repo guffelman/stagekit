@@ -1,11 +1,61 @@
 #include "stagekit/utility/files.hpp"
 
 #include <algorithm>
+#include <cstdio>
 #include <cstdlib>
 #include <fstream>
+#include <memory>
 #include <random>
 
 namespace stagekit {
+namespace {
+
+struct CloseFile {
+    void operator()(std::FILE* file) const { std::fclose(file); }
+};
+using OpenFile = std::unique_ptr<std::FILE, CloseFile>;
+
+OpenFile createNew(const std::filesystem::path& path) {
+#ifdef _WIN32
+    return OpenFile(_wfopen(path.c_str(), L"wbx"));
+#else
+    return OpenFile(std::fopen(path.c_str(), "wbx"));
+#endif
+}
+
+class Draft {
+public:
+    explicit Draft(const std::filesystem::path& folder) {
+        std::random_device random;
+        path_ = folder / std::format(".{:08x}{:08x}.new", random(), random());
+        file_ = createNew(path_);
+        if (!file_) {
+            fail("cannot write into {}", folder.string());
+        }
+    }
+    ~Draft() {
+        file_.reset();
+        std::error_code ignored;
+        std::filesystem::remove(path_, ignored);
+    }
+    Draft(const Draft&) = delete;
+    Draft& operator=(const Draft&) = delete;
+
+    void replace(const std::filesystem::path& target, ByteView data) {
+        const bool written = std::fwrite(data.data(), 1, data.size(), file_.get()) == data.size();
+        const bool closed = std::fclose(file_.release()) == 0;
+        if (!written || !closed) {
+            fail("cannot write {}", target.string());
+        }
+        std::filesystem::rename(path_, target);
+    }
+
+private:
+    std::filesystem::path path_;
+    OpenFile file_;
+};
+
+}  // namespace
 
 Bytes readFile(const std::filesystem::path& path) {
     std::ifstream in(path, std::ios::binary);
@@ -46,10 +96,10 @@ void writeText(const std::filesystem::path& path, std::string_view text) {
 }
 
 void replaceFile(const std::filesystem::path& path, ByteView data) {
-    std::filesystem::path draft = path;
-    draft += ".new";
-    writeFile(draft, data);
-    std::filesystem::rename(draft, path);
+    if (path.has_parent_path()) {
+        std::filesystem::create_directories(path.parent_path());
+    }
+    Draft(path.parent_path()).replace(path, data);
 }
 
 void replaceText(const std::filesystem::path& path, std::string_view text) {

@@ -1,5 +1,7 @@
 file(GLOB_RECURSE _sources CONFIGURE_DEPENDS src/*.cpp)
 list(FILTER _sources EXCLUDE REGEX "/src/(cli|play)/|/home_[a-z]+\\.cpp$")
+set(STAGEKIT_FEATURES "${CMAKE_CURRENT_SOURCE_DIR}/features" CACHE PATH
+    "Features to use when the program has none beside it")
 add_library(stagekit_courage SHARED
     ${_sources}
     src/port/home_$<IF:$<BOOL:${WIN32}>,windows,posix>.cpp
@@ -48,6 +50,7 @@ embed_files(stagekit_courage stagekit::courage::embedded courage/embedded.hpp
     kItemStarter     features/itemkit/starter.luau
     kItemUse         templates/item_use.luau
     kItemUses        data/item_uses.json
+    kItemWheel       templates/item_wheel.luau
     kLampScripts     templates/parts/lamps.luau
     kLifeBar         templates/life_bar.luau
     kLinkMotions     templates/link_motions.luau
@@ -144,7 +147,7 @@ embed_files(stagekit_courage stagekit::courage::embedded courage/embedded.hpp
 )
 target_include_directories(stagekit_courage PUBLIC include PRIVATE src)
 target_compile_definitions(stagekit_courage PRIVATE
-    STAGEKIT_DEFAULT_FEATURES="${CMAKE_CURRENT_SOURCE_DIR}/features")
+    STAGEKIT_DEFAULT_FEATURES="${STAGEKIT_FEATURES}")
 target_link_libraries(stagekit_courage
     PUBLIC stagekit::stagekit
     PRIVATE

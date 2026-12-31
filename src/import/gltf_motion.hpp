@@ -48,6 +48,7 @@ struct Motion {
     float seconds = 0;
 
     [[nodiscard]] static Motion read(const std::filesystem::path& path, const std::string& name);
+    [[nodiscard]] std::size_t lastFrame(const std::filesystem::path& path) const;
 };
 
 }  // namespace stagekit::importer

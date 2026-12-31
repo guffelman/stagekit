@@ -24,8 +24,8 @@ function(stagekit_bundle_plugin target name)
         OUTPUT_NAME ${name}
         PREFIX ""
         WINDOWS_EXPORT_ALL_SYMBOLS ON
-        LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}"
-        RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}"
+        LIBRARY_OUTPUT_DIRECTORY "$<1:${CMAKE_BINARY_DIR}>"
+        RUNTIME_OUTPUT_DIRECTORY "$<1:${CMAKE_BINARY_DIR}>"
         BUILD_RPATH $<IF:$<PLATFORM_ID:Darwin>,@loader_path,$ORIGIN>
     )
     if(MINGW)

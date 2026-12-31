@@ -10,6 +10,7 @@
 #include "courage/embedded.hpp"
 #include "stagekit/framework/option_json.hpp"
 #include "stagekit/utility/error.hpp"
+#include "stagekit/utility/json_text.hpp"
 
 namespace stagekit {
 namespace {
@@ -139,7 +140,7 @@ GameOptions listOptions(const json& menu, const json& values) {
 GameOptions knownOptions() { return listOptions(known().at("menu"), known().at("values")); }
 
 GameOptions readOptions(std::string_view menu, std::string_view values) {
-    return listOptions(json::parse(menu), json::parse(values));
+    return listOptions(parseJson(menu), parseJson(values));
 }
 
 void readConfig(GameOptions& options, const GameSettings& settings) {

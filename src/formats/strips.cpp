@@ -103,10 +103,53 @@ private:
     std::map<std::pair<std::size_t, std::size_t>, std::vector<Neighbor>> edges_;
 };
 
+using Triangle = std::span<const std::size_t>;
+
+std::optional<std::size_t> across(Triangle triangle, std::size_t from, std::size_t to) {
+    for (std::size_t turn = 0; turn < kCorners; ++turn) {
+        if (triangle[turn] == from && triangle[(turn + 1) % kCorners] == to) {
+            return triangle[(turn + 2) % kCorners];
+        }
+    }
+    return std::nullopt;
+}
+
+std::optional<std::size_t> following(const std::vector<std::size_t>& strip, Triangle next) {
+    const std::size_t left = strip.end()[-2];
+    const std::size_t right = strip.back();
+    const bool isTurned = strip.size() % 2 != 0;
+    return isTurned ? across(next, right, left) : across(next, left, right);
+}
+
+std::vector<std::size_t> startOf(Triangle triangle, Triangle next) {
+    std::vector<std::size_t> out(triangle.begin(), triangle.end());
+    for (std::size_t turn = 0; turn < kCorners && !next.empty() && !following(out, next); ++turn) {
+        std::ranges::rotate(out, out.begin() + 1);
+    }
+    return out;
+}
+
 }  // namespace
 
 std::vector<std::vector<std::size_t>> stripsOf(std::span<const std::size_t> triangles) {
     return StripBuilder(triangles).build();
+}
+
+std::vector<std::vector<std::size_t>> stripsInOrder(std::span<const std::size_t> triangles) {
+    std::vector<std::vector<std::size_t>> out;
+    for (std::size_t first = 0; first < triangles.size(); first += kCorners) {
+        const Triangle triangle = triangles.subspan(first, kCorners);
+        if (!out.empty() && out.back().size() < kMaxStrip) {
+            if (const auto next = following(out.back(), triangle)) {
+                out.back().push_back(*next);
+                continue;
+            }
+        }
+        const std::size_t after = first + kCorners;
+        out.push_back(startOf(
+            triangle, after < triangles.size() ? triangles.subspan(after, kCorners) : Triangle{}));
+    }
+    return out;
 }
 
 }  // namespace stagekit::model

@@ -7,6 +7,8 @@
 #include <system_error>
 #include <vector>
 
+#include "game/links.hpp"
+
 namespace stagekit::courage {
 namespace {
 
@@ -30,6 +32,7 @@ void linkFile(const fs::path& from, const fs::path& to) {
 }
 
 void linkFolder(const fs::path& from, const fs::path& to) {
+    requireInside(from.parent_path(), from);
     std::set<fs::path> wanted;
     for (const auto& entry : fs::recursive_directory_iterator(from)) {
         if (entry.is_regular_file()) {

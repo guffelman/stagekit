@@ -25,6 +25,9 @@ std::string endOf(const std::string& text) {
 
 void BlenderWorker::run(std::string_view script, const fs::path& source, const fs::path& target) {
     const std::lock_guard lock(mutex_);
+    if (isStopped_) {
+        fail("Blender was stopped");
+    }
     if (!process_ || process_->exitCode()) {
         start();
     }
@@ -62,6 +65,10 @@ void BlenderWorker::start() {
 std::string BlenderWorker::waitForAnswer() {
     const fs::path answer = folder_.path() / "answer.txt";
     while (!fs::exists(answer)) {
+        if (isStopped_) {
+            process_.reset();
+            fail("Blender was stopped");
+        }
         if (const auto code = process_->exitCode(); code && !fs::exists(answer)) {
             fail("Blender stopped (exit code {})\n{}", *code, endOf(log()));
         }

@@ -102,6 +102,7 @@ private:
         std::string text;
         Answered answered;
         Clock::time_point sent;
+        Clock::time_point firstSent;
     };
     struct Message;
     using Handler = void (GameLink::*)(const Message& message);
@@ -131,6 +132,8 @@ private:
     void readLooks(std::string_view records);
     void finish(const Message& message);
     void sendJobs(Clock::time_point now);
+    void dropLateJobs(Clock::time_point now);
+    void restartSession();
 
     std::unique_ptr<LocalSocket> socket_;
     std::unique_ptr<link::LinkMod> mod_;

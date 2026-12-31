@@ -11,6 +11,7 @@
 namespace stagekit {
 
 [[nodiscard]] std::string blenderProgram();
+void stopBlender();
 [[nodiscard]] std::vector<std::string> liveBlender(const std::filesystem::path& blend,
                                                    std::string_view surfaces);
 [[nodiscard]] std::filesystem::path newestVersion(const std::filesystem::path& file);

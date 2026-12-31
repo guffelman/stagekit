@@ -15,6 +15,7 @@ namespace {
 namespace fs = std::filesystem;
 
 constexpr std::string_view kFolder = "crash_dumps";
+constexpr std::string_view kReport = "crash.txt";
 constexpr std::string_view kFinished = "=== END CRASH REPORT ===";
 constexpr std::string_view kSignal = "_sigtramp";
 constexpr std::string_view kHidden = "(anonymous namespace)::";
@@ -56,9 +57,13 @@ std::optional<Crash> findCrash(const fs::path& data, fs::file_time_type since) {
         if (entry.last_write_time() < since) {
             continue;
         }
-        const std::string report = readText(entry.path());
+        const fs::path file = entry.is_directory() ? entry.path() / kReport : entry.path();
+        if (!fs::is_regular_file(file)) {
+            continue;
+        }
+        const std::string report = readText(file);
         if (report.find(kFinished) != std::string::npos) {
-            return Crash{entry.path(), readCalls(report)};
+            return Crash{file, readCalls(report)};
         }
     }
     return std::nullopt;

@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <format>
+#include <optional>
 #include <ranges>
 
 #include "courage/embedded.hpp"
@@ -116,21 +117,32 @@ std::string spotText(const Vec3& position) {
     return std::format("x = {}, y = {}, z = {}", position.x, position.y, position.z);
 }
 
+std::string whoText(const std::string& actor, std::optional<unsigned> room) {
+    std::string out;
+    if (!actor.empty()) {
+        out += std::format(", actor = {}", jsonText(actor));
+    }
+    if (room) {
+        out += std::format(", room = {}", *room);
+    }
+    return out;
+}
+
 std::string linkList(const std::vector<PlaceLink>& links) {
     std::string out;
-    for (const auto& [name, method, target] : links) {
-        out += std::format("{{ name = {}, method = {}, {} }}, ", jsonText(name), jsonText(method),
-                           spotText(target));
+    for (const auto& [name, method, target, actor, room] : links) {
+        out += std::format("{{ name = {}, method = {}, {}{} }}, ", jsonText(name), jsonText(method),
+                           spotText(target), whoText(actor, room));
     }
     return out;
 }
 
 std::string placeList(const StageMod& stage) {
     std::string out = "\t\tplaced = {\n";
-    for (const auto& [script, position, values, links] : stage.placed) {
-        out +=
-            std::format("\t\t\t{{ script = {}, {}, values = {{ {}}}, links = {{ {}}} }},\n",
-                        jsonText(script), spotText(position), valueList(values), linkList(links));
+    for (const auto& [script, position, values, links, actor, room] : stage.placed) {
+        out += std::format("\t\t\t{{ script = {}, {}{}, values = {{ {}}}, links = {{ {}}} }},\n",
+                           jsonText(script), spotText(position), whoText(actor, room),
+                           valueList(values), linkList(links));
     }
     return out + "\t\t},\n";
 }
@@ -203,6 +215,7 @@ std::string lifecycle(const Mod& mod, const Extras& extras) {
             "\tItemUses.start(self, Items, itemUses, act, { scripts = tellScripts, actor = "
             "tellActor, "
             "hears = hears })\n";
+        shutdown += "\tItemUses.stop(self)\n\tItems.stop(self)\n";
     }
     if (!menuOf(mod).empty()) {
         init += "\tMenu.start(MOD_ID, act, tellScripts)\n";
@@ -232,11 +245,15 @@ std::string lifecycle(const Mod& mod, const Extras& extras) {
             "\tQuestions.start(MOD_ID)\n"
             "\tActorList.each(onCreate)\n"
             "\tstartSystems()\n"
+            "\tEvents.on(\"scene_load\", onSceneLoad)\n"
+            "\tEvents.on(\"scene_unload\", onSceneUnload)\n"
             "\tEvents.on(\"stagekit:scripts\", eachScript)\n"
             "\tEvents.on(\"stagekit:test\", onTest)\n"
             "\tEvents.on(\"stagekit:measure\", onMeasure)\n";
         shutdown +=
             "\tstopSystems()\n"
+            "\tEvents.off(\"scene_load\", onSceneLoad)\n"
+            "\tEvents.off(\"scene_unload\", onSceneUnload)\n"
             "\tEvents.off(\"stagekit:scripts\", eachScript)\n"
             "\tEvents.off(\"stagekit:test\", onTest)\n"
             "\tEvents.off(\"stagekit:measure\", onMeasure)\n";

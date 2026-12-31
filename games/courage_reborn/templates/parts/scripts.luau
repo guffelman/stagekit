@@ -73,11 +73,16 @@ local function resume(script, task)
 	task.done = task.done or coroutine.status(task.thread) == "dead"
 end
 
-function Base:start(work)
-	local task = { thread = coroutine.create(work), left = 0 }
-	table.insert(inside(self).tasks, task)
-	resume(self, task)
+local function begin(script, work, endsWithVisit)
+	local task = { thread = coroutine.create(work), left = 0, endsWithVisit = endsWithVisit }
+	table.insert(inside(script).tasks, task)
+	resume(script, task)
 	return task
+end
+
+function Base:start(work)
+	local outer = inside(self).task
+	return begin(self, work, outer and outer.endsWithVisit)
 end
 
 local function play(script, method, ...)
@@ -209,15 +214,36 @@ local function heightFrom(spot, home)
 	return beside and math.abs(home.y - spot.y) or math.huge
 end
 
+local FIND_KIND = "_Z17dStage_searchNamePKc"
+local PROCESS, ARGUMENT = Memory.offsetIn("dStage_objectNameInf", "procname"), Memory.offsetIn("dStage_objectNameInf", "argument")
+local kinds = {}
+
+local function kindNamed(name)
+	if kinds[name] == nil then
+		local found = Mixin.call(FIND_KIND, { "ptr" }, { Mixin.cstr(name) })
+		kinds[name] = if found then { process = Mixin.read(found, PROCESS, "i16"), argument = Mixin.read(found, ARGUMENT, "i8") } else false
+	end
+	return kinds[name]
+end
+
+local function isNamed(actor, name)
+	local kind = kindNamed(name)
+	return not kind or kind.process == Actors.proc_of(actor) and kind.argument == Hook.View("fopAc_ac_c", actor).argument
+end
+
+local function isMeant(place, actor, home)
+	return (place.room == nil or place.room == home.roomNo) and (place.actor == nil or isNamed(actor, place.actor))
+end
+
 local function isTaken(id)
 	return id ~= nil and ActorClass.find_any(id) ~= nil
 end
 
-local function scriptAt(stage, home)
+local function scriptAt(stage, actor, home)
 	local found, nearest = nil, NEAR
 	for _, place in ipairs(stage.placed) do
-		local height = heightFrom(place, home)
-		if height < nearest and not isTaken(place.owner) then
+		local height = heightFrom(place, home.pos)
+		if height < nearest and not isTaken(place.owner) and isMeant(place, actor, home) then
 			found, nearest = place, height
 		end
 	end
@@ -227,9 +253,9 @@ end
 local function meet(stage, actor, home, script)
 	for _, place in ipairs(stage.placed) do
 		for _, link in ipairs(place.links) do
-			local height = heightFrom(link, home)
-			local isNearer = height < (link.height or NEAR)
-			if isNearer or height == link.height and not isTaken(link.id) then
+			local height = heightFrom(link, home.pos)
+			local isBetter = height < (link.height or NEAR) or height == link.height and not isTaken(link.id)
+			if isBetter and isMeant(link, actor, home) then
 				link.id, link.script, link.height = ActorClass.id_of(actor), script, height
 			end
 		end
@@ -272,8 +298,8 @@ local function onCreate(actor)
 	if stage == nil then
 		return
 	end
-	local home = view.home.pos
-	local placed = scriptAt(stage, home)
+	local home = view.home
+	local placed = scriptAt(stage, actor, home)
 	if placed then
 		placed.owner = ActorClass.id_of(actor)
 		script = instance(stage.scripts, placed.script, placed)
@@ -284,6 +310,7 @@ end
 
 local arrived = nil
 local visit = nil
+local isBetweenScenes = false
 local everywhere = {}
 
 local function startSystems()
@@ -371,18 +398,48 @@ local function onTest(request)
 	end)
 end
 
+local function endVisit()
+	if arrived == nil then
+		return
+	end
+	tellVisitors("leave")
+	for _, script in ipairs(visitors()) do
+		for _, task in ipairs(inside(script).tasks) do
+			task.done = task.done or task.endsWithVisit
+		end
+	end
+	arrived, visit = nil, nil
+	forgetGone()
+end
+
+local function beginVisit(arrival)
+	local stage = stages[World.current_stage()]
+	arrived = arrival
+	visit = stage and stage.scripts.stage and instance(stage.scripts, "stage")
+	for _, script in ipairs(visitors()) do
+		if script.enter then
+			begin(script, function()
+				script:enter()
+			end, true)
+		end
+	end
+end
+
+local function onSceneUnload()
+	isBetweenScenes = true
+	endVisit()
+end
+
+local function onSceneLoad()
+	isBetweenScenes = false
+end
+
 function M:tick(delta)
-	local link = Player.actor()
+	local link = if isBetweenScenes then nil else Player.actor()
 	local arrival = if link then ActorClass.id_of(link) else arrived
 	if arrival ~= arrived then
-		tellVisitors("leave")
-		local stage = stages[World.current_stage()]
-		arrived = arrival
-		forgetGone()
-		visit = stage and stage.scripts.stage and instance(stage.scripts, "stage")
-		for _, script in ipairs(visitors()) do
-			play(script, "enter")
-		end
+		endVisit()
+		beginVisit(arrival)
 	end
 	local pace = { delta = delta }
 	Events.fire("stagekit:pace", pace)

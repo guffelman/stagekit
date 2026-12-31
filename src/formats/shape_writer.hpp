@@ -73,9 +73,7 @@ private:
     void addGroup(const Mesh& mesh, const MatrixGroup& group,
                   std::span<const std::uint32_t> attributes, TriangleOrder order);
     void addStrips(const Mesh& mesh, const MatrixGroup& group,
-                   std::span<const std::uint32_t> attributes);
-    void addTriangles(const Mesh& mesh, const MatrixGroup& group,
-                      std::span<const std::uint32_t> attributes);
+                   std::span<const std::uint32_t> attributes, TriangleOrder order);
     [[nodiscard]] Bytes listed(const Mesh& mesh, const MatrixGroup& group, std::size_t corner,
                                std::span<const std::uint32_t> attributes);
 

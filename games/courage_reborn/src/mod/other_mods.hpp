@@ -8,6 +8,7 @@
 
 namespace stagekit::courage {
 
+void requireOwnFiles(const std::filesystem::path& mod);
 [[nodiscard]] ModInfo readMod(const std::filesystem::path& folder);
 [[nodiscard]] std::vector<std::filesystem::path> modFiles(const std::filesystem::path& folder);
 [[nodiscard]] std::vector<std::string> modClaims(const std::filesystem::path& folder);

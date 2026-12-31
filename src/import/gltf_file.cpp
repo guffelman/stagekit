@@ -10,11 +10,14 @@
 #include "stagekit/import/image_file.hpp"
 #include "stagekit/utility/base64.hpp"
 #include "stagekit/utility/files.hpp"
+#include "stagekit/utility/json_text.hpp"
+#include "stagekit/utility/project_paths.hpp"
 
 namespace stagekit::importer {
 namespace {
 
 constexpr std::size_t kMatrixComponents = 16;
+constexpr std::size_t kMostValues = 1U << 22U;
 
 constexpr std::array<std::string_view, 8> kKnownExtensions{
     "KHR_materials_unlit",     "KHR_texture_transform", "KHR_mesh_quantization",
@@ -35,6 +38,10 @@ T readLittle(ByteView data, std::size_t offset) {
     } else {
         return static_cast<T>(raw);
     }
+}
+
+std::string_view textOf(ByteView data) {
+    return {reinterpret_cast<const char*>(data.data()), data.size()};
 }
 
 std::string decodePercent(std::string_view text) {
@@ -116,10 +123,10 @@ const Json& list(const Json& object, const char* name) {
 
 std::vector<std::filesystem::path> modelParts(const std::filesystem::path& path) {
     std::vector<std::filesystem::path> out;
-    if (path.extension() != ".gltf") {
+    if (lowerExtension(path) != ".gltf") {
         return out;
     }
-    const auto root = Json::parse(readText(path), nullptr, false);
+    const auto root = parseJson(readText(path), DamagedJson::IsDiscarded);
     if (root.is_discarded()) {
         fail("{} is not a usable glTF file", path.string());
     }
@@ -147,7 +154,7 @@ void GltfFile::read() {
     if (data_.size() >= 12 && readLittle<std::uint32_t>(data_, 0) == gltf::kMagic) {
         readBinary();
     } else {
-        root_ = Json::parse(data_.begin(), data_.end());
+        root_ = parseJson(textOf(data_));
     }
     if (!root_.is_object()) {
         fail("this is not a glTF scene");
@@ -176,7 +183,7 @@ void GltfFile::readBinary() {
         }
         const ByteView chunk = data.subspan(at + 8, size);
         if (kind == gltf::kJsonChunk) {
-            root_ = Json::parse(chunk.begin(), chunk.end());
+            root_ = parseJson(textOf(chunk));
         } else if (kind == gltf::kBinChunk) {
             buffers_.push_back(chunk);
         }
@@ -335,9 +342,16 @@ std::vector<Vec4> GltfFile::vectors(std::size_t accessor) const {
     if (componentCount(entry.at("type").get<std::string>()) > 4) {
         fail("{} has a list of vectors of the wrong type", path_.string());
     }
-    std::vector<Vec4> out(entry.at("count").get<std::size_t>(), Vec4{0, 0, 0, 1});
+    AccessorView in;
+    const auto count = entry.at("count").get<std::size_t>();
     if (entry.contains("bufferView")) {
-        const AccessorView in = readFull(entry);
+        in = readFull(entry);
+    } else if (count > kMostValues) {
+        fail("{} has a list of {} values, and it can hold at most {}", path_.string(), count,
+             kMostValues);
+    }
+    std::vector<Vec4> out(count, Vec4{0, 0, 0, 1});
+    if (in.count > 0) {
         for (std::size_t index = 0; index < in.count; ++index) {
             for (std::size_t part = 0; part < in.components; ++part) {
                 out[index][part] = component(in, index, part);

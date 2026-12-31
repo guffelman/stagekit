@@ -7,6 +7,7 @@
 
 #include "import/blender_worker.hpp"
 #include "stagekit/utility/files.hpp"
+#include "stagekit/utility/project_paths.hpp"
 #include "stagekit/utility/text.hpp"
 #include "utility/embedded.hpp"
 
@@ -16,10 +17,14 @@ namespace {
 constexpr const char* kMacBlender = "/Applications/Blender.app/Contents/MacOS/Blender";
 constexpr const char* kWindowsBlenders = "C:/Program Files/Blender Foundation";
 
+BlenderWorker& worker() {
+    static BlenderWorker out;
+    return out;
+}
+
 void runScript(std::string_view script, const std::filesystem::path& source,
                const std::filesystem::path& target) {
-    static BlenderWorker worker;
-    worker.run(script, newestVersion(source), target);
+    worker().run(script, newestVersion(source), target);
 }
 
 std::string baked(std::string_view script) {
@@ -59,6 +64,8 @@ std::string blenderProgram() {
     return newest.empty() ? "blender" : newest.string();
 }
 
+void stopBlender() { worker().stop(); }
+
 std::vector<std::string> liveBlender(const std::filesystem::path& blend,
                                      std::string_view surfaces) {
     std::string panel(embedded::kLivePanel);
@@ -68,7 +75,7 @@ std::vector<std::string> liveBlender(const std::filesystem::path& blend,
 }
 
 std::filesystem::path newestVersion(const std::filesystem::path& file) {
-    if (file.extension() != ".blend") {
+    if (lowerExtension(file) != ".blend") {
         return file;
     }
     const std::filesystem::path live =

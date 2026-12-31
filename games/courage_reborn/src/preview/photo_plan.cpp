@@ -7,6 +7,7 @@
 
 #include "courage/preview/room_view.hpp"
 #include "stagekit/utility/files.hpp"
+#include "stagekit/utility/json_text.hpp"
 
 namespace stagekit::preview {
 namespace {
@@ -63,7 +64,7 @@ void PhotoPlan::write(const std::filesystem::path& path) const {
 PhotoPlan PhotoPlan::read(const std::filesystem::path& path) {
     PhotoPlan out;
     try {
-        const Json root = Json::parse(readText(path));
+        const Json root = parseJson(readText(path));
         out.stage = root.at("stage").get<std::string>();
         out.room = root.value("room", 0U);
         out.spawn = root.value("spawn", 0U);

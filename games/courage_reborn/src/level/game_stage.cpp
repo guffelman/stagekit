@@ -13,20 +13,6 @@ constexpr std::string_view kStages = "/res/Stage/";
 constexpr std::string_view kRoomEnd = "_00.arc";
 constexpr std::size_t kOffsetSize = 12;
 
-std::optional<unsigned> roomOf(std::string_view file) {
-    if (!file.starts_with('R') || !file.ends_with(kRoomEnd)) {
-        return std::nullopt;
-    }
-    const std::string_view digits = file.substr(1, file.size() - 1 - kRoomEnd.size());
-    const char* last = digits.data() + digits.size();
-    unsigned room = 0;
-    const auto [end, error] = std::from_chars(digits.data(), last, room);
-    if (error != std::errc{} || end != last) {
-        return std::nullopt;
-    }
-    return room;
-}
-
 std::optional<LayoutFile> layoutIn(Disc& disc, const std::string& path, std::string_view name,
                                    std::optional<unsigned> room) {
     const Archive archive = disc.archive(path);
@@ -39,6 +25,21 @@ std::optional<LayoutFile> layoutIn(Disc& disc, const std::string& path, std::str
 }
 
 }  // namespace
+
+std::optional<unsigned> roomOf(std::string_view file) {
+    file = file.substr(file.rfind('/') + 1);
+    if (!file.starts_with('R') || !file.ends_with(kRoomEnd)) {
+        return std::nullopt;
+    }
+    const std::string_view digits = file.substr(1, file.size() - 1 - kRoomEnd.size());
+    const char* last = digits.data() + digits.size();
+    unsigned room = 0;
+    const auto [end, error] = std::from_chars(digits.data(), last, room);
+    if (error != std::errc{} || end != last) {
+        return std::nullopt;
+    }
+    return room;
+}
 
 std::vector<std::string> stageNames(const Disc& disc) {
     std::set<std::string> names;

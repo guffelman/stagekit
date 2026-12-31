@@ -307,7 +307,7 @@ private:
         const std::vector<Matrix> bones = bonesOf(node);
         part.place = bones.empty() ? place : Matrix();
         const Json& mesh = file_.item("meshes", node["mesh"].get<std::size_t>());
-        const auto shapes = mesh.value("weights", std::vector<float>{});
+        const auto shapes = shapeAmounts(node, mesh);
         for (const Json& primitive : mesh.at("primitives")) {
             if (!list(primitive, "targets").empty()) {
                 lose("shape keys");

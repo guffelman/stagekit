@@ -28,11 +28,11 @@ GameOptions Options::readModOptions(const fs::path& home, const fs::path& folder
 
 void Options::setModOption(const fs::path& home, const fs::path& folder, const std::string& id,
                            const OptionValue& value) const {
-    courage::setModOption(dataIn(home), folder, id, value);
+    courage::setModOption(safeData(home), folder, id, value);
 }
 
 void Options::resetModOptions(const fs::path& home, const fs::path& folder) const {
-    courage::resetModOptions(dataIn(home), folder);
+    courage::resetModOptions(safeData(home), folder);
 }
 
 }  // namespace stagekit::courage

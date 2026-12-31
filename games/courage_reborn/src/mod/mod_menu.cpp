@@ -7,6 +7,7 @@
 
 #include "mod/mod_actions.hpp"
 #include "stagekit/utility/error.hpp"
+#include "stagekit/utility/json_text.hpp"
 
 namespace stagekit {
 namespace {
@@ -61,7 +62,7 @@ json fieldOf(const json& piece) {
 
 void checkMenu(std::string_view menu) {
     std::set<std::string> keys;
-    const json in = json::parse(menu);
+    const json in = parseJson(menu);
     (void)in.at("title").get<std::string>();
     for (const json& piece : in.at("pieces")) {
         const std::string kind = piece.at("kind");
@@ -87,7 +88,7 @@ void checkMenu(std::string_view menu) {
 }
 
 std::string menuSettings(std::string_view menu) {
-    const json in = json::parse(menu);
+    const json in = parseJson(menu);
     json sections = json::array({{{"title", ""}, {"fields", json::array()}}});
     for (const json& piece : in.at("pieces")) {
         if (piece.at("kind") == "heading") {

@@ -31,7 +31,6 @@ struct Tolerance {
 constexpr Tolerance kExact{4, 0.002F};
 constexpr Tolerance kClose{45, 0.05F};
 constexpr float kScaleTolerance = 0.0005F;
-constexpr std::size_t kMaxFrames = 32767;
 
 Angles unwind(Angles angles, const Angles& last) {
     for (std::size_t axis = 0; axis < angles.size(); ++axis) {
@@ -192,10 +191,7 @@ std::vector<std::string> motionNames(const std::filesystem::path& path) {
 JointAnimation readMotion(const std::filesystem::path& path, const Skeleton& skeleton, bool loops,
                           const std::string& name) {
     const Motion motion = Motion::read(path, name);
-    const auto last = static_cast<std::size_t>(std::lround(motion.seconds * kFramesPerSecond));
-    if (last >= kMaxFrames) {
-        fail("{} is too long", path.filename().string());
-    }
+    const std::size_t last = motion.lastFrame(path);
     std::vector<float> times;
     for (std::size_t frame = 0; frame <= last; ++frame) {
         times.push_back(static_cast<float>(frame) / kFramesPerSecond);

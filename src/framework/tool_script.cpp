@@ -17,6 +17,7 @@
 
 #include "stagekit/utility/error.hpp"
 #include "stagekit/utility/files.hpp"
+#include "stagekit/utility/json_text.hpp"
 #include "utility/embedded.hpp"
 
 namespace stagekit {
@@ -185,7 +186,7 @@ std::string run(ToolRun run, ToolText script, const std::string& arguments) {
     lua_setglobal(lua, "require");
     luaL_sandbox(lua);
 
-    json given = json::parse(arguments);
+    json given = parseJson(arguments);
     json answer;
     lua_pushcfunction(lua, runProtected, "run");
     lua_pushlightuserdata(lua, &given);

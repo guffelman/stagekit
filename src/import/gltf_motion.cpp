@@ -1,10 +1,16 @@
 #include "import/gltf_motion.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <string_view>
+
+#include "stagekit/formats/animation.hpp"
+#include "stagekit/utility/error.hpp"
 
 namespace stagekit::importer {
 namespace {
+
+constexpr float kMaxFrames = 32767;
 
 Quaternion toQuaternion(const Vec4& v) { return Quaternion{v[0], v[1], v[2], v[3]}.normalized(); }
 
@@ -201,6 +207,14 @@ Motion Motion::read(const std::filesystem::path& path, const std::string& name) 
         }
     }
     return out;
+}
+
+std::size_t Motion::lastFrame(const std::filesystem::path& path) const {
+    const float last = std::round(seconds * kFramesPerSecond);
+    if (!(last < kMaxFrames)) {
+        fail("{} is too long", path.filename().string());
+    }
+    return static_cast<std::size_t>(last);
 }
 
 }  // namespace stagekit::importer

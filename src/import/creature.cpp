@@ -17,6 +17,7 @@
 #include "stagekit/import/blender.hpp"
 #include "stagekit/import/motion.hpp"
 #include "stagekit/utility/files.hpp"
+#include "stagekit/utility/project_paths.hpp"
 
 namespace stagekit {
 namespace {
@@ -97,9 +98,9 @@ Bones readBones(const std::filesystem::path& path) {
 std::vector<float> readPoses(const std::filesystem::path& path, const Bones& bones,
                              const std::string& name) {
     const auto motion = importer::Motion::read(path, name);
-    const auto last = std::lround(motion.seconds * kFramesPerSecond);
+    const std::size_t last = motion.lastFrame(path);
     std::vector<float> out;
-    for (long frame = 0; frame <= last; ++frame) {
+    for (std::size_t frame = 0; frame <= last; ++frame) {
         for (const std::size_t node : bones.nodes) {
             addPose(motion.nodes[node].at(static_cast<float>(frame) / kFramesPerSecond), out);
         }
@@ -143,7 +144,7 @@ std::string plainName(std::string name) {
 }
 
 Creature Creature::read(const std::filesystem::path& path) {
-    if (path.extension() == ".blend") {
+    if (lowerExtension(path) == ".blend") {
         const TemporaryFolder work;
         const std::filesystem::path exported = work.path() / "creature.glb";
         exportCreature(path, exported);

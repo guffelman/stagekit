@@ -74,4 +74,6 @@ struct TextureAnimation {
     [[nodiscard]] static TextureTransform at(const Target& target, float frame);
 };
 
+[[nodiscard]] std::vector<std::string> recoloredMaterials(ByteView colorAnimation);
+
 }  // namespace stagekit

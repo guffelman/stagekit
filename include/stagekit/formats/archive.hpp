@@ -31,6 +31,8 @@ public:
     [[nodiscard]] auto files() const { return folders_ | std::views::values | std::views::join; }
 
 private:
+    [[nodiscard]] std::string topFolder() const;
+
     std::string root_;
     Folders folders_;
     std::vector<std::string> entries_;

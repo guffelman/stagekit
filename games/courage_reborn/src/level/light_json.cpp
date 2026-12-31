@@ -10,6 +10,7 @@
 #include "stagekit/utility/error.hpp"
 #include "stagekit/utility/files.hpp"
 #include "stagekit/utility/json_numbers.hpp"
+#include "stagekit/utility/json_text.hpp"
 
 namespace stagekit::level {
 namespace {
@@ -158,7 +159,7 @@ FlameLook readFlame(const json& in) {
 }
 
 StageLight readFirstLight(const std::filesystem::path& file) {
-    return readLight(json::parse(readText(file)).at(0));
+    return readLight(parseJson(readText(file)).at(0));
 }
 
 StageLight readLight(const json& in) {

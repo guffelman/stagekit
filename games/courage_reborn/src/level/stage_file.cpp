@@ -1,16 +1,18 @@
 #include "courage/level/stage_file.hpp"
 
 #include <algorithm>
-#include <map>
 #include <nlohmann/json.hpp>
+#include <set>
 
 #include "courage/level/land_file.hpp"
 #include "courage/level/light_json.hpp"
 #include "courage/level/saved_object.hpp"
 #include "courage/stage/stage.hpp"
+#include "game/links.hpp"
 #include "stagekit/utility/error.hpp"
 #include "stagekit/utility/files.hpp"
 #include "stagekit/utility/json_numbers.hpp"
+#include "stagekit/utility/json_text.hpp"
 
 namespace stagekit::level {
 namespace {
@@ -25,20 +27,26 @@ constexpr const char* kLamps = "lamps";
 constexpr const char* kSaveSlot = "saveSlot";
 constexpr const char* kInRoom = "inRoom";
 
-json readSettings(const fs::path& folder) { return json::parse(readText(folder / kSettings)); }
+json readSettings(const fs::path& folder) { return parseJson(readText(folder / kSettings)); }
 
 void writeSettings(const fs::path& folder, const json& settings) {
     replaceText(folder / kSettings, settings.dump(2) + "\n");
 }
 
 unsigned freeSaveSlot(const fs::path& folder) {
-    std::map<unsigned, int> uses;
+    std::set<unsigned> used;
     for (const std::string& stage : customStages(folder.parent_path())) {
-        if (stage != folder.filename()) {
-            ++uses[saveSlot(folder.parent_path() / stage)];
-        }
+        used.insert(saveSlot(folder.parent_path() / stage));
     }
-    return *std::ranges::min_element(kFreeSaveSlots, {}, [&](unsigned slot) { return uses[slot]; });
+    const auto free =
+        std::ranges::find_if(kFreeSaveSlots, [&](unsigned slot) { return !used.contains(slot); });
+    if (free == kFreeSaveSlots.end()) {
+        fail(
+            "the game can keep chests and switches for {} new stages, and this project already "
+            "has that many. Delete one you do not need",
+            kFreeSaveSlots.size());
+    }
+    return *free;
 }
 
 Object readOwnModel(const fs::path& folder, const json& in) {
@@ -52,7 +60,9 @@ Object readOwnModel(const fs::path& folder, const json& in) {
 
 void writeLandOf(const fs::path& folder, const Object& object) {
     if (object.land) {
-        writeLand(safePath(folder, object.model), *object.land);
+        const fs::path file = safePath(folder, object.model);
+        courage::requireNoLinkTo(folder, file);
+        writeLand(file, *object.land);
     }
 }
 
@@ -80,9 +90,10 @@ void createStage(const fs::path& folder, const fs::path& paints, const StageLigh
     }
     const std::string name = folder.filename().string();
     (void)Stage(name, name);
+    const unsigned slot = freeSaveSlot(folder);
     fs::create_directories(folder / "models");
     fs::copy_file(paints, folder / kPaintsFile);
-    writeSettings(folder, {{"title", name}, {kSaveSlot, freeSaveSlot(folder)}});
+    writeSettings(folder, {{"title", name}, {kSaveSlot, slot}});
     Object land = newLand();
     land.model = freeLandFile({}, {});
     writeOwnObjects(folder, {land, newLight(light)});
@@ -117,9 +128,6 @@ void writeOwnObjects(const fs::path& folder, const std::vector<Object>& objects)
     json list = json::array();
     json lamps = json::array();
     settings.erase(kLight);
-    if (!settings.contains(kSaveSlot)) {
-        settings[kSaveSlot] = freeSaveSlot(folder);
-    }
     for (const Object& object : objects) {
         if (object.light) {
             settings[kLight] = lightToJson(*object.light);
@@ -143,7 +151,7 @@ std::vector<Object> readModels(const fs::path& folder) {
     }
     std::vector<Object> out;
     if (fs::exists(folder / kAdded)) {
-        for (const json& in : json::parse(readText(folder / kAdded))) {
+        for (const json& in : parseJson(readText(folder / kAdded))) {
             out.push_back(readOwnModel(folder, in));
         }
     }
@@ -161,7 +169,7 @@ std::vector<Object> readAddedModels(const fs::path& folder, const Scene& scene) 
     if (!fs::exists(folder / kAdded)) {
         return out;
     }
-    for (const json& in : json::parse(readText(folder / kAdded))) {
+    for (const json& in : parseJson(readText(folder / kAdded))) {
         const auto room = checkedNumber<unsigned>(in.at(kInRoom));
         const auto file = std::ranges::find(scene.files(), std::optional(room), &LayoutFile::room);
         if (file == scene.files().end()) {

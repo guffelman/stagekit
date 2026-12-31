@@ -34,7 +34,8 @@ std::string pickName(const std::string& title,
 
 void sortPlaces(std::vector<ScriptPlace>& places) {
     std::ranges::stable_sort(places, {}, [](const ScriptPlace& place) {
-        return std::tuple(place.script, place.position.x, place.position.y, place.position.z);
+        return std::tuple(place.script, place.position.x, place.position.y, place.position.z,
+                          place.actor, place.room);
     });
 }
 

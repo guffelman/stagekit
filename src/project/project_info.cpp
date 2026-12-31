@@ -5,6 +5,7 @@
 
 #include "stagekit/utility/error.hpp"
 #include "stagekit/utility/files.hpp"
+#include "stagekit/utility/json_text.hpp"
 
 namespace stagekit {
 namespace {
@@ -69,7 +70,7 @@ ProjectInfo newProjectInfo(const std::string& name) {
 ProjectInfo readProjectInfo(const std::filesystem::path& file) {
     const std::string text = readText(file);
     try {
-        const json in = json::parse(text);
+        const json in = parseJson(text);
         if (in.at("version").get<int>() > kVersion) {
             fail("{} was saved by a newer stageforge, update to open it", file.string());
         }

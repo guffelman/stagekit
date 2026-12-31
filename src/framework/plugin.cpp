@@ -6,6 +6,7 @@
 
 #include "stagekit/utility/error.hpp"
 #include "stagekit/utility/files.hpp"
+#include "stagekit/utility/json_text.hpp"
 
 namespace stagekit {
 namespace {
@@ -61,7 +62,7 @@ Plugin readPlugin(const std::filesystem::path& folder) {
         fail("{} is not a plugin, it has no {}", folder.string(), kPluginFile);
     }
     try {
-        const json in = json::parse(readText(file));
+        const json in = parseJson(readText(file));
         const auto text = [&](const char* key) { return in.value(key, std::string()); };
         Plugin out{isFeature ? folder.filename().string() : text("name"),
                    text("title"),

@@ -16,6 +16,7 @@
 #include "stagekit/framework/tool_script.hpp"
 #include "stagekit/utility/error.hpp"
 #include "stagekit/utility/files.hpp"
+#include "stagekit/utility/json_text.hpp"
 #include "stagekit/utility/xxhash64.hpp"
 
 namespace stagekit {
@@ -24,8 +25,9 @@ namespace {
 namespace fs = std::filesystem;
 using nlohmann::json;
 
-constexpr std::array<std::string_view, 4> kLibraries{"stagekit_actor_list", "stagekit_item_numbers",
-                                                     "stagekit_memory", "stagekit_sounds"};
+constexpr std::array<std::string_view, 5> kLibraries{"stagekit_actor_list", "stagekit_item_numbers",
+                                                     "stagekit_item_wheel", "stagekit_memory",
+                                                     "stagekit_sounds"};
 constexpr std::string_view kStubbed = "local require = require(\"read\").require ";
 
 struct Names {
@@ -209,6 +211,7 @@ void createItemMod(const fs::path& mod, const std::string& name) {
 }
 
 BuiltItems buildItems(const fs::path& mod) {
+    courage::requireOwnFiles(mod);
     const Names names(courage::readMod(mod).id);
     BuiltItems out{.source = mod / (names.items + ".luau")};
     if (!fs::exists(out.source)) {
@@ -216,7 +219,7 @@ BuiltItems buildItems(const fs::path& mod) {
     }
     const json given = readItems(out.source, names);
     const fs::path built = mod / "assets/items.json";
-    const json before = fs::exists(built) ? json::parse(readText(built)) : json::array();
+    const json before = fs::exists(built) ? parseJson(readText(built)) : json::array();
     json items = json::array();
     for (const json& item : given) {
         items.push_back(completed(item, mod));

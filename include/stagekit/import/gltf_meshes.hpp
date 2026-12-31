@@ -24,9 +24,12 @@ class GltfMeshes {
 public:
     GltfMeshes(const GltfFile& file, Lighting lighting) : file_(file), lighting_(lighting) {}
 
+    [[nodiscard]] MeshParts read(const Json& node);
     [[nodiscard]] MeshParts read(std::size_t mesh);
 
 private:
+    [[nodiscard]] MeshParts read(const Json& mesh, const std::vector<float>& shapes);
+
     struct TextureRef {
         Texture texture;
         std::optional<std::size_t> picture;

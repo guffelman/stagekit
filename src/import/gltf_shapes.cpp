@@ -60,6 +60,10 @@ bool shareUvs(const Json& one, const Json& other) {
            one.value("extensions", Json::object()) == other.value("extensions", Json::object());
 }
 
+std::vector<float> shapeAmounts(const Json& node, const Json& mesh) {
+    return node.value("weights", mesh.value("weights", std::vector<float>{}));
+}
+
 void addShapeKeys(const GltfFile& file, std::vector<Vertex>& vertices, const Json& primitive,
                   const std::vector<float>& amounts) {
     const Json& targets = list(primitive, "targets");
