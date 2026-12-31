@@ -5,14 +5,17 @@
 #include <iterator>
 #include <map>
 #include <ranges>
+#include <set>
+#include <utility>
 
 #include "formats/strips.hpp"
 
 namespace stagekit::model {
 namespace {
 
-constexpr std::size_t kMaxListVertices = 65532;
 constexpr unsigned kFirstUvMatrix = 30;
+
+using Cost = std::pair<std::size_t, std::size_t>;
 
 VertexPool::Value toValue(const Vec3& v, std::uint16_t matrix) {
     return {{std::bit_cast<std::uint32_t>(v.x), std::bit_cast<std::uint32_t>(v.y),
@@ -148,29 +151,55 @@ std::vector<MatrixGroup> ShapeWriter::bySharedMatrices(const Mesh& mesh) const {
     for (std::size_t first = 0; first + 2 < mesh.vertices.size(); first += 3) {
         left[matricesOf(mesh, first)].push_back(first);
     }
-    std::map<std::uint16_t, std::size_t> uses;
-    for (const std::uint16_t matrix : std::views::keys(left) | std::views::join) {
-        ++uses[matrix];
+    struct Entry {
+        const MatrixSet* matrices;
+        const std::vector<std::size_t>* triangles;
+        Cost cost;
+    };
+    std::vector<Entry> entries;
+    std::map<std::uint16_t, std::set<std::size_t>> users;
+    for (const auto& [matrices, triangles] : left) {
+        for (const std::uint16_t matrix : matrices) {
+            users[matrix].insert(entries.size());
+        }
+        entries.push_back({&matrices, &triangles, {}});
     }
     std::vector<MatrixGroup> out(1);
-    while (!left.empty()) {
-        const auto cost = [&](const auto& entry) {
-            std::size_t rarest = left.size();
-            for (const std::uint16_t matrix : entry.first) {
-                rarest = std::min(rarest, uses[matrix]);
-            }
-            return std::pair(out.back().missing(entry.first), rarest);
-        };
-        const auto best = std::ranges::min_element(left, {}, cost);
-        if (!out.back().hasRoomFor(best->first)) {
+    std::set<std::pair<Cost, std::size_t>> waiting;
+    const auto weigh = [&](std::size_t index) {
+        Entry& entry = entries[index];
+        std::size_t rarest = entries.size();
+        for (const std::uint16_t matrix : *entry.matrices) {
+            rarest = std::min(rarest, users[matrix].size());
+        }
+        const Cost cost{out.back().missing(*entry.matrices), rarest};
+        if (cost != entry.cost) {
+            waiting.erase({entry.cost, index});
+            waiting.emplace(entry.cost = cost, index);
+        }
+    };
+    const auto weighUsersOf = [&](const auto& matrices) {
+        for (const std::uint16_t matrix : matrices) {
+            std::ranges::for_each(users[matrix], weigh);
+        }
+    };
+    weighUsersOf(std::views::keys(users));
+    while (!waiting.empty()) {
+        const auto best = waiting.begin();
+        const std::size_t index = best->second;
+        const Entry& entry = entries[index];
+        if (!out.back().hasRoomFor(*entry.matrices)) {
+            const std::vector<std::uint16_t> full = out.back().matrices;
             out.emplace_back();
+            weighUsersOf(full);
             continue;
         }
-        out.back().add(best->first, best->second);
-        for (const std::uint16_t matrix : best->first) {
-            --uses[matrix];
+        out.back().add(*entry.matrices, *entry.triangles);
+        waiting.erase(best);
+        for (const std::uint16_t matrix : *entry.matrices) {
+            users[matrix].erase(index);
         }
-        left.erase(best);
+        weighUsersOf(*entry.matrices);
     }
     return out;
 }
@@ -230,11 +259,7 @@ void ShapeWriter::addGroup(const Mesh& mesh, const MatrixGroup& group,
         matrices_.put<std::uint16_t>(matrix);
     }
     const std::size_t start = lists_.size();
-    if (inverses_.empty() && order == TriangleOrder::Kept) {
-        addTriangles(mesh, group, attributes);
-    } else {
-        addStrips(mesh, group, attributes);
-    }
+    addStrips(mesh, group, attributes, order);
     lists_.align(kAlignment);
     draws_.put<std::uint32_t>(lists_.size() - start);
     draws_.put<std::uint32_t>(start);
@@ -258,20 +283,8 @@ Bytes ShapeWriter::listed(const Mesh& mesh, const MatrixGroup& group, std::size_
     return out.take();
 }
 
-void ShapeWriter::addTriangles(const Mesh& mesh, const MatrixGroup& group,
-                               std::span<const std::uint32_t> attributes) {
-    for (std::size_t first = 0; first < group.corners.size(); first += kMaxListVertices) {
-        const std::size_t count = std::min(kMaxListVertices, group.corners.size() - first);
-        lists_.put(Primitive::Triangles);
-        lists_.put<std::uint16_t>(count);
-        for (const std::size_t corner : std::span(group.corners).subspan(first, count)) {
-            lists_.putBytes(listed(mesh, group, corner, attributes));
-        }
-    }
-}
-
 void ShapeWriter::addStrips(const Mesh& mesh, const MatrixGroup& group,
-                            std::span<const std::uint32_t> attributes) {
+                            std::span<const std::uint32_t> attributes, TriangleOrder order) {
     std::map<Bytes, std::size_t> known;
     std::vector<const Bytes*> vertices;
     std::vector<std::size_t> triangles;
@@ -283,7 +296,8 @@ void ShapeWriter::addStrips(const Mesh& mesh, const MatrixGroup& group,
         }
         triangles.push_back(found->second);
     }
-    for (const std::vector<std::size_t>& strip : stripsOf(triangles)) {
+    for (const std::vector<std::size_t>& strip :
+         order == TriangleOrder::Kept ? stripsInOrder(triangles) : stripsOf(triangles)) {
         lists_.put(Primitive::Strip);
         lists_.put<std::uint16_t>(strip.size());
         for (const std::size_t vertex : strip) {

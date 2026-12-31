@@ -3,10 +3,30 @@
 #include "stagekit/utility/error.hpp"
 
 namespace stagekit {
+namespace {
+
+constexpr std::string_view kLetters =
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+}  // namespace
+
+std::string encodeBase64(ByteView data) {
+    std::string out;
+    out.reserve((data.size() + 2) / 3 * 4);
+    for (std::size_t at = 0; at < data.size(); at += 3) {
+        const auto byte = [&](std::size_t next) {
+            return at + next < data.size() ? std::uint32_t{data[at + next]} : 0U;
+        };
+        const std::uint32_t bits = byte(0) << 16U | byte(1) << 8U | byte(2);
+        for (unsigned letter = 0; letter < 4; ++letter) {
+            const bool isFilled = at + letter <= data.size();
+            out += isFilled ? kLetters[bits >> (18U - 6U * letter) & 0x3FU] : '=';
+        }
+    }
+    return out;
+}
 
 Bytes decodeBase64(std::string_view text) {
-    constexpr std::string_view kLetters =
-        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     Bytes out;
     std::uint32_t bits = 0;
     unsigned count = 0;

@@ -151,6 +151,13 @@ TextureAnimation TextureAnimation::read(ByteView data) {
     return out;
 }
 
+std::vector<std::string> recoloredMaterials(ByteView colorAnimation) {
+    const bool isKeyed = Reader(colorAnimation).hasMagic("J3D1bpk1");
+    const Reader block = isKeyed ? openBlock(colorAnimation, "J3D1bpk1", "PAK1")
+                                 : openBlock(colorAnimation, "J3D1bpa1", "PAF1");
+    return model::readNames(block, block.at<std::uint32_t>(pak1::kNames));
+}
+
 TextureTransform TextureAnimation::at(const Target& target, float frame) {
     const auto& [x, y, z] = target.axes;
     return {{x.scale.at(frame, 1), y.scale.at(frame, 1)},
