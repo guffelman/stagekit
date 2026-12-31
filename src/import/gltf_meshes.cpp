@@ -130,12 +130,31 @@ void addFlatNormals(std::vector<Vertex>& corners) {
 
 }  // namespace
 
+std::filesystem::path textureListFile(const std::filesystem::path& model) {
+    return std::filesystem::path(model).replace_extension(".tex.json");
+}
+
 const Json& GltfMeshes::textureOf(const Json& reference) const {
     const Json& texture = file_.item("textures", reference.at("index").get<std::size_t>());
     if (!texture.contains("source")) {
         fail("a material uses an image format that is not PNG or JPEG");
     }
     return texture;
+}
+
+std::string GltfMeshes::imageName(std::size_t source) const {
+    return file_.item("images", source).value("name", std::format("image{}", source));
+}
+
+Image GltfMeshes::paintedImage(const Json& reference) const {
+    const auto source = textureOf(reference)["source"].get<std::size_t>();
+    if (const std::string name = imageName(source); list_.donors.contains(name)) {
+        fail(
+            "{} gives {} a texture of the game, which cannot show the model's normal, occlusion "
+            "or roughness map. Remove the map or the donor",
+            list_.file, name);
+    }
+    return file_.image(source);
 }
 
 SurfaceDetail GltfMeshes::readDetail(const Json& material, const Json& reference) const {
@@ -145,7 +164,7 @@ SurfaceDetail GltfMeshes::readDetail(const Json& material, const Json& reference
         if (found == owner.end() || !shareUvs(*found, reference)) {
             return std::nullopt;
         }
-        return file_.image(textureOf(*found)["source"].get<std::size_t>());
+        return paintedImage(*found);
     };
     return {.normals = picture(material, "normalTexture"),
             .crevices = picture(material, "occlusionTexture"),
@@ -177,11 +196,13 @@ GltfMeshes::TextureRef GltfMeshes::readTextureRef(const Json& reference, const I
         sampling.wrapT = toWrap(sampler.value("wrapT", gltf::kRepeat));
     }
     const auto source = texture["source"].get<std::size_t>();
-    const std::string name =
-        file_.item("images", source).value("name", std::format("image{}", source));
+    const std::string name = imageName(source);
     TextureRef out;
     out.picture = source;
     out.texture = encodeTexture(name, image, sampling);
+    if (const auto found = list_.donors.find(name); found != list_.donors.end()) {
+        out.texture.donor = found->second;
+    }
     out.uvs = uvPlaceOf(reference);
     return out;
 }
@@ -223,7 +244,7 @@ GltfMeshes::MeshMaterial GltfMeshes::readMaterial(std::size_t index) const {
         color = file_.image(textureOf(picture)["source"].get<std::size_t>());
     }
     if (const SurfaceDetail detail = readDetail(entry, picture); !paint.glows && !detail.empty()) {
-        color = paintDetail(color, detail);
+        color = paintDetail(isPlain ? color : paintedImage(picture), detail);
     }
     out.texture = readTextureRef(picture, *color, formatFor(style.alphaMode, paint.glows));
     if (isPlain) {

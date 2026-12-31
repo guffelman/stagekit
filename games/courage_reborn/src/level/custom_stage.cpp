@@ -6,6 +6,7 @@
 #include "courage/level/stage_light.hpp"
 #include "courage/stage/baked_light.hpp"
 #include "courage/stage/check.hpp"
+#include "stagekit/import/gltf_meshes.hpp"
 #include "stagekit/utility/error.hpp"
 
 namespace stagekit::level {
@@ -102,6 +103,11 @@ FileTimes modelTimes(const fs::path& folder, const std::vector<Object>& objects)
             const fs::path file =
                 folder / (object.land ? kPaintsFile : std::string_view(object.model));
             out[file] = fileTime(file);
+            const fs::path list = importer::textureListFile(file);
+            out[list] = fileTime(list);
+            if (list.parent_path() != folder) {
+                out[list.parent_path()] = fileTime(list.parent_path());
+            }
         }
     }
     return out;

@@ -5,6 +5,7 @@
 #include "courage/embedded.hpp"
 #include "courage/stage/check.hpp"
 #include "game/stage_files.hpp"
+#include "mod/shared_textures.hpp"
 #include "stagekit/utility/files.hpp"
 #include "stagekit/utility/text.hpp"
 
@@ -31,7 +32,7 @@ bool isBuiltMod(const std::filesystem::path& folder) {
     for (const auto& entry : std::filesystem::recursive_directory_iterator(folder)) {
         const std::string name = entry.path().lexically_relative(folder).generic_string();
         if (entry.is_regular_file() && name != "main.luau" && name != "mod.json" &&
-            entry.path().filename() != ".DS_Store" &&
+            entry.path().filename() != ".DS_Store" && !courage::isSharedTextures(name) &&
             !name.starts_with(std::format("{}/", kModStages))) {
             return false;
         }
@@ -40,10 +41,16 @@ bool isBuiltMod(const std::filesystem::path& folder) {
 }
 
 void writeFiles(const ModInfo& mod, const Stage& stage, const std::filesystem::path& folder) {
-    for (const auto& [name, data] : stage.build()) {
+    std::map<std::string, Bytes> overrides;
+    for (auto& [name, data] : stage.build()) {
         writeFile(folder / kModStages / stage.name() / name, data);
+        overrides[std::format("res/Stage/{}/{}", stage.name(), name)] = std::move(data);
     }
     std::string script(kModScript);
+    if (const auto shared = courage::sharedTextures(mod.id, overrides); !shared.module.empty()) {
+        writeText(folder / (shared.module + ".luau"), shared.script);
+        courage::startSharedTextures(script, "function M:init()\n", shared.module);
+    }
     replaceAll(script, "@id@", jsonText(mod.id));
     replaceAll(script, "@stage@", jsonText(stage.name()));
     replaceAll(script, "@title@", jsonText(stage.title()));

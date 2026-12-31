@@ -36,6 +36,7 @@ struct Texture {
     std::array<std::uint8_t, 0x20> header{};
     Bytes image;
     Bytes palette;
+    std::string donor;
 
     [[nodiscard]] static Texture read(std::string name, ByteView data);
     [[nodiscard]] Bytes write() const;

@@ -22,6 +22,7 @@
 #include "mod/mod_probes.hpp"
 #include "mod/mod_screens.hpp"
 #include "mod/other_mods.hpp"
+#include "mod/shared_textures.hpp"
 #include "stagekit/framework/script_modules.hpp"
 #include "stagekit/utility/error.hpp"
 #include "stagekit/utility/files.hpp"
@@ -307,6 +308,10 @@ void writeMod(const Mod& mod, const fs::path& folder) {
     writeRigs(mod, folder);
     writeLamps(mod, lamps, folder);
     writeProbes(mod, probes, folder);
+    const SharedTextures shared = sharedTextures(mod);
+    if (!shared.module.empty()) {
+        writeModule(mod, folder, shared.module, shared.script);
+    }
     if (hasLargeRoom(mod)) {
         writeModule(mod, folder, kRoomsModule, embedded::kModRooms);
     }
@@ -320,7 +325,7 @@ void writeMod(const Mod& mod, const fs::path& folder) {
         writeText(folder / std::format("{}.luau", kPlayerSpaceModule), playerSpace());
     }
     const fs::path entry = folder / "main.luau";
-    const std::string script = mainScript(mod);
+    const std::string script = mainScript(mod, shared.module);
     if (!fs::exists(entry) || hasScripts(mod) || hasActions(mod) || readText(entry) != script) {
         writeText(entry, script);
     }

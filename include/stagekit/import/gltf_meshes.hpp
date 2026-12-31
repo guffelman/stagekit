@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <filesystem>
 #include <map>
 #include <optional>
 #include <string>
@@ -13,6 +14,13 @@
 
 namespace stagekit::importer {
 
+struct TextureList {
+    std::string file;
+    std::map<std::string, std::string> donors;
+};
+
+[[nodiscard]] std::filesystem::path textureListFile(const std::filesystem::path& model);
+
 struct MeshParts {
     Model model;
     std::vector<std::vector<Influence>> influences;
@@ -22,7 +30,8 @@ struct MeshParts {
 
 class GltfMeshes {
 public:
-    GltfMeshes(const GltfFile& file, Lighting lighting) : file_(file), lighting_(lighting) {}
+    GltfMeshes(const GltfFile& file, Lighting lighting, TextureList list = {})
+        : file_(file), lighting_(lighting), list_(std::move(list)) {}
 
     [[nodiscard]] MeshParts read(const Json& node);
     [[nodiscard]] MeshParts read(std::size_t mesh);
@@ -47,6 +56,8 @@ private:
     [[nodiscard]] const MeshMaterial& material(const Json& primitive);
     [[nodiscard]] MeshMaterial readMaterial(std::size_t index) const;
     [[nodiscard]] const Json& textureOf(const Json& reference) const;
+    [[nodiscard]] std::string imageName(std::size_t source) const;
+    [[nodiscard]] Image paintedImage(const Json& reference) const;
     [[nodiscard]] std::optional<Texture> readShine(const Json& material,
                                                    const Json& reference) const;
     [[nodiscard]] SurfaceDetail readDetail(const Json& material, const Json& reference) const;
@@ -57,6 +68,7 @@ private:
 
     const GltfFile& file_;
     Lighting lighting_;
+    TextureList list_;
     std::map<std::size_t, MeshMaterial> materials_;
 };
 
