@@ -28,6 +28,7 @@ namespace {
 constexpr int kCannotStart = 127;
 constexpr auto kStopTimeout = std::chrono::seconds(10);
 constexpr auto kPoll = std::chrono::milliseconds(50);
+constexpr const char* kOwnGroup = "STAGEKIT_OWN_GROUP";
 
 std::vector<char*> toArgv(std::vector<std::string>& texts) {
     std::vector<char*> out;
@@ -47,7 +48,9 @@ std::vector<std::string> makeEnvironment(const std::map<std::string, std::string
         }
     }
     for (const auto& [name, value] : changes) {
-        out.push_back(name + "=" + value);
+        if (name != kOwnGroup) {
+            out.push_back(name + "=" + value);
+        }
     }
     return out;
 }
@@ -88,15 +91,11 @@ void replaceChild(pid_t from, pid_t to) {
 void forwardSignal(int signal) {
     for (const std::atomic<pid_t>& child : s_children) {
         if (const pid_t id = child.load(); id != 0) {
-            kill(id, SIGTERM);
+            kill(id, id < 0 ? SIGKILL : SIGTERM);
         }
     }
     std::signal(signal, SIG_DFL);
     raise(signal);
-}
-
-int toExitCode(int status) {
-    return WIFEXITED(status) ? WEXITSTATUS(status) : 128 + WTERMSIG(status);
 }
 
 }  // namespace
@@ -104,6 +103,23 @@ int toExitCode(int status) {
 struct Process::State {
     pid_t pid = 0;
     std::optional<int> code;
+    bool leadsGroup = false;
+
+    [[nodiscard]] pid_t target() const { return leadsGroup ? -pid : pid; }
+
+    [[nodiscard]] bool findEnd(int options) {
+        siginfo_t info{};
+        const int keep = leadsGroup ? WNOWAIT : 0;
+        if (waitid(P_PID, static_cast<id_t>(pid), &info, WEXITED | options | keep) != 0 ||
+            info.si_pid != pid) {
+            return false;
+        }
+        code = info.si_code == CLD_EXITED ? info.si_status : 128 + info.si_status;
+        if (!leadsGroup) {
+            replaceChild(pid, 0);
+        }
+        return true;
+    }
 };
 
 Process::Process(const Command& command) : state_(std::make_unique<State>()) {
@@ -120,8 +136,12 @@ Process::Process(const Command& command) : state_(std::make_unique<State>()) {
             fail("cannot write {}", command.output.string());
         }
     }
+    state_->leadsGroup = command.environment.contains(kOwnGroup);
     const pid_t child = fork();
     if (child == 0) {
+        if (state_->leadsGroup && setpgid(0, 0) != 0) {
+            _exit(kCannotStart);
+        }
         if (log >= 0) {
             dup2(log, STDOUT_FILENO);
             dup2(log, STDERR_FILENO);
@@ -138,8 +158,11 @@ Process::Process(const Command& command) : state_(std::make_unique<State>()) {
     if (child < 0) {
         fail("cannot start {}: {}", command.program, std::strerror(error));
     }
+    if (state_->leadsGroup) {
+        setpgid(child, child);
+    }
     state_->pid = child;
-    replaceChild(0, child);
+    replaceChild(0, state_->target());
 }
 
 Process::~Process() { stop(); }
@@ -147,21 +170,15 @@ Process::~Process() { stop(); }
 long Process::id() const { return state_->pid; }
 
 std::optional<int> Process::exitCode() {
-    int status = 0;
-    if (!state_->code && waitpid(state_->pid, &status, WNOHANG) == state_->pid) {
-        state_->code = toExitCode(status);
-        replaceChild(state_->pid, 0);
+    if (!state_->code) {
+        static_cast<void>(state_->findEnd(WNOHANG));
     }
     return state_->code;
 }
 
 int Process::wait() {
-    int status = 0;
     while (!state_->code) {
-        if (waitpid(state_->pid, &status, 0) == state_->pid) {
-            state_->code = toExitCode(status);
-            replaceChild(state_->pid, 0);
-        } else if (errno != EINTR) {
+        if (!state_->findEnd(0) && errno != EINTR) {
             fail("lost track of process {}", state_->pid);
         }
     }
@@ -169,17 +186,22 @@ int Process::wait() {
 }
 
 void Process::stop() {
-    if (exitCode()) {
-        return;
+    if (!exitCode()) {
+        kill(state_->target(), SIGTERM);
     }
-    kill(state_->pid, SIGTERM);
     const auto deadline = std::chrono::steady_clock::now() + kStopTimeout;
     while (!exitCode() && std::chrono::steady_clock::now() < deadline) {
         std::this_thread::sleep_for(kPoll);
     }
     if (!exitCode()) {
-        kill(state_->pid, SIGKILL);
+        kill(state_->target(), SIGKILL);
         wait();
+    }
+    if (state_->leadsGroup) {
+        kill(state_->target(), SIGKILL);
+        waitpid(state_->pid, nullptr, 0);
+        replaceChild(state_->target(), 0);
+        state_->leadsGroup = false;
     }
 }
 

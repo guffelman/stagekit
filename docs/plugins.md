@@ -81,7 +81,7 @@ project(triangles LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 
 include(FetchContent)
-FetchContent_Declare(stagekit GIT_REPOSITORY https://github.com/guffelman/stagekit.git GIT_TAG main)
+FetchContent_Declare(stagekit GIT_REPOSITORY https://github.com/guffelman/stagekit.git GIT_TAG v0.3.0)
 FetchContent_MakeAvailable(stagekit)
 
 include("${stagekit_SOURCE_DIR}/cmake/modules/plugin.cmake")
@@ -92,8 +92,10 @@ Build it, and `build/plugins/triangles` is the finished plugin. `FOLDER` picks a
 
 ```sh
 cmake -S . -B build
-cmake --build build --parallel --target triangles
+cmake --build build --config Release --parallel --target triangles
 ```
+
+`GIT_TAG` is the stagekit version you downloaded.
 
 ## Installing
 
@@ -473,7 +475,7 @@ something goes wrong, throw a `std::exception`, for example with `stagekit::fail
 ## Versions
 
 A plugin works with the stagekit version and the kind of compiler it was built with. If they don't match, stagekit
-names both and doesn't load it. Building the plugin again fixes that.
+says what differs and doesn't load it. Building the plugin again fixes that.
 
 If you work on stagekit itself: a change in a header that plugins use stops the build. Raise `STAGEKIT_SDK_VERSION` in
 `stamp.hpp`, then run `cmake -P cmake/modules/sdk_sum.cmake`.
