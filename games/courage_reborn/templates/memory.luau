@@ -15,7 +15,12 @@ local HAS_ITEM = "_Z12checkItemGethi"
 local SCENE_STARTER, SCENE_FLAGS = "TagEv", 0xFFFF00
 local ADDRESS_SLOT = Mixin.cstr("address!")
 
-local M = { IS_SWITCH = "_ZNK10dSv_info_c8isSwitchEii" }
+local ROOM_STEP, ROOM_STEP_CALLER = "_ZN6daBg_c7executeEv", "_ZL12daBg_ExecuteP6daBg_c"
+
+local M = {
+	IS_SWITCH = "_ZNK10dSv_info_c8isSwitchEii",
+	UPDATE_ROOM = if Mixin.resolve(ROOM_STEP) then ROOM_STEP else ROOM_STEP_CALLER,
+}
 local cstrings = {}
 local offsets = {}
 

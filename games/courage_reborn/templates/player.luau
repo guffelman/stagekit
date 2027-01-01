@@ -230,25 +230,27 @@ local SET_BIT = {
 	taken = { on = "_ZN10dSv_info_c6onItemEii" },
 	switch = { on = "_ZN10dSv_info_c8onSwitchEii", off = "_ZN10dSv_info_c9offSwitchEii" },
 }
-local GIVE_BACK = {
-	{ count = 128, symbol = "_ZN12dSv_danBit_c7offItemEi", at = offsetIn("dSv_info_c", "mDan") },
-	{ count = 32, symbol = "_ZN12dSv_memBit_c7offItemEi", at = STAGE_BITS },
-	{ count = 32, symbol = "_Z20dComIfGs_offZoneItemii" },
-	{ count = 16, symbol = "_Z23dComIfGs_offOneZoneItemii" },
-}
+local DUNGEON_TAKEN = offsetIn("dSv_info_c", "mDan") + offsetIn("dSv_danBit_c", "mItem") - EVENTS
+local STAGE_TAKEN = STAGE_BITS + offsetIn("dSv_memBit_c", "mItem") - EVENTS
+local ZONES, MOST_ZONES = offsetIn("dSv_info_c", "mZone") - EVENTS, 32
+local ZONE_SIZE = (offsetIn("dSv_info_c", "mRestart") - EVENTS - ZONES) / MOST_ZONES
+local ZONE_TAKEN = offsetIn("dSv_zone_c", "mBit") + offsetIn("dSv_zoneBit_c", "mItem")
 
 local function giveBack(number, room)
-	for _, part in ipairs(GIVE_BACK) do
-		if number >= part.count then
-			number -= part.count
-		elseif part.at then
-			Mixin.call(part.symbol, { "u64", "i32" }, { Memory.save() + part.at, number })
-			return
-		else
-			Mixin.call(part.symbol, { "i32", "i32" }, { number, room })
+	if number < 0 or number >= 208 then
+		return
+	end
+	local bits, zone = Save.event_bits(), 0
+	while number >= 160 and Mixin.read(bits, ZONES + zone * ZONE_SIZE, "i8") ~= room do
+		zone += 1
+		if zone == MOST_ZONES then
 			return
 		end
 	end
+	local at = if number < 128 then DUNGEON_TAKEN + number // 8
+		elseif number < 160 then STAGE_TAKEN + (number - 128) // 8
+		else ZONES + zone * ZONE_SIZE + ZONE_TAKEN + (number - 160) // 8
+	Mixin.write(bits, at, "u8", bit32.band(Mixin.read(bits, at, "u8"), 255 - 2 ^ (number % 8)))
 end
 
 function M.setStageBit(bit, room)

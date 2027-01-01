@@ -29,6 +29,7 @@ local M = { list = Json.decode(Storage.asset("items.json")) }
 local byNumber, byKey, looks, pictures = {}, {}, {}, {}
 local loading, picture = nil, nil
 
+local ITEM_SHAPE_END = offsetIn("daItem_c", "mShadowKey")
 local JINGLE_STARTED, FOUND_NUMBER = offsetIn("daAlink_c", "mProcVar0"), offsetIn("daAlink_c", "mProcVar2")
 local FOUND_BITS = offsetIn("dSv_info_c", "mSavedata")
 	+ offsetIn("dSv_save_c", "mPlayer")
@@ -141,11 +142,12 @@ local function dress(mod)
 			end
 		end
 	end)
-	mod:after("daItem_c_CreateInit", function(ctx)
+	Mixin.register("daItem_c_CreateInit", "after", function(ctx)
 		if loading then
-			ctx.self.mCcCyl.mRadius, ctx.self.mCcCyl.mHeight = REACH, HEIGHT
+			Mixin.write(ctx.self, ITEM_SHAPE_END - 12, "f32", REACH)
+			Mixin.write(ctx.self, ITEM_SHAPE_END - 8, "f32", HEIGHT)
 		end
-	end)
+	end, 0, mod.__name)
 	mod:before("daItemBase_c_DeleteBase", function(ctx)
 		local look = looks[ctx.self.m_itemNo]
 		if look then

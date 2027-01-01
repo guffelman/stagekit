@@ -10,7 +10,7 @@ local Storage = require("Petrichor.Storage")
 local World = require("Courage.World")
 
 local UPDATE_SKY = "dScnKy_env_light_c_exeKankyo"
-local UPDATE_ROOM, DELETE_ROOM = "_ZL12daBg_ExecuteP6daBg_c", "_ZL11daBg_DeleteP6daBg_c"
+local DELETE_ROOM = "_ZL11daBg_DeleteP6daBg_c"
 local FIND_ROOM = "_ZN20dStage_roomControl_c15getStatusRoomDtEi"
 local SLOTS = @slots@
 local FADE = @fade@
@@ -264,8 +264,8 @@ return {
 		Mixin.register(UPDATE_SKY, "before", function(ctx)
 			update(ctx.self)
 		end, 0, owner)
-		Mixin.register(UPDATE_ROOM, "before", function()
-			dimFlames(Mixin.arg(0, "ptr"))
+		Mixin.register(Memory.UPDATE_ROOM, "before", function(ctx)
+			dimFlames(ctx.self or Mixin.arg(0, "ptr"))
 		end, 0, owner)
 		Mixin.register(DELETE_ROOM, "before", function()
 			roomFlames[Memory.addressOf(Mixin.arg(0, "ptr"))] = nil

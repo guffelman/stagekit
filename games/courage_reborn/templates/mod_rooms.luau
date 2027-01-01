@@ -3,7 +3,7 @@ local Memory = require("stagekit_memory")
 local Meshes = require("stagekit_meshes")
 local Mixin = require("Augment.Mixin")
 
-local UPDATE_ROOM, DELETE_ROOM = "_ZL12daBg_ExecuteP6daBg_c", "_ZL11daBg_DeleteP6daBg_c"
+local DELETE_ROOM = "_ZL11daBg_DeleteP6daBg_c"
 local MOST_MODELS = 6
 local BYTES_A_STEP = 500000
 local PARTS = Memory.offsetIn("daBg_c", "mBgParts")
@@ -55,8 +55,8 @@ end
 
 return {
 	start = function(owner)
-		Mixin.register(UPDATE_ROOM, "before", function()
-			reveal(Mixin.arg(0, "ptr"))
+		Mixin.register(Memory.UPDATE_ROOM, "before", function(ctx)
+			reveal(ctx.self or Mixin.arg(0, "ptr"))
 		end, 0, owner)
 		Mixin.register(DELETE_ROOM, "before", function()
 			waiting[Memory.addressOf(Mixin.arg(0, "ptr"))] = nil
