@@ -61,6 +61,6 @@ game treats the room as indoors: about half as bright, and the clock stands stil
 
 ## The game patch
 
-`stagekit engine` applies `patches/augment_manifest.patch` to the game. It fixes two bugs in Augment's manifest tool:
-Objective-C names broke its symbol decoder on Mac builds, and it lost the fields of any class with a static member, a
-nested type or a base class. The patch can go once the pinned commit has both fixes.
+`stagekit engine` applies `patches/augment_manifest.patch` to the game. It fixes a bug in Augment's manifest tool on Mac
+builds: it gives wrong places for fields that a class has from a base class, such as `mCenter` of `dCcD_Sph`. The patch can
+go once the pinned commit has the fix.

@@ -43,9 +43,9 @@ void requireStamp(const std::filesystem::path& file) {
         return;
     }
     if (const auto version = versionIn(stamp); version && *version < STAGEKIT_SDK_VERSION) {
-        fail("it was made for an older Stageforge. Update the plugin");
+        fail("it was made for an older version of stagekit. Update the plugin");
     } else if (version && *version > STAGEKIT_SDK_VERSION) {
-        fail("it was made for a newer Stageforge. Update Stageforge");
+        fail("it was made for a newer version of stagekit. Update this program");
     }
     fail("{} was built for \"{}\", this is \"{}\"", file.filename().string(), stamp, hostStamp());
 }

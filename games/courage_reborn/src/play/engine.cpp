@@ -11,7 +11,7 @@ namespace stagekit::play {
 namespace {
 
 constexpr const char* kRepoUrl = "https://github.com/Linifadomra/Courage-Reborn.git";
-constexpr const char* kCommit = "9f035402340b69f4e96da188468668023b343a06";
+constexpr const char* kCommit = "c85b4a8b9271b4b5e13d39a63bdaa316b9bac688";
 
 class Builder {
 public:
@@ -22,8 +22,10 @@ public:
         for (const char* tool : {"git", "python3", "bun"}) {
             runOrFail(tool, {"--version"});
         }
-        fetchSource();
-        applyPatch();
+        if (!isCurrent()) {
+            fetchSource();
+            applyPatch();
+        }
         installTools();
         compile();
     }
@@ -49,28 +51,51 @@ private:
         }
     }
 
+    [[nodiscard]] bool isPatched() const {
+        return tryRun("git", {"apply", "--reverse", "--check", patch_.string()}, augment_, true) ==
+               0;
+    }
+
+    [[nodiscard]] bool isCurrent() const {
+        return std::filesystem::exists(patch_) && std::filesystem::exists(source_ / ".git/HEAD") &&
+               readText(source_ / ".git/HEAD").starts_with(kCommit) &&
+               readText(patch_) == courage::embedded::kManifestPatch && isPatched();
+    }
+
+    void takeBackPatch() const {
+        if (std::filesystem::exists(patch_) && isPatched()) {
+            runOrFail("git", {"apply", "--reverse", patch_.string()}, augment_);
+            std::filesystem::remove(patch_);
+        }
+        const std::string changes = "git diff --exit-code --name-only --ignore-submodules=all HEAD";
+        if (tryRun("git", {"diff", "--exit-code", "--name-only", "--ignore-submodules=all", "HEAD"},
+                   source_) != 0 ||
+            tryRun("git", {"submodule", "--quiet", "foreach", "--recursive", changes}, source_) !=
+                0) {
+            fail(
+                "the files above were changed in {}, save what you need, then undo it or delete {}",
+                source_.string(), source_.string());
+        }
+    }
+
     void fetchSource() const {
         if (!std::filesystem::is_directory(source_ / ".git")) {
             std::filesystem::create_directories(cache_);
             runOrFail("git", {"clone", "--quiet", kRepoUrl, source_.string()});
         }
+        takeBackPatch();
         const std::string commit = std::string(kCommit) + "^{commit}";
         if (tryRun("git", {"cat-file", "-e", commit}, source_, true) != 0) {
-            runOrFail("git", {"fetch", "--quiet", "origin", kCommit}, source_);
+            runOrFail("git", {"fetch", "--quiet", kRepoUrl, kCommit}, source_);
         }
         runOrFail("git", {"checkout", "--quiet", kCommit}, source_);
         runOrFail("git", {"submodule", "update", "--quiet", "--init", "--recursive"}, source_);
     }
 
     void applyPatch() const {
-        const std::filesystem::path patch = cache_ / "augment_manifest.patch";
-        const std::filesystem::path target = source_ / "pc/external/augment";
-        writeText(patch, courage::embedded::kManifestPatch);
-        if (tryRun("git", {"apply", "--reverse", "--check", patch.string()}, target, true) != 0) {
-            runOrFail("git", {"checkout", "--quiet", "--", "."}, target);
-            runOrFail("git", {"apply", patch.string()}, target);
-            std::filesystem::remove(cache_ / "build/augment.bin");
-        }
+        writeText(patch_, courage::embedded::kManifestPatch);
+        std::filesystem::remove(cache_ / "build/augment.bin");
+        runOrFail("git", {"apply", patch_.string()}, augment_);
     }
 
     void installTools() const {
@@ -98,6 +123,8 @@ private:
 
     std::filesystem::path cache_;
     std::filesystem::path source_ = cache_ / "engine";
+    std::filesystem::path augment_ = source_ / "pc/external/augment";
+    std::filesystem::path patch_ = cache_ / "augment_manifest.patch";
     std::filesystem::path tools_ = cache_ / "python/bin";
     unsigned jobs_;
 };

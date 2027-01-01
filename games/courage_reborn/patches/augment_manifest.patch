@@ -283,17 +283,3 @@ index b5c33f4..030f0cc 100644
          added += 1
      return added
  
-diff --git a/tools/extractor/merge.py b/tools/extractor/merge.py
-index ee2bcf5..35f1041 100644
---- a/tools/extractor/merge.py
-+++ b/tools/extractor/merge.py
-@@ -187,7 +187,8 @@ def _demangle_batch(mangled: List[str]) -> Dict[str, str]:
-             ok = True
-             for chunk in _chunks_by_length(mangled, CHUNK_CHAR_LIMIT):
-                 result = subprocess.run(
--                    [binary, *chunk],
-+                    [binary],
-+                    input="\n".join(chunk) + "\n",
-                     capture_output=True, text=True, timeout=60,
-                 )
-                 lines = result.stdout.splitlines()

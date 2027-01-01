@@ -89,13 +89,23 @@ void GameHome::makeUnattended() const {
         }
     }
     configure(settings);
+    const std::filesystem::path crashes = data_ / "crash_dumps";
+    if (std::filesystem::is_directory(crashes)) {
+        for (const auto& crash : std::filesystem::directory_iterator(crashes)) {
+            if (crash.is_directory()) {
+                writeText(crash.path() / "handled", "");
+            }
+        }
+    }
 }
 
 std::map<std::string, std::string> GameHome::quietEnvironment() {
     return {{"SDL_AUDIO_DRIVER", "dummy"},
             {"SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT", "0x0000/0x0000"},
             {"SDL_MAC_BACKGROUND_APP", "1"},
-            {"SDL_WINDOW_ACTIVATE_WHEN_SHOWN", "0"}};
+            {"SDL_WINDOW_ACTIVATE_WHEN_RAISED", "0"},
+            {"SDL_WINDOW_ACTIVATE_WHEN_SHOWN", "0"},
+            {"STAGEKIT_OWN_GROUP", "1"}};
 }
 
 std::unique_ptr<Process> GameHome::start(
