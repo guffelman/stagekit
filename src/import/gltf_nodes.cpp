@@ -1,5 +1,7 @@
 #include "stagekit/import/gltf_nodes.hpp"
 
+#include <sstream>
+
 #include "stagekit/utility/text.hpp"
 
 namespace stagekit::importer {
@@ -9,6 +11,17 @@ constexpr std::string_view kFarSuffix = "_lod";
 constexpr std::string_view kSolidSuffix = "_solid";
 
 }  // namespace
+
+std::vector<std::string> readNotes(const GltfFile& file) {
+    std::vector<std::string> out;
+    for (const Json& scene : list(file.root(), "scenes")) {
+        std::istringstream lines(scene.value("extras", Json::object()).value("notes", ""));
+        for (std::string line; std::getline(lines, line);) {
+            out.push_back(line);
+        }
+    }
+    return out;
+}
 
 Matrix localMatrix(const Json& node) {
     if (node.contains("matrix")) {

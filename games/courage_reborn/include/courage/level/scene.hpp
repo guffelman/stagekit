@@ -96,6 +96,7 @@ struct Object {
     std::shared_ptr<const StageLight> light;
     std::optional<LampLook> lamp;
     FlameLook flame;
+    std::map<std::string, bool> loops;
     std::string script;
     ScriptValues scriptValues;
     std::vector<ScriptLink> scriptLinks;

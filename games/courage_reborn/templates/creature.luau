@@ -160,7 +160,7 @@ function Creature:play(name, speed, blend, start)
 		return false
 	end
 	self.speed = speed or 1
-	local loops = LOOPS[clip] == true
+	local loops = self:isLooping(clip)
 	if self.motion == clip and loops then
 		return true
 	end
@@ -174,6 +174,14 @@ function Creature:play(name, speed, blend, start)
 	self.swing = nil
 	self:sound(name)
 	return true
+end
+
+function Creature:isLooping(clip)
+	local chosen = self.info.loops and self.info.loops[clip]
+	if chosen ~= nil then
+		return chosen
+	end
+	return self.about.motions[clip].loops == true or LOOPS[clip] == true
 end
 
 function Creature:isWalking(clip)

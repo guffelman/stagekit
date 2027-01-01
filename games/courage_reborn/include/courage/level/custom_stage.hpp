@@ -3,6 +3,7 @@
 #include <filesystem>
 #include <map>
 #include <memory>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -28,6 +29,7 @@ struct CustomStage {
     Stage stage;
     CustomModels models;
     std::vector<std::string> problems;
+    std::set<std::string> notes;
     std::shared_ptr<const SkyFiles> sky;
     FileTimes times;
     std::vector<PlacedWater> waters;
@@ -41,6 +43,7 @@ struct StageCache {
     CreatureCache creatures;
 };
 
+void addNotes(const CustomModel& model, const Object& object, std::set<std::string>& out);
 void placeModel(const CustomModel& model, const Object& object, Room& room);
 [[nodiscard]] FileTimes modelTimes(const std::filesystem::path& folder,
                                    const std::vector<Object>& objects);

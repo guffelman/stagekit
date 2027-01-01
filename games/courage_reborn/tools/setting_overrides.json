@@ -225,13 +225,13 @@
     ["Option 1", "flag", "params", 8, 1],
     ["Option 2", "flag", "params", 9, 1],
     ["Room", "number", "params", 10, 8],
-    ["Size step", "number", "params", 30, 2]
+    ["Ten times larger", "choice", "params", 30, 2, [[0, "No"], [1, "Yes"], [2, "Yes"], [3, "Yes"]]]
   ],
   "d_a_swc00": [
     ["Turns on switch", "switch", "params", 0, 8],
     ["Needs switch", "switch", "params", 8, 8],
     ["Shape", "number", "params", 18, 2],
-    ["Size step", "number", "params", 20, 4],
+    ["Ten times larger", "choice", "params", 20, 4, [[0, "No"], [1, "Yes"], [15, "No"]]],
     ["Event", "event", "params", 24, 8],
     ["Works for", "choice", "angleX", 0, 8, [[0, "Anyone"], [1, "Link on a horse"], [3, "Human Link on foot"], [4, "Link holding a lit lantern"], [255, "Anyone"]]],
     ["Behaviour", "number", "angleX", 8, 4]
@@ -268,7 +268,7 @@
     ["Chest number", "chest", "params", 6, 6],
     ["Appears with switch", "switch", "params", 12, 8],
     ["Size", "choice", "params", 20, 4, [[0, "Small"], [1, "Large"], [2, "Boss key chest"]]],
-    ["Kind", "number", "params", 0, 6],
+    ["Kind", "choice", "params", 0, 6, [[0, "Always there"], [1, "Appears when its switch is on"], [2, "Appears when all enemies in the room are gone"], [3, "Hangs in a web until it is cut down"], [5, "Always there and can fall"], [6, "Drops down when its switch is on"], [7, "Moves along its path when its switch is on"], [63, "Always there"]]],
     ["Event", "event", "params", 24, 8],
     ["Path", "path", "angleZ", 0, 8]
   ],

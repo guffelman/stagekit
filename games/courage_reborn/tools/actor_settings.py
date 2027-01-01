@@ -62,6 +62,18 @@ OPENED = {
 TRIGGER_LABELS = ["Turns on switch", "Stays gone once switch is on"]
 WAIT_LABELS = ["Plays while on", "Needs switch", "Needs this switch", "Appears with switch", "Wakes with switch", "Starts when this is on"]
 PLAIN_LABELS = ["Switch", "Switch 0", "Switch 1"]
+SWITCH_MODES = {
+    "d_a_tbox": ("Kind", {0: 1, 2: 1, 3: 1, 5: 1, 63: 1}, {1: 0}),
+    "d_a_scene_exit": ("Opens with", {0: 2, 3: 4, 255: 1}, {}),
+    "d_a_swc00": ("Behaviour", {3: 15, 4: 0, 5: 1, 6: 2, 8: 7}, {}),
+    "d_a_tag_camera": ("Works while the switch is", {0: 1}, {}),
+    "d_a_tag_lightball": ("Type", {number: 15 for number in range(15)}, {}),
+    "d_a_obj_tornado2": ("Switch type", {0: 15}, {}),
+    "d_a_obj_glowSphere": ("Option 1", {1: 0}, {0: 1, 255: 1}),
+    "d_a_obj_chandelier": ("Option 1", {1: 0}, {}),
+}
+AREAS = {"d_a_swc00": {"shape": "Shape", "round": 3, "tenfold": "Ten times larger", "width": 100}}
+FRESH = {"d_a_swc00": {"Ten times larger": 0}}
 
 
 def in_words(name):
@@ -123,6 +135,25 @@ def first_label(rows, labels):
     return next((found[label] for label in labels if label in found), None)
 
 
+def place_of(rows, label):
+    return next(place for place, row in enumerate(rows) if row[0] == label)
+
+
+def switch_modes(settings):
+    return {stem: {"setting": place_of(settings[stem], label), "connected": list(connected.items()), "alone": list(alone.items())}
+            for stem, (label, connected, alone) in SWITCH_MODES.items()}
+
+
+def area_shapes(settings):
+    return {stem: {**area, **{key: place_of(settings[stem], area[key]) for key in ("shape", "tenfold")}}
+            for stem, area in AREAS.items()}
+
+
+def fresh_values(settings):
+    return {stem: [(place_of(settings[stem], label), value) for label, value in values.items()]
+            for stem, values in FRESH.items()}
+
+
 def switch_roles(engine, paths, settings):
     triggers, waits = {}, {}
     for stem, rows in settings.items():
@@ -133,7 +164,7 @@ def switch_roles(engine, paths, settings):
             triggers[stem] = trigger
         if wait is not None:
             waits[stem] = wait
-    return {"triggers": triggers, "waits": waits}
+    return {"triggers": triggers, "waits": waits, "modes": switch_modes(settings)}
 
 
 def main():
@@ -153,7 +184,7 @@ def main():
     if unknown:
         parser.error("no actor is made by " + ", ".join(sorted(unknown)))
     lines = [f"{json.dumps(key)}: {json.dumps(value)}" for key, value in settings.items() if value]
-    options.output.write_text('{\n"actors": ' + json.dumps(actors) + ',\n"live": ' + json.dumps(LIVE_WORDS) + ',\n"switches": ' + json.dumps(switch_roles(options.engine, paths, settings)) + ',\n"settings": {\n' + ",\n".join(lines) + "\n}\n}\n")
+    options.output.write_text('{\n"actors": ' + json.dumps(actors) + ',\n"live": ' + json.dumps(LIVE_WORDS) + ',\n"switches": ' + json.dumps(switch_roles(options.engine, paths, settings)) + ',\n"areas": ' + json.dumps(area_shapes(settings)) + ',\n"fresh": ' + json.dumps(fresh_values(settings)) + ',\n"settings": {\n' + ",\n".join(lines) + "\n}\n}\n")
 
 
 if __name__ == "__main__":

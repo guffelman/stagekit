@@ -24,12 +24,14 @@ void LiveSuite::hear(const SuiteReport& report) {
         return;
     }
     SuiteTest& test = tests_[report.test];
-    if (isFinished(test) || test.state == report.state) {
+    const bool isNew = test.state != report.state || test.photos != report.photos;
+    if (isFinished(test) || !isNew) {
         return;
     }
     test.state = report.state;
     test.problem = report.problem;
     test.said = report.said;
+    test.photos = report.photos;
     test.seconds = report.seconds;
     ++revision_;
 }

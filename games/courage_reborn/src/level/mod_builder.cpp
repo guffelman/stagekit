@@ -44,7 +44,7 @@ std::map<std::string, Bytes> readBuilt(const fs::path& stage) {
         return out;
     }
     for (const auto& entry : fs::recursive_directory_iterator(*folder)) {
-        if (entry.is_regular_file()) {
+        if (entry.is_regular_file() && !entry.path().filename().string().starts_with("._")) {
             out[entry.path().lexically_relative(*folder).generic_string()] = readFile(entry.path());
         }
     }

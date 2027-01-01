@@ -188,6 +188,18 @@ std::vector<std::string> motionNames(const std::filesystem::path& path) {
     return out;
 }
 
+std::set<std::string> cyclicMotions(const std::filesystem::path& path) {
+    const importer::GltfFile file(path);
+    std::set<std::string> out;
+    for (const importer::Json& animation : importer::list(file.root(), "animations")) {
+        const importer::Json extras = animation.value("extras", importer::Json::object());
+        if (extras.contains("loops") && importer::isEnabled(extras, "loops")) {
+            out.insert(animation.value("name", ""));
+        }
+    }
+    return out;
+}
+
 JointAnimation readMotion(const std::filesystem::path& path, const Skeleton& skeleton, bool loops,
                           const std::string& name) {
     const Motion motion = Motion::read(path, name);

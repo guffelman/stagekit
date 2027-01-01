@@ -31,8 +31,10 @@ fs::path rootOf(const fs::path& chosen) {
 fs::path fileIn(const fs::path& root) {
     std::vector<fs::path> found;
     if (fs::is_directory(root)) {
-        std::ranges::copy_if(fs::directory_iterator(root), std::back_inserter(found),
-                             [](const fs::path& path) { return isProjectFile(path); });
+        std::ranges::copy_if(
+            fs::directory_iterator(root), std::back_inserter(found), [](const fs::path& path) {
+                return isProjectFile(path) && !path.filename().string().starts_with("._");
+            });
     }
     if (found.size() > 1) {
         fail("{} holds several projects, open one of their {} files", root.string(),

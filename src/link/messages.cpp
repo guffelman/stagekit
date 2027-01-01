@@ -239,6 +239,7 @@ SuiteReport readSuite(const json& in) {
             .state = kStates.at(in.at("state").get<std::string>()),
             .problem = in.value("problem", ""),
             .said = in.at("said").get<std::string>(),
+            .photos = in.value("photos", std::vector<std::string>()),
             .seconds = in.value("seconds", 0.0)};
 }
 

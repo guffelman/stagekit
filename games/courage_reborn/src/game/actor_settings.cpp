@@ -30,6 +30,30 @@ const ActorSetting* findRole(const json& roles, const std::string& source,
     return found == roles.end() ? nullptr : &settings.at(found->get<std::size_t>());
 }
 
+using Settings = std::vector<ActorSetting>;
+
+std::optional<SwitchMode> findMode(const json& modes, const std::string& source,
+                                   const Settings& settings) {
+    if (!modes.contains(source)) {
+        return std::nullopt;
+    }
+    const json& mode = modes.at(source);
+    using Changes = std::map<unsigned, unsigned>;
+    return SwitchMode{&settings.at(mode.at("setting").get<std::size_t>()),
+                      mode.at("connected").get<Changes>(), mode.at("alone").get<Changes>()};
+}
+
+std::optional<ActorArea> findArea(const json& areas, const std::string& source,
+                                  const Settings& settings) {
+    if (!areas.contains(source)) {
+        return std::nullopt;
+    }
+    const json& area = areas.at(source);
+    return ActorArea{&settings.at(area.at("shape").get<std::size_t>()),
+                     &settings.at(area.at("tenfold").get<std::size_t>()),
+                     area.at("round").get<unsigned>(), area.at("width").get<float>()};
+}
+
 std::optional<std::size_t> angleIndex(ActorWord word) {
     if (word == ActorWord::Params) {
         return std::nullopt;
@@ -58,6 +82,15 @@ void ActorSetting::write(std::uint32_t& params, std::array<std::int16_t, 3>& ang
     }
 }
 
+Vec3 ActorArea::size(std::uint32_t params, const std::array<std::int16_t, 3>& angle,
+                     const Vec3& scale) const {
+    const float unit = tenfold->read(params, angle) == 1 ? 10 * width : width;
+    if (shape->read(params, angle) == round) {
+        return {2 * unit * scale.x, unit * scale.y, 2 * unit * scale.x};
+    }
+    return scale * unit;
+}
+
 ActorSettings::ActorSettings() {
     const json file = json::parse(courage::embedded::kActorSettings);
     const json& roles = file.at("switches");
@@ -68,6 +101,11 @@ ActorSettings::ActorSettings() {
         }
         entry.trigger = findRole(roles.at("triggers"), source, entry.settings);
         entry.wait = findRole(roles.at("waits"), source, entry.settings);
+        entry.mode = findMode(roles.at("modes"), source, entry.settings);
+        entry.area = findArea(file.at("areas"), source, entry.settings);
+        if (file.at("fresh").contains(source)) {
+            entry.fresh = file.at("fresh").at(source).get<std::map<std::size_t, unsigned>>();
+        }
     }
     for (const auto& [actor, source] : file.at("actors").items()) {
         actors_[actor] = &sources_.at(source.get<std::string>());
@@ -98,5 +136,21 @@ const ActorSetting* ActorSettings::trigger(std::string_view actor) const {
 }
 
 const ActorSetting* ActorSettings::wait(std::string_view actor) const { return entry(actor).wait; }
+
+const std::optional<SwitchMode>& ActorSettings::mode(std::string_view actor) const {
+    return entry(actor).mode;
+}
+
+const std::optional<ActorArea>& ActorSettings::area(std::string_view actor) const {
+    return entry(actor).area;
+}
+
+void ActorSettings::writeFresh(std::string_view actor, std::uint32_t& params,
+                               std::array<std::int16_t, 3>& angle) const {
+    const auto& [settings, trigger, wait, mode, area, fresh] = entry(actor);
+    for (const auto& [setting, value] : fresh) {
+        settings.at(setting).write(params, angle, value);
+    }
+}
 
 }  // namespace stagekit

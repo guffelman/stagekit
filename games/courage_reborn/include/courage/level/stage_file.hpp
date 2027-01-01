@@ -2,6 +2,7 @@
 
 #include <filesystem>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "courage/level/scene.hpp"
@@ -10,6 +11,8 @@
 namespace stagekit::level {
 
 inline constexpr std::size_t kRoomFile = 1;
+inline constexpr std::string_view kStageSettings = "models.json";
+inline constexpr std::string_view kAddedModels = "added_models.json";
 
 [[nodiscard]] bool isCustomStage(const std::filesystem::path& folder);
 [[nodiscard]] std::vector<std::string> customStages(const std::filesystem::path& projects);

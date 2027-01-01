@@ -6,9 +6,9 @@
 
 #include "courage/embedded.hpp"
 #include "play/probe.hpp"
-#include "play/window.hpp"
 #include "stagekit/framework/start_place.hpp"
 #include "stagekit/import/image_file.hpp"
+#include "stagekit/play/window.hpp"
 #include "stagekit/utility/files.hpp"
 
 namespace stagekit::play {

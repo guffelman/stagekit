@@ -49,6 +49,8 @@ private:
         Material material;
         TextureRef texture;
         std::optional<Texture> shine;
+        std::optional<TextureRef> glow;
+        std::uint8_t glowSlot = 0;
         Vec4 color{1, 1, 1, 1};
         SurfaceName surface;
     };
@@ -61,6 +63,7 @@ private:
     [[nodiscard]] std::optional<Texture> readShine(const Json& material,
                                                    const Json& reference) const;
     [[nodiscard]] SurfaceDetail readDetail(const Json& material, const Json& reference) const;
+    void addLight(const Json& entry, const Json& picture, MeshMaterial& out) const;
     [[nodiscard]] TextureRef readTextureRef(const Json& reference, const Image& image,
                                             TextureFormat format) const;
     [[nodiscard]] std::vector<Vertex> readVertices(const Json& attributes,

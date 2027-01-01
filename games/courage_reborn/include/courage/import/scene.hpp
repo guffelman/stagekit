@@ -16,6 +16,7 @@ struct Scene {
     std::vector<Spawn> spawns;
     std::vector<Actor> actors;
     std::vector<Lamp> lamps;
+    std::vector<std::string> notes;
 
     [[nodiscard]] static Scene read(const std::filesystem::path& path,
                                     Lighting lighting = Lighting::Plain);

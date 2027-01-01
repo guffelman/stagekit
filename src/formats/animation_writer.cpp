@@ -9,6 +9,7 @@
 #include "formats/animation_blocks.hpp"
 #include "formats/model_blocks.hpp"
 #include "stagekit/formats/animation.hpp"
+#include "stagekit/formats/picture_moves.hpp"
 
 namespace stagekit {
 namespace {
@@ -74,10 +75,12 @@ private:
     std::vector<T> values_;
 };
 
-unsigned chooseShift(const JointAnimation& animation) {
+using Axes = std::array<AxisTracks, 3>;
+
+unsigned chooseShift(const std::vector<Axes>& all) {
     float low = 0;
     float high = 0;
-    for (const auto& axes : animation.joints) {
+    for (const Axes& axes : all) {
         for (const AxisTracks& axis : axes) {
             for (const Track::Key& key : axis.angle.keys()) {
                 low = std::min({low, key.value, key.slopeIn, key.slopeOut});
@@ -87,6 +90,25 @@ unsigned chooseShift(const JointAnimation& animation) {
     }
     return angleShift(low, high);
 }
+
+struct TrackTables {
+    explicit TrackTables(const std::vector<Axes>& all)
+        : shift(chooseShift(all)), angles(std::ldexp(1.0F, static_cast<int>(shift))) {
+        for (const Axes& axes : all) {
+            for (const AxisTracks& axis : axes) {
+                scales.put(axis.scale, 1, tracks);
+                angles.put(axis.angle, 0, tracks);
+                positions.put(axis.position, 0, tracks);
+            }
+        }
+    }
+
+    unsigned shift;
+    Writer tracks;
+    ValueTable<float> scales{1};
+    ValueTable<std::int16_t> angles;
+    ValueTable<float> positions{1};
+};
 
 void pad(Writer& out) {
     const std::size_t used = out.size() % kAlignment;
@@ -127,9 +149,9 @@ std::optional<std::size_t> worstFrame(const Track& curve, std::span<const float>
     return out;
 }
 
-Bytes packFile(ByteView block) {
+Bytes packFile(std::string_view magic, ByteView block) {
     Writer out;
-    out.putText("J3D1bck1");
+    out.putText(magic);
     out.put<std::uint32_t>(model::kFileHeaderSize + block.size());
     out.put<std::uint32_t>(1);
     out.fill(16, 0xFF);
@@ -183,34 +205,61 @@ Track Track::fit(std::span<const float> samples, float tolerance, float step) {
 }
 
 Bytes JointAnimation::write() const {
-    const unsigned shift = chooseShift(*this);
-    ValueTable<float> scales(1);
-    ValueTable<std::int16_t> angles(std::ldexp(1.0F, static_cast<int>(shift)));
-    ValueTable<float> positions(1);
-    Writer tracks;
-    for (const auto& axes : joints) {
-        for (const AxisTracks& axis : axes) {
-            scales.put(axis.scale, 1, tracks);
-            angles.put(axis.angle, 0, tracks);
-            positions.put(axis.position, 0, tracks);
-        }
-    }
+    const TrackTables tables(joints);
     Writer block = model::beginBlock("ANK1");
     block.put<std::uint8_t>(playback.loops ? 2 : 0);
-    block.put<std::uint8_t>(shift);
+    block.put<std::uint8_t>(tables.shift);
     block.put<std::int16_t>(std::lround(playback.frames));
     block.put<std::uint16_t>(joints.size());
-    block.put<std::uint16_t>(scales.values().size());
-    block.put<std::uint16_t>(angles.values().size());
-    block.put<std::uint16_t>(positions.values().size());
+    block.put<std::uint16_t>(tables.scales.values().size());
+    block.put<std::uint16_t>(tables.angles.values().size());
+    block.put<std::uint16_t>(tables.positions.values().size());
     block.align(0x40);
     block.patch<std::uint32_t>(ank1::kTracks, block.size());
-    block.putBytes(tracks.view());
-    addTable(block, ank1::kScales, scales.values());
-    addTable(block, ank1::kAngles, angles.values());
-    addTable(block, ank1::kPositions, positions.values());
+    block.putBytes(tables.tracks.view());
+    addTable(block, ank1::kScales, tables.scales.values());
+    addTable(block, ank1::kAngles, tables.angles.values());
+    addTable(block, ank1::kPositions, tables.positions.values());
     pad(block);
-    return packFile(model::finishBlock(std::move(block)));
+    return packFile("J3D1bck1", model::finishBlock(std::move(block)));
+}
+
+Bytes TextureAnimation::write() const {
+    std::vector<Axes> all;
+    std::vector<std::string> names;
+    std::vector<std::uint16_t> materials;
+    std::vector<std::uint8_t> matrices;
+    std::vector<float> centers;
+    for (const Target& target : targets) {
+        materials.push_back(static_cast<std::uint16_t>(all.size()));
+        all.push_back(target.axes);
+        names.push_back(target.material);
+        matrices.push_back(static_cast<std::uint8_t>(target.matrix));
+        centers.insert(centers.end(), 3, kPictureCenter);
+    }
+    const TrackTables tables(all);
+    Writer block = model::beginBlock("TTK1");
+    block.put<std::uint8_t>(playback.loops ? 2 : 0);
+    block.put<std::uint8_t>(tables.shift);
+    block.put<std::int16_t>(std::lround(playback.frames));
+    block.put<std::uint16_t>(all.size() * 3);
+    block.put<std::uint16_t>(tables.scales.values().size());
+    block.put<std::uint16_t>(tables.angles.values().size());
+    block.put<std::uint16_t>(tables.positions.values().size());
+    block.align(0x60);
+    block.patch<std::uint32_t>(ttk1::kTracks, block.size());
+    block.putBytes(tables.tracks.view());
+    addTable(block, ttk1::kMaterials, materials);
+    pad(block);
+    block.patch<std::uint32_t>(ttk1::kNames, block.size());
+    block.putBytes(model::writeNames(names));
+    addTable(block, ttk1::kMatrices, matrices);
+    addTable(block, ttk1::kCenters, centers);
+    addTable(block, ttk1::kScales, tables.scales.values());
+    addTable(block, ttk1::kAngles, tables.angles.values());
+    addTable(block, ttk1::kPositions, tables.positions.values());
+    pad(block);
+    return packFile("J3D1btk1", model::finishBlock(std::move(block)));
 }
 
 }  // namespace stagekit

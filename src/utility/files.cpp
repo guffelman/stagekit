@@ -1,4 +1,5 @@
 #include "stagekit/utility/files.hpp"
+#include "stagekit/utility/new_file.hpp"
 
 #include <algorithm>
 #include <cstdio>
@@ -100,6 +101,23 @@ void replaceFile(const std::filesystem::path& path, ByteView data) {
         std::filesystem::create_directories(path.parent_path());
     }
     Draft(path.parent_path()).replace(path, data);
+}
+
+bool createFile(const std::filesystem::path& path, ByteView data) {
+    std::filesystem::create_directories(path.parent_path());
+    OpenFile file = createNew(path);
+    if (!file) {
+        if (std::filesystem::exists(path)) {
+            return false;
+        }
+        fail("cannot write {}", path.string());
+    }
+    const bool written = std::fwrite(data.data(), 1, data.size(), file.get()) == data.size();
+    if (std::fclose(file.release()) != 0 || !written) {
+        std::filesystem::remove(path);
+        fail("cannot write {}", path.string());
+    }
+    return true;
 }
 
 void replaceText(const std::filesystem::path& path, std::string_view text) {

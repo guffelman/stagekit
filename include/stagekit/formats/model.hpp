@@ -7,6 +7,7 @@
 #include <string>
 #include <vector>
 
+#include "stagekit/formats/animation.hpp"
 #include "stagekit/formats/skeleton.hpp"
 #include "stagekit/utility/bytes.hpp"
 #include "stagekit/utility/math.hpp"
@@ -57,6 +58,7 @@ struct Material {
     std::map<std::size_t, Bytes> values;
     Bytes indirect;
     std::array<std::optional<std::size_t>, kTextureSlots> textures{};
+    std::vector<PictureMove> moves;
 
     [[nodiscard]] std::uint8_t byte(std::size_t field, std::size_t at) const;
     [[nodiscard]] std::optional<std::size_t> baseTexture() const;

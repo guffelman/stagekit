@@ -47,6 +47,7 @@ AddedModels buildAdded(const std::filesystem::path& folder, const std::vector<Ob
             if (!object.isCreature()) {
                 placeModel(*model, object, twinOf(out, rooms.at(object.file).value_or(0), used));
             }
+            addNotes(*model, object, out.notes);
             out.models[modelKey(object)] = model;
         } catch (const std::exception& error) {
             out.problems.push_back(object.name + ": " + error.what());

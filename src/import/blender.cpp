@@ -28,7 +28,8 @@ void runScript(std::string_view script, const std::filesystem::path& source,
 }
 
 std::string baked(std::string_view script) {
-    return std::string(embedded::kBakeColors) + std::string(script);
+    return std::string(embedded::kMovePictures) + std::string(embedded::kBakeColors) +
+           std::string(script);
 }
 
 void runOnModels(std::string_view script, std::span<const PlacedModel> models,

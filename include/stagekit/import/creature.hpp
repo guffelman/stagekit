@@ -2,6 +2,7 @@
 
 #include <filesystem>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -16,6 +17,8 @@ using CreatureEdges = std::map<std::size_t, std::vector<Vec3>>;
 struct Creature {
     Model model;
     std::map<std::string, std::vector<float>> motions;
+    std::set<std::string> cyclic;
+    std::vector<std::string> notes;
 
     [[nodiscard]] static Creature read(const std::filesystem::path& path);
     [[nodiscard]] Bytes archive() const;

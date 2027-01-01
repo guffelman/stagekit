@@ -14,6 +14,7 @@ struct SuiteTest {
     TestState state = TestState::Waiting;
     std::string problem;
     std::string said;
+    std::vector<std::string> photos;
     double seconds = 0;
 };
 
@@ -23,6 +24,7 @@ struct SuiteReport {
     TestState state = TestState::Waiting;
     std::string problem;
     std::string said;
+    std::vector<std::string> photos;
     double seconds = 0;
 };
 

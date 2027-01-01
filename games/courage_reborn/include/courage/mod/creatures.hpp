@@ -14,6 +14,8 @@ namespace stagekit {
 [[nodiscard]] std::map<std::string, Bytes> creatureFiles(const std::string& archive,
                                                          const Creature& creature);
 
+[[nodiscard]] bool hasCreature(const std::map<std::string, Bytes>& files,
+                               const std::string& archive);
 [[nodiscard]] std::string creatureVersion(const std::map<std::string, Bytes>& files,
                                           const std::string& archive);
 

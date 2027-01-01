@@ -8,6 +8,7 @@
 
 namespace stagekit::importer {
 
+[[nodiscard]] std::vector<std::string> readNotes(const GltfFile& file);
 [[nodiscard]] Matrix localMatrix(const Json& node);
 [[nodiscard]] std::string stripCopySuffix(std::string name);
 [[nodiscard]] std::uint8_t farLevelOf(const std::string& object);

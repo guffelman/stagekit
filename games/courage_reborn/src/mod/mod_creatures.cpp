@@ -11,12 +11,16 @@ using nlohmann::json;
 
 json creatureRow(const StageMod& stage, const PlacedCreature& creature) {
     const auto& [x, y, z] = creature.position;
-    return {{"name", creature.name},
-            {"archive", creature.archive},
-            {"version", creatureVersion(stage.overrides, creature.archive)},
-            {"position", {x, y, z}},
-            {"angle", creature.angle},
-            {"scale", creature.scale}};
+    json out{{"name", creature.name},
+             {"archive", creature.archive},
+             {"version", creatureVersion(stage.overrides, creature.archive)},
+             {"position", {x, y, z}},
+             {"angle", creature.angle},
+             {"scale", creature.scale}};
+    if (!creature.loops.empty()) {
+        out["loops"] = creature.loops;
+    }
+    return out;
 }
 
 }  // namespace

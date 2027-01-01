@@ -774,7 +774,7 @@
   "test:hold": "Holds a button down until release",
   "test:never": "Fails the test when the check comes true within this time",
   "test:next": "",
-  "test:photo": "Takes a picture under this name, which the test compares with the saved one",
+  "test:photo": "Takes a picture under this name, which the test compares with the saved one. Each name works once in a test",
   "test:press": "Presses a button for a short time",
   "test:put": "Puts Link at a point, with an angle",
   "test:release": "Lets a button go, or all of them",

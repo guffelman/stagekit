@@ -5,6 +5,7 @@
 #include "courage/stage/flames.hpp"
 #include "courage/stage/shapes.hpp"
 #include "courage/stage/stage.hpp"
+#include "stagekit/formats/picture_moves.hpp"
 
 namespace stagekit {
 namespace {
@@ -21,11 +22,6 @@ void checkReach(unsigned room, const Vec3& point) {
                  point.z, kMaxDistance);
         }
     }
-}
-
-std::string clockFile(std::size_t slot) {
-    const std::string model = modelFile(static_cast<unsigned>(slot % kModelSlots));
-    return model.substr(0, model.find('.')) + ".btk";
 }
 
 std::vector<Triangle> padOver(const Collision& ground, const Vec3& center, float halfX,
@@ -62,6 +58,11 @@ std::vector<Triangle> padOver(const Collision& ground, const Vec3& center, float
 }
 
 }  // namespace
+
+std::string clockFile(std::size_t slot) {
+    const std::string model = modelFile(static_cast<unsigned>(slot % kModelSlots));
+    return model.substr(0, model.find('.')) + ".btk";
+}
 
 void Room::addModelAt(const Model& model, const Matrix& matrix, unsigned slot) {
     if (slot >= kModelSlots) {
@@ -103,7 +104,8 @@ bool Room::canBurn(std::size_t slot, const Model& flames) const {
     if (slot < kModelSlots && animations_.contains(clockFile(slot))) {
         return false;
     }
-    return slot >= models_.size() || models_[slot].fits(flames);
+    return slot >= models_.size() ||
+           (models_[slot].fits(flames) && !hasMoves(models_[slot].model()));
 }
 
 Room Room::withFlames() const {

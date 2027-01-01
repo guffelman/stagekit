@@ -30,7 +30,8 @@ function heard.say(result, message)
 end
 
 function heard.photo(result, message)
-	add(result, "no picture of " .. message.photo .. ", stagekit run --shots takes it")
+	result.photos = result.photos or {}
+	table.insert(result.photos, message.photo)
 end
 
 function heard.pass(result, message)

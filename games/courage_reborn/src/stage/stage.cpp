@@ -10,6 +10,7 @@
 #include "stage/angle.hpp"
 #include "stage/default_environment.hpp"
 #include "stage/lamp_records.hpp"
+#include "stagekit/formats/picture_moves.hpp"
 
 namespace stagekit {
 namespace {
@@ -246,9 +247,13 @@ Bytes Stage::roomArchive(const Room& room) const {
     for (unsigned slot = 0; slot < kModelSlots; ++slot) {
         const Model& model = room.models()[slot].model();
         if (!model.meshes.empty()) {
-            add(modelFile(slot), model.write());
-            addTextureList(archive, modelFile(slot), model,
+            const Model named = withMoveNames(model);
+            add(modelFile(slot), named.write());
+            addTextureList(archive, modelFile(slot), named,
                            std::format("{}/{}", name_, archive.root()));
+            if (hasMoves(named)) {
+                add(clockFile(slot), movesOf(named).write());
+            }
         }
     }
     for (const auto& [name, data] : room.animations()) {

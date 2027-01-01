@@ -4,6 +4,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -16,6 +17,7 @@ struct AddedModels {
     std::map<unsigned, Room> rooms;
     CustomModels models;
     std::vector<std::string> problems;
+    std::set<std::string> notes;
     FileTimes times;
 };
 
