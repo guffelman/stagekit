@@ -34,7 +34,7 @@ std::vector<PlacedCreature> placedCreatures(const std::filesystem::path& folder,
         if (object.isCreature()) {
             out.push_back({std::filesystem::path(object.model).stem().string(),
                            creatureArchive(folder, object.model), object.position, object.angle[1],
-                           object.scale.y});
+                           object.scale.y, object.loops});
         }
     }
     return out;

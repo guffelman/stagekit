@@ -25,6 +25,7 @@ struct PlacedCreature {
     Vec3 position;
     std::int16_t angle = 0;
     float scale = 1;
+    std::map<std::string, bool> loops;
     bool operator==(const PlacedCreature&) const = default;
 };
 

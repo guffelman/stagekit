@@ -81,6 +81,12 @@ std::string stageFolder(const std::string& stage) { return "res/Stage/" + stage 
 
 const Collision& CustomStage::collision() const { return stage.rooms().front().collision(); }
 
+void addNotes(const CustomModel& model, const Object& object, std::set<std::string>& out) {
+    if (!object.isCreature()) {
+        out.insert(model.scene.notes.begin(), model.scene.notes.end());
+    }
+}
+
 void placeModel(const CustomModel& model, const Object& object, Room& room) {
     if (object.isCreature()) {
         return;
@@ -136,6 +142,7 @@ CustomStage buildStage(const fs::path& folder, const std::vector<Object>& object
             }
             const auto loaded = cache.models.load(folder, object);
             placeModel(*loaded, object, room);
+            addNotes(*loaded, object, out.notes);
             out.models[modelKey(object)] = loaded;
         } catch (const std::exception& error) {
             out.problems.push_back(object.name + ": " + error.what());

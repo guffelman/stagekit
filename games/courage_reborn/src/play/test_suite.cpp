@@ -10,9 +10,8 @@
 #include "mod/script_libraries.hpp"
 #include "play/game_home.hpp"
 #include "play/probe.hpp"
-#include "play/saved_photos.hpp"
-#include "play/window.hpp"
 #include "stagekit/framework/script_info.hpp"
+#include "stagekit/play/test_photo.hpp"
 #include "stagekit/utility/error.hpp"
 #include "stagekit/utility/files.hpp"
 #include "stagekit/utility/json_text.hpp"
@@ -129,12 +128,14 @@ private:
         if (run_.shots.empty()) {
             return;
         }
-        const fs::path path = safePath(
-            run_.shots, std::format("{}_{}_{}.png", now_->name.file, now_->name.test, name));
-        captureWindow(game.id(), path);
+        const auto& [file, test] = now_->name;
+        const fs::path path = safePath(run_.shots, photoFile(file, test, name));
+        const bool compares = error_.empty() && !run_.saved.empty();
+        const std::string change = takeTestPhoto(
+            game.id(), path, compares ? savedPhoto(run_.saved, file, test, name) : SavedPhoto());
         now_->photos.push_back(path);
-        if (!run_.saved.empty() && error_.empty()) {
-            error_ = compareWithSaved(path, run_.saved / path.filename());
+        if (error_.empty()) {
+            error_ = change;
         }
     }
 

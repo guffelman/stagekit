@@ -176,7 +176,7 @@ if(APPLE)
     target_include_directories(stagekit_play PUBLIC src PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/embedded")
     target_link_libraries(stagekit_play
         PUBLIC stagekit::courage
-        PRIVATE nlohmann_json::nlohmann_json "-framework ApplicationServices"
+        PRIVATE nlohmann_json::nlohmann_json
     )
     target_sources(stagekit_courage_cli PRIVATE src/cli/game_commands.cpp)
     target_link_libraries(stagekit_courage_cli PRIVATE stagekit_play)

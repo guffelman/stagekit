@@ -108,6 +108,9 @@ json modelToJson(const Object& object) {
     if (object.flame != FlameLook{}) {
         out["flame"] = flameToJson(object.flame);
     }
+    if (!object.loops.empty()) {
+        out["loops"] = object.loops;
+    }
     saveScript(object, out);
     return out;
 }
@@ -130,6 +133,7 @@ Object readModel(const json& in) {
         if (in.contains("flame")) {
             out.flame = readFlame(in.at("flame"));
         }
+        out.loops = in.value("loops", out.loops);
         out.script = in.value("script", "");
         out.scriptValues = readScriptValues(in);
     }

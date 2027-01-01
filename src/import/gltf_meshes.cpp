@@ -3,11 +3,13 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <numbers>
 #include <numeric>
 
 #include "formats/gltf.hpp"
 #include "formats/reflections.hpp"
 #include "stagekit/formats/material_effect.hpp"
+#include "stagekit/formats/picture_moves.hpp"
 #include "stagekit/formats/plain_material.hpp"
 #include "stagekit/formats/texture_encoder.hpp"
 #include "stagekit/import/painted_detail.hpp"
@@ -17,8 +19,13 @@
 namespace stagekit::importer {
 namespace {
 
+constexpr std::uint8_t kGlowUvs = 1;
 constexpr std::size_t kNoMaterial = static_cast<std::size_t>(-1);
 constexpr int kBlankSize = 8;
+constexpr float kHalfTurn = 32768;
+constexpr const char* kColor = "color";
+constexpr const char* kLight = "light";
+constexpr const char* kStrength = "KHR_materials_emissive_strength";
 
 Wrap toWrap(int code) {
     switch (code) {
@@ -52,6 +59,9 @@ struct Paint {
     Vec4 color{1, 1, 1, 1};
     Json picture;
     bool glows = false;
+    bool isLight = false;
+    std::array<float, 3> light{};
+    Json lightPicture;
 };
 
 const Json& member(const Json& owner, const char* name) {
@@ -94,6 +104,34 @@ Paint paintOf(const Json& material) {
             out.color[channel] += shine[channel];
         }
         out.picture = light;
+        out.isLight = true;
+        return out;
+    }
+    const Json& strength =
+        member(member(member(material, "extensions"), kStrength), "emissiveStrength");
+    for (std::size_t channel = 0; channel < shine.size(); ++channel) {
+        out.light[channel] = shine[channel] * (strength.is_null() ? 1 : strength.get<float>());
+    }
+    out.lightPicture = light;
+    return out;
+}
+
+std::vector<TextureTransform> movesOf(const Json& material, const char* picture) {
+    constexpr std::size_t kNumbers = 5;
+    const auto rows = member(member(member(material, "extras"), "moves"), picture);
+    const auto numbers = rows.is_null() ? std::vector<float>{} : rows.get<std::vector<float>>();
+    std::vector<TextureTransform> out;
+    for (std::size_t at = 0; at + kNumbers <= numbers.size(); at += kNumbers) {
+        const float* const row = &numbers[at];
+        const Vec2 scale{row[3], row[4]};
+        const float a = scale.u * std::cos(row[2]);
+        const float b = -scale.u * std::sin(row[2]);
+        const float c = -scale.v * std::sin(row[2]);
+        const float d = scale.v * std::cos(row[2]);
+        out.push_back({scale,
+                       -row[2] * kHalfTurn / std::numbers::pi_v<float>,
+                       {row[0] + b + (a - b - 1) * kPictureCenter,
+                        1 - row[1] - d + (c + d - 1) * kPictureCenter}});
     }
     return out;
 }
@@ -207,6 +245,31 @@ GltfMeshes::TextureRef GltfMeshes::readTextureRef(const Json& reference, const I
     return out;
 }
 
+void GltfMeshes::addLight(const Json& entry, const Json& picture, MeshMaterial& out) const {
+    const Paint paint = paintOf(entry);
+    if (paint.light == std::array<float, 3>{}) {
+        return;
+    }
+    const Json& shown = paint.lightPicture;
+    if (shown.is_null()) {
+        addGlow(out.material, paint.light);
+        return;
+    }
+    const Image image = file_.image(textureOf(shown)["source"].get<std::size_t>());
+    out.glow = readTextureRef(shown, image, TextureFormat::CMPR);
+    out.glowSlot = out.shine ? kSurroundingsSlot + 1 : kShineSlot;
+    const std::vector<TextureTransform> moves = movesOf(entry, kLight);
+    if (!picture.is_null() && shareUvs(shown, picture) && moves == movesOf(entry, kColor)) {
+        addGlow(out.material, paint.light, GlowPicture{out.glowSlot, 0});
+        return;
+    }
+    const std::uint8_t coordinate = addCoordinate(out.material, kGlowUvs);
+    addGlow(out.material, paint.light, GlowPicture{out.glowSlot, coordinate});
+    if (!moves.empty()) {
+        addMove(out.material, coordinate, moves);
+    }
+}
+
 GltfMeshes::MeshMaterial GltfMeshes::readMaterial(std::size_t index) const {
     MeshMaterial out;
     MaterialStyle style;
@@ -236,6 +299,8 @@ GltfMeshes::MeshMaterial GltfMeshes::readMaterial(std::size_t index) const {
         if (isShaded) {
             out.texture.uvs = {};
             addStrands(out.material, layer);
+        } else {
+            addLight(entry, picture, out);
         }
         return out;
     }
@@ -255,9 +320,15 @@ GltfMeshes::MeshMaterial GltfMeshes::readMaterial(std::size_t index) const {
     }
     if (isShaded) {
         addStrands(out.material, layer);
-    } else if (out.shine) {
+        return out;
+    }
+    if (out.shine) {
         addReflections(out.material);
     }
+    if (auto moves = movesOf(entry, paint.isLight ? kLight : kColor); !moves.empty()) {
+        addMove(out.material, 0, std::move(moves));
+    }
+    addLight(entry, picture, out);
     return out;
 }
 
@@ -303,6 +374,12 @@ std::vector<Vertex> GltfMeshes::readVertices(const Json& attributes,
             out[index].uvs[set] = {more[index][0], more[index][1]};
         }
     }
+    if (material.glow) {
+        const std::vector<Vec4> places = rows(material.glow->uvs.name);
+        for (std::size_t index = 0; index < std::min(places.size(), out.size()); ++index) {
+            out[index].uvs[kGlowUvs] = roundedUv(material.glow->uvs.moved(places[index]));
+        }
+    }
     return out;
 }
 
@@ -328,6 +405,10 @@ MeshParts GltfMeshes::read(const Json& mesh, const std::vector<float>& shapes) {
             slots[kShineSlot] = findOrAdd(out.model.textures, *source.shine);
             slots[kSurroundingsSlot] = findOrAdd(out.model.textures, surroundings());
         }
+        if (source.glow) {
+            out.model.materials.back().textures[source.glowSlot] =
+                findOrAdd(out.model.textures, source.glow->texture);
+        }
         out.pictures.push_back(source.texture.picture);
         out.surfaces.push_back(source.surface);
         const Json& attributes = primitive.at("attributes");
@@ -347,6 +428,7 @@ MeshParts GltfMeshes::read(const Json& mesh, const std::vector<float>& shapes) {
         part.hasNormals = true;
         part.hasColors[0] = true;
         part.hasUvs[0] = true;
+        part.hasUvs[kGlowUvs] = source.glow.has_value();
         part.hasUvMatrices[1] = source.shine.has_value();
         std::vector<Influence>& moved = out.influences.emplace_back();
         for (const std::size_t corner : corners) {

@@ -71,6 +71,7 @@ public:
 
     Scene read() {
         const Json& root = file_.root();
+        out_.notes = readNotes(file_);
         const Matrix units({kUnitsPerMeter, 0, 0}, {0, kUnitsPerMeter, 0}, {0, 0, kUnitsPerMeter},
                            {});
         if (root.contains("scenes")) {

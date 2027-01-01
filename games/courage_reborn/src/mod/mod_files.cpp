@@ -326,7 +326,8 @@ void writeMod(const Mod& mod, const fs::path& folder) {
     }
     const fs::path entry = folder / "main.luau";
     const std::string script = mainScript(mod, shared.module);
-    if (!fs::exists(entry) || hasScripts(mod) || hasActions(mod) || readText(entry) != script) {
+    if (!fs::exists(entry) || hasScripts(mod) || hasActions(mod) || !creatures.empty() ||
+        readText(entry) != script) {
         writeText(entry, script);
     }
 }

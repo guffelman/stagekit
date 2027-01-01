@@ -263,6 +263,12 @@ function Test:say(text, ...)
 end
 
 function Test:photo(name)
+	local taken = rawget(self, "photosTaken") or {}
+	if taken[name] then
+		error(string.format("this test already took a picture called %s, give each picture its own name", name), 2)
+	end
+	taken[name] = true
+	self.photosTaken = taken
 	self.tell("photo", { photo = name })
 	self:wait(PHOTO_TIME)
 end

@@ -2,7 +2,7 @@
 
 #include <memory>
 
-#include "play/window.hpp"
+#include "stagekit/play/window.hpp"
 #include "stagekit/utility/error.hpp"
 #include "stagekit/utility/process.hpp"
 
@@ -47,7 +47,7 @@ void captureWindow(long process, const std::filesystem::path& target) {
     command.program = "/usr/sbin/screencapture";
     command.arguments = {"-x", "-o", std::format("-l{}", windowOf(process)), target.string()};
     if (run(command) != 0 || !std::filesystem::is_regular_file(target)) {
-        fail("could not capture the game, allow screen recording for this terminal");
+        fail("could not capture the game, allow screen recording for the app that started it");
     }
 }
 

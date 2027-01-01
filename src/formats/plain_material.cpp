@@ -2,17 +2,21 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 
 #include "stagekit/formats/material_fields.hpp"
 #include "stagekit/formats/tev_stage.hpp"
+#include "stagekit/utility/numbers.hpp"
 
 namespace stagekit {
 namespace {
 
 constexpr std::uint8_t kFirstMatrix = 0x1E;
+constexpr std::uint8_t kFirstUvs = 4;
 constexpr std::array<std::uint8_t, 4> kFromNormals = {0, 1, 0x3C, 0xFF};
 
 constexpr std::uint8_t kKonstAlpha0 = 0x1C;
+constexpr std::uint8_t kGlowConstant = 2;
 constexpr std::uint8_t kOpaque = 1;
 constexpr std::uint8_t kAlphaTest = 2;
 constexpr std::uint8_t kTranslucent = 4;
@@ -60,15 +64,16 @@ void setLighting(Material& out, Lighting lighting) {
     }
 }
 
-Bytes scrolling() {
+Bytes scrolling(const TextureTransform& start = {}) {
     Writer out;
     out.put<std::uint32_t>(0x0100FFFF);
     out.put(Vec3{0.5F, 0.5F, 0.5F});
-    out.put<float>(1);
-    out.put<float>(1);
-    out.put<std::uint32_t>(0x0000FFFF);
-    out.put<float>(0);
-    out.put<float>(0);
+    out.put<float>(start.scale.u);
+    out.put<float>(start.scale.v);
+    out.put<std::int16_t>(static_cast<std::int16_t>(std::lround(start.angle)));
+    out.put<std::uint16_t>(0xFFFF);
+    out.put<float>(start.offset.u);
+    out.put<float>(start.offset.v);
     for (int cell = 0; cell < 16; ++cell) {
         out.put<float>(cell % 5 == 0 ? 1 : 0);
     }
@@ -164,6 +169,39 @@ void addScrolling(Material& material, std::uint8_t slot) {
     const auto matrix = static_cast<std::uint8_t>(kFirstMatrix + slot * 3);
     material.values[field::kTexCoord + slot * 2U] = {1, 4, matrix, 0xFF};
     material.values[field::kTexMtx + slot * 2U] = scrolling();
+}
+
+void addMove(Material& material, std::uint8_t slot, std::vector<TextureTransform> frames) {
+    material.values[field::kTexCoord + slot * 2U].at(2) =
+        static_cast<std::uint8_t>(kFirstMatrix + slot * 3);
+    material.values[field::kTexMtx + slot * 2U] = scrolling(frames.front());
+    material.moves.push_back({slot, std::move(frames)});
+}
+
+std::uint8_t addCoordinate(Material& material, std::uint8_t uvs) {
+    const std::uint8_t slot = material.byte(field::kTexGenNum, 0);
+    material.values[field::kTexGenNum] = {static_cast<std::uint8_t>(slot + 1)};
+    material.values[field::kTexCoord + slot * 2U] = {1, static_cast<std::uint8_t>(kFirstUvs + uvs),
+                                                     0x3C, 0xFF};
+    return slot;
+}
+
+void addGlow(Material& material, const std::array<float, 3>& color,
+             std::optional<GlowPicture> picture) {
+    const std::uint8_t stage = material.byte(field::kTevStageNum, 0);
+    material.values[field::kTevStageNum] = {static_cast<std::uint8_t>(stage + 1)};
+    material.record[field::kTevKColorSel + stage] = field::kFirstConstantColor + kGlowConstant;
+    material.values[field::kTevKColor + kGlowConstant * 2] = {toSrgb(color[0]), toSrgb(color[1]),
+                                                              toSrgb(color[2]), 0xFF};
+    tev::Stage glow{
+        .color = {tev::kConstantColor, tev::kNoColor, tev::kNoColor, tev::kPreviousColor},
+        .alpha = {tev::kNoAlpha, tev::kNoAlpha, tev::kNoAlpha, tev::kPreviousAlpha}};
+    if (picture) {
+        glow.color = {tev::kNoColor, tev::kConstantColor, tev::kTexelColor, tev::kPreviousColor};
+        glow.texture = picture->slot;
+        glow.coordinate = picture->coordinate;
+    }
+    tev::setStage(material, stage, glow);
 }
 
 }  // namespace stagekit

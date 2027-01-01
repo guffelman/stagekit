@@ -20,17 +20,15 @@ namespace {
 using nlohmann::json;
 namespace fs = std::filesystem;
 
-constexpr std::string_view kSettings = "models.json";
-constexpr std::string_view kAdded = "added_models.json";
 constexpr const char* kLight = "light";
 constexpr const char* kLamps = "lamps";
 constexpr const char* kSaveSlot = "saveSlot";
 constexpr const char* kInRoom = "inRoom";
 
-json readSettings(const fs::path& folder) { return parseJson(readText(folder / kSettings)); }
+json readSettings(const fs::path& folder) { return parseJson(readText(folder / kStageSettings)); }
 
 void writeSettings(const fs::path& folder, const json& settings) {
-    replaceText(folder / kSettings, settings.dump(2) + "\n");
+    replaceText(folder / kStageSettings, settings.dump(2) + "\n");
 }
 
 unsigned freeSaveSlot(const fs::path& folder) {
@@ -68,7 +66,7 @@ void writeLandOf(const fs::path& folder, const Object& object) {
 
 }  // namespace
 
-bool isCustomStage(const fs::path& folder) { return fs::is_regular_file(folder / kSettings); }
+bool isCustomStage(const fs::path& folder) { return fs::is_regular_file(folder / kStageSettings); }
 
 std::vector<std::string> customStages(const fs::path& projects) {
     std::vector<std::string> out;
@@ -150,8 +148,8 @@ std::vector<Object> readModels(const fs::path& folder) {
         return readOwnObjects(folder);
     }
     std::vector<Object> out;
-    if (fs::exists(folder / kAdded)) {
-        for (const json& in : parseJson(readText(folder / kAdded))) {
+    if (fs::exists(folder / kAddedModels)) {
+        for (const json& in : parseJson(readText(folder / kAddedModels))) {
             out.push_back(readOwnModel(folder, in));
         }
     }
@@ -166,10 +164,10 @@ std::vector<Object> readCreatures(const fs::path& folder) {
 
 std::vector<Object> readAddedModels(const fs::path& folder, const Scene& scene) {
     std::vector<Object> out;
-    if (!fs::exists(folder / kAdded)) {
+    if (!fs::exists(folder / kAddedModels)) {
         return out;
     }
-    for (const json& in : parseJson(readText(folder / kAdded))) {
+    for (const json& in : parseJson(readText(folder / kAddedModels))) {
         const auto room = checkedNumber<unsigned>(in.at(kInRoom));
         const auto file = std::ranges::find(scene.files(), std::optional(room), &LayoutFile::room);
         if (file == scene.files().end()) {
@@ -184,7 +182,7 @@ std::vector<Object> readAddedModels(const fs::path& folder, const Scene& scene) 
 void writeAddedModels(const fs::path& folder, const std::vector<Object>& objects,
                       const Scene& scene) {
     if (objects.empty()) {
-        fs::remove(folder / kAdded);
+        fs::remove(folder / kAddedModels);
         return;
     }
     json list = json::array();
@@ -193,7 +191,7 @@ void writeAddedModels(const fs::path& folder, const std::vector<Object>& objects
         list.push_back(modelToJson(object));
         list.back()[kInRoom] = scene.files().at(object.file).room.value_or(0);
     }
-    replaceText(folder / kAdded, list.dump(2) + "\n");
+    replaceText(folder / kAddedModels, list.dump(2) + "\n");
 }
 
 }  // namespace stagekit::level

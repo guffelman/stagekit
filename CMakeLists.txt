@@ -19,10 +19,11 @@ include(cmake/modules/utf8.cmake)
 stagekit_check_sdk("${PROJECT_SOURCE_DIR}/include")
 
 file(GLOB_RECURSE _sources CONFIGURE_DEPENDS src/*.cpp)
-list(FILTER _sources EXCLUDE REGEX "/(process|library)_[a-z]+\\.cpp$")
+list(FILTER _sources EXCLUDE REGEX "/(process|library|window)_[a-z]+\\.cpp$")
 set(_platform $<IF:$<BOOL:${WIN32}>,windows,posix>)
 add_library(stagekit SHARED
     ${_sources}
+    src/play/window_$<IF:$<BOOL:${APPLE}>,macos,none>.cpp
     src/plugin/library_${_platform}.cpp
     src/utility/process_${_platform}.cpp
 )
@@ -51,6 +52,7 @@ embed_files(stagekit stagekit::embedded utility/embedded.hpp
     kPackBlend       templates/blender/pack_blend.py
     kStandIn         templates/stand_in.luau
     kMakeBlend       templates/blender/make_blend.py
+    kMovePictures    templates/blender/move_pictures.py
     kRunEffect       templates/blender/run_effect.py
 )
 target_include_directories(stagekit PUBLIC include PRIVATE src)
@@ -67,6 +69,7 @@ target_link_libraries(stagekit PRIVATE
     siphon
     $<$<BOOL:${WIN32}>:ws2_32>
     ${CMAKE_DL_LIBS}
+    "$<$<BOOL:${APPLE}>:-framework ApplicationServices>"
 )
 target_compile_options(stagekit PRIVATE
     $<$<CXX_COMPILER_ID:MSVC>:/W4>

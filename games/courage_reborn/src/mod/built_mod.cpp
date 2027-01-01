@@ -10,7 +10,8 @@
 namespace stagekit {
 namespace {
 
-using StageScripts = std::pair<std::map<std::string, std::string>, std::vector<ScriptPlace>>;
+using StageScripts = std::tuple<std::map<std::string, std::string>, std::vector<ScriptPlace>,
+                                std::vector<PlacedCreature>>;
 
 std::map<std::string, Bytes> overridesOf(const Mod& mod) {
     std::map<std::string, Bytes> out = mod.overrides;
@@ -25,8 +26,8 @@ std::map<std::string, Bytes> overridesOf(const Mod& mod) {
 std::map<std::string, StageScripts> stageScriptsOf(const Mod& mod) {
     std::map<std::string, StageScripts> out;
     for (const StageMod& stage : mod.stages) {
-        if (!stage.scripts.empty()) {
-            out[stage.stage] = {stage.scripts, stage.placed};
+        if (!stage.scripts.empty() || !stage.creatures.empty()) {
+            out[stage.stage] = {stage.scripts, stage.placed, stage.creatures};
         }
     }
     return out;

@@ -23,6 +23,7 @@ public:
         : creature_(creature), moves_(moves), scale_(scale) {}
 
     std::vector<std::string> run() {
+        checkMaterials();
         checkWeight();
         checkLegs();
         checkMotions();
@@ -31,6 +32,17 @@ public:
     }
 
 private:
+    void checkMaterials() {
+        problems_ = creature_.notes;
+        for (const Material& material : creature_.model.materials) {
+            if (!material.moves.empty()) {
+                problems_.push_back(std::format(
+                    "{}: its picture moves in Blender, but pictures on creatures stay still",
+                    material.name));
+            }
+        }
+    }
+
     void checkWeight() {
         std::size_t triangles = 0;
         for (const Mesh& mesh : creature_.model.meshes) {

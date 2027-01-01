@@ -15,6 +15,7 @@
 #include "stagekit/formats/archive.hpp"
 #include "stagekit/formats/material_effect.hpp"
 #include "stagekit/import/blender.hpp"
+#include "stagekit/import/gltf_nodes.hpp"
 #include "stagekit/import/motion.hpp"
 #include "stagekit/utility/files.hpp"
 #include "stagekit/utility/project_paths.hpp"
@@ -153,9 +154,13 @@ Creature Creature::read(const std::filesystem::path& path) {
     const Bones bones = readBones(path);
     Model empty;
     empty.skeleton = bones.skeleton;
-    Creature out{importer::readSkinned(path, empty), {}};
+    Creature out{
+        importer::readSkinned(path, empty), {}, {}, importer::readNotes(importer::GltfFile(path))};
     for (const std::string& name : motionNames(path)) {
         out.motions[plainName(name)] = readPoses(path, bones, name);
+    }
+    for (const std::string& name : cyclicMotions(path)) {
+        out.cyclic.insert(plainName(name));
     }
     if (out.motions.empty()) {
         out.motions[kStill] = bones.rest;
@@ -235,6 +240,9 @@ Bytes Creature::poses() const {
     std::size_t start = 0;
     for (const auto& [name, values] : motions) {
         about["motions"][name] = {{"start", start}, {"frames", framesOf(values)}};
+        if (cyclic.contains(name)) {
+            about["motions"][name]["loops"] = true;
+        }
         start += values.size();
     }
     const std::string text = about.dump() + "\n";

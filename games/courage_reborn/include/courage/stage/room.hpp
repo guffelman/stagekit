@@ -24,6 +24,8 @@ struct Actor {
     Vec3 degrees;
 };
 
+[[nodiscard]] std::string clockFile(std::size_t slot);
+
 class ModelBatch {
 public:
     void add(const Model& model, const Matrix& matrix);
