@@ -26,9 +26,9 @@ namespace {
 namespace fs = std::filesystem;
 using nlohmann::json;
 
-constexpr std::array<std::string_view, 5> kLibraries{"stagekit_actor_list", "stagekit_item_numbers",
-                                                     "stagekit_item_wheel", "stagekit_memory",
-                                                     "stagekit_sounds"};
+constexpr std::array<std::string_view, 8> kLibraries{
+    "stagekit_actor_list", "stagekit_clock",  "stagekit_follow", "stagekit_item_numbers",
+    "stagekit_item_wheel", "stagekit_memory", "stagekit_motion", "stagekit_sounds"};
 constexpr std::string_view kStubbed = "local require = require(\"read\").require ";
 
 struct Names {

@@ -18,7 +18,7 @@ local TRAIL = "_ZN14daAlink_blur_c8copyBlurEPK4cXyzS2_S2_"
 local LINK = Fields.of("daAlink_c")
 local STRIKE_START, STRIKE_END, RELEASE = LINK.field_0x3484, LINK.field_0x3488, LINK.field_0x3480
 local WIDTH, MOST_WIDTH = LINK.field_0x347c, LINK.field_0x3478
-local CENTER = LINK.mAtSph + Fields.of("dCcD_Sph").mCenter
+local CENTER = LINK.mAtCyl - 16
 
 local BLUR = Fields.of("daAlink_blur_c")
 local TRAIL_POINTS, TRAIL_GLOW = LINK.m_swordBlur + BLUR.field_0x14, LINK.m_swordBlur + BLUR.field_0x20

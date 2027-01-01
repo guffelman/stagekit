@@ -23,8 +23,9 @@ local CHECK_GROUND, CHECK_WATER = "_ZN11fopAcM_gc_c8gndCheckEPK4cXyz", "_Z16fopA
 local DRAW_ACTOR, DRAW_MODEL = "_Z16fpcLf_DrawMethodP21leafdraw_method_classPv", "_Z20mDoExt_modelUpdateDLP8J3DModel"
 local CHECK_LINE = "_ZN11fopAcM_lc_c9lineCheckEPK4cXyzS2_PK10fopAc_ac_c"
 local GROUND_CROSS = "_ZN4cBgS11GroundCrossEP11cBgS_GndChk"
-local LINE_CROSS, FACE_OF = "_ZN4cBgS9LineCrossEP11cBgS_LinChk", "_ZN11fopAcM_lc_c10dummyCheckEP8cM3dGPla"
-local CROSSING = Memory.offsetIn("cBgS_LinChk", "mLin") + Memory.offsetIn("cM3dGLin", "mEnd")
+local LINE_CROSS, FACE_OF = "_ZN4cBgS9LineCrossEP11cBgS_LinChk", "_ZNK4cBgS9GetTriPlaERK13cBgS_PolyInfoP8cM3dGPla"
+local LINE = Memory.offsetIn("cBgS_LinChk", "mLin")
+local CROSSING, POLYGON = LINE + Memory.offsetIn("cM3dGLin", "mEnd"), LINE - 32
 local FACE, FACING = Mixin.cstr("room for a whole plane."), Memory.offsetIn("cM3dGPla", "mNormal")
 local POINT, GOAL, HEIGHT = Mixin.cstr("twelve bytes"), Mixin.cstr("twelve more."), Mixin.cstr("four")
 
@@ -204,9 +205,9 @@ function M.start(owner)
 			ground = { world = ctx.self, check = Mixin.arg(0, "ptr"), place = Memory.offsetIn("cBgS_GndChk", "m_pos") }
 		end
 	end, 0, owner)
-	lineHook = Mixin.register(LINE_CROSS, "before", function()
+	lineHook = Mixin.register(LINE_CROSS, "before", function(ctx)
 		if asking then
-			line = Mixin.arg(0, "ptr")
+			line = { world = ctx.self, check = Mixin.arg(0, "ptr") }
 		end
 	end, 0, owner)
 	Mixin.register(DRAW_ACTOR, "before", startDrawing, 0, owner)
@@ -250,8 +251,8 @@ function M.touch(from, to, actor)
 	if M.isClear(from, to, actor) then
 		return nil
 	end
-	Mixin.call(FACE_OF, { "ptr", "ptr" }, { FACE, FACE })
-	return pointAt(line, CROSSING), pointAt(FACE, FACING)
+	Mixin.call(FACE_OF, { "ptr", "u64", "ptr" }, { line.world, Memory.addressOf(line.check) + POLYGON, FACE })
+	return pointAt(line.check, CROSSING), pointAt(FACE, FACING)
 end
 
 function M.isClear(from, to, actor)

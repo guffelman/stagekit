@@ -8,8 +8,8 @@ local Sounds = require("stagekit_sounds")
 local Storage = require("Petrichor.Storage")
 
 local CARRIERS = { 0x8003B, 0x8003C, 0x8003D, 0x8003E }
-local MIX = "JAISe_JAISeCategoryMgr_mixOut_"
-local SET_PAN, NO_HANDLE = "PC_SetPCMPan", -1
+local MIX = "JAISe_mixOut_"
+local NO_HANDLE = -1
 local QUIET = 1 / 4096
 local PAUSED, HAS_LIFE = 2, 2
 
@@ -20,7 +20,6 @@ local VOLUME = Memory.offsetIn("JAISound", "params_")
 local IN_WORLD = Memory.offsetIn("JAISound", "audible_")
 local CHANNEL = Memory.offsetIn("Z2Audible", "mChannel")
 local FLAT = Memory.offsetIn("JAISe", "inner_") + 8
-local PAN = Memory.offsetIn("JASSoundParams", "mPan")
 
 local files = Json.decode(Storage.asset("sounds.json"))
 local waiting, heard = {}, {}
@@ -33,7 +32,7 @@ end
 local function heardAt(sound)
 	local world = Memory.follow(sound, IN_WORLD)
 	local from, offset = world or sound, if world then CHANNEL else FLAT
-	return Mixin.read(from, offset, "f32") / QUIET, Mixin.read(from, offset + PAN, "f32")
+	return Mixin.read(from, offset, "f32") / QUIET
 end
 
 local function fileFor(sound, number, steps)
@@ -67,14 +66,13 @@ local function play(sound)
 	if own == nil or own.steps == 0 then
 		return
 	end
-	local volume, pan = heardAt(sound)
+	local volume = heardAt(sound)
 	if own.repeats and flag(sound, 0, PAUSED) then
 		volume = 0
 	end
 	own.frame = frame
 	own.handle = own.handle or Audio.play(Assets.path(own.file), volume, own.repeats) or NO_HANDLE
 	Audio.set_volume(own.handle, volume)
-	Mixin.call(SET_PAN, { "i32", "f32" }, { own.handle, pan })
 end
 
 local function stopGone()
